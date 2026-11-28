@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 spec = json.loads((ROOT / 'contracts/v3/model.json').read_text())
-java = ROOT / 'backend/core/src/main/java/dev/blot/core/v3'
+java = ROOT / 'backend/core/src/dev/blot/core/v3'
 swift = ROOT / 'packages/BlotDomain/Sources/BlotDomain/V3'
 primitive = {'signed': ('Integer', 'Int', {'type':'integer'}), 'uuid': ('UUID', 'UUID', {'type':'string','format':'uuid'}), 'text': ('String','String',{'type':'string'}), 'time':('Instant','Date',{'type':'string','format':'date-time'}), 'int':('long','Int',{'type':'integer','minimum':0}), 'bool':('boolean','Bool',{'type':'boolean'})}
 ids = {name: f'00000000-0000-4000-8000-{i:012d}' for i,name in enumerate(spec['models'],1)}

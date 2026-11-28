@@ -7,6 +7,13 @@ subprojects {
     apply(plugin = "com.diffplug.spotless")
     repositories { mavenCentral() }
     configure<JavaPluginExtension> { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
+    configure<SourceSetContainer> {
+        named("main") {
+            java.setSrcDirs(listOf("src"))
+            java.exclude("main/resources/**", "test/resources/**")
+        }
+        named("test") { java.setSrcDirs(listOf("test")) }
+    }
     dependencies {
         "testImplementation"(platform(rootProject.libs.junit.bom))
         "testImplementation"("org.junit.jupiter:junit-jupiter")
@@ -21,7 +28,11 @@ subprojects {
         systemProperty("blot.fixtures", rootProject.file("../fixtures/contracts").absolutePath)
     }
     configure<com.diffplug.gradle.spotless.SpotlessExtension> {
-        java { googleJavaFormat("1.28.0") }
+        java {
+            target("src/**/*.java", "test/**/*.java")
+            targetExclude("src/main/resources/**", "src/test/resources/**")
+            googleJavaFormat("1.28.0")
+        }
     }
     dependencyLocking { lockAllConfigurations() }
 }
