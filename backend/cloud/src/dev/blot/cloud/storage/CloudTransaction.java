@@ -31,6 +31,7 @@ public final class CloudTransaction {
     try (var statement = connection.prepareStatement(sql)) {
       bind(statement, values);
       try (var result = statement.executeQuery()) {
+        // Сохраняем строки в порядке результата SQL. Этот порядок важен для страниц журнала.
         var rows = new ArrayList<T>();
         while (result.next()) rows.add(row.read(result));
         return List.copyOf(rows);

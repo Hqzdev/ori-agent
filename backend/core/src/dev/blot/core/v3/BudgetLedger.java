@@ -1,3 +1,5 @@
+// Сопоставляет резерв токенов с подтверждённым расходом по запросу.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

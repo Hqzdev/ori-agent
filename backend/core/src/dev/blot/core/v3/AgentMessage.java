@@ -1,3 +1,5 @@
+// Передаёт сообщение между двумя сеансами агентов в контексте одной работы.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

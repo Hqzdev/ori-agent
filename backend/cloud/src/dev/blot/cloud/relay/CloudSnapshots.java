@@ -176,6 +176,8 @@ public final class CloudSnapshots {
           if (offer.keyEpoch() != epoch) throw new CloudFailure(409, "key_epoch_required");
           if (offer.relayCursor() < status.request().minimumCursor() || offer.relayCursor() > ack)
             throw new CloudFailure(409, "snapshot_cursor_unavailable");
+          // Публикация снимка проверяет наличие загруженных частей до того, как получатель
+          // увидит предложение.
           var chunks =
               tx.query(
                   "SELECT chunk_index,chunk_count,length(ciphertext),creator_id FROM encrypted_blobs WHERE workspace_id = ? AND blob_id = ? AND created_at >= ? ORDER BY chunk_index",

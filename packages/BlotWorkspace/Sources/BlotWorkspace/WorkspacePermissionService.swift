@@ -71,6 +71,7 @@ public struct WorkspacePermissionService: Sendable {
             guard try Self.validDigest(action), action.digest == digest, action.expiresAt > now, [.waiting_approval, .prepared].contains(action.state) else {
                 throw WorkspaceStorageError.permissionDenied
             }
+            // Подтверждение связано с конкретной подготовкой и истекает вместе с ней.
             let grant = try BlotV3.ApprovalGrant(metadata: tx.metadata(id: commandID, now: now), kind: .once, actionId: actionID,
                 operationClass: action.toolId, scope: "exact-preparation", resource: action.resource, digest: digest,
                 expiresAt: action.expiresAt, revoked: false)
@@ -95,6 +96,8 @@ public struct WorkspacePermissionService: Sendable {
 
     public func begin(actionID: UUID, digest: String, now: Date = Date()) async throws -> WorkspaceCommandOutcome {
         struct Input: Encodable { let actionID: UUID; let digest: String }
+        // Повтор одной подготовки получает тот же идентификатор вызова и ту же запись
+        // выполнения.
         let invocationID = WorkspaceLogicalID.make(kind: "ToolInvocation", workspaceID: identity.workspaceID, parts: [actionID.uuidString, digest])
         let command = try WorkspaceCommand(type: "action.begin", workspaceID: identity.workspaceID, payload: Input(actionID: actionID, digest: digest)).data()
         return try await repository.executeOutcome(commandID: invocationID, command: command, identity: identity) { tx in
@@ -107,6 +110,7 @@ public struct WorkspacePermissionService: Sendable {
                 $0.operationClass == action.toolId && ($0.expiresAt.map { $0 > now } ?? false)
             }) else { throw WorkspaceStorageError.permissionDenied }
             try Self.revokeGrants(tx, actionID: actionID, now: now)
+            // Одноразовый допуск и начало вызова записываются в одной транзакции.
             let invocation = try BlotV3.ToolInvocation(metadata: tx.metadata(id: invocationID, now: now), execution: task.execution,
                 preparedActionId: actionID, state: .running)
             try tx.put(invocation, expectedVersion: 0)

@@ -1,3 +1,5 @@
+// Хранит текущие настройки агента и ссылку на активную версию его конфигурации.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

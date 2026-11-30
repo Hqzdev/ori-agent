@@ -1,3 +1,5 @@
+// Запоминает сообщение и порядковую позицию, до которых дочитал участник.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

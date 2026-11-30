@@ -1,3 +1,5 @@
+// Связывает проект с путём к его репозиторию для локальной работы.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

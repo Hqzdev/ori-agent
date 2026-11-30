@@ -1,3 +1,5 @@
+// Связывает отдельную попытку агента с шагом и критериями приёмки.
+
 package dev.blot.core.v3;
 
 import java.util.List;

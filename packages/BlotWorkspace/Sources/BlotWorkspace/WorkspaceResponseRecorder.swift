@@ -35,6 +35,8 @@ public struct WorkspaceResponseRecorder: Sendable {
             let message = try tx.require(BlotV3.Message.self, id: id)
             guard message.executorDeviceId == identity.deviceID, message.role == .assistant, message.delivery == .running else { throw WorkspaceStorageError.permissionDenied }
             _ = try tx.require(BlotV3.Artifact.self, id: artifactID)
+            // Повторная привязка результата во время восстановления не должна дублировать
+            // вложение.
             guard !message.artifactIds.contains(artifactID) else { return id }
             let updated = try BlotV3.Message(metadata: tx.metadata(id: id, now: Date(), replacing: message.metadata), conversationId: message.conversationId,
                 role: message.role, content: message.content, delivery: message.delivery, commandId: message.commandId,

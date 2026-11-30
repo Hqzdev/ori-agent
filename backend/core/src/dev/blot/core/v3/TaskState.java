@@ -1,3 +1,5 @@
+// Задаёт этапы задачи, включая ожидание подтверждения, паузу и завершение.
+
 package dev.blot.core.v3;
 
 public enum TaskState {

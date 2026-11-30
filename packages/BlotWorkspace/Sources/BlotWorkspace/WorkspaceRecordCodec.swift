@@ -1,3 +1,5 @@
+// Проверяет распознанные записи v3 перед сохранением и приводит их JSON к формату модели.
+
 import BlotDomain
 import Foundation
 
@@ -59,6 +61,7 @@ enum WorkspaceRecordCodec {
         let encoded = try WorkspaceCoding.encode(record)
         let supplied = try JSONFields.object(payload)
         let canonical = try JSONFields.object(String(decoding: encoded, as: UTF8.self))
+        // При пересборке JSON неизвестные поля исчезают. Отклоняем запись, чтобы их не потерять.
         guard Set(supplied.keys).isSubset(of: Set(canonical.keys)) else { throw WorkspaceSyncError.invalidChange }
         return DecodedWorkspaceRecord(metadata: record.metadata, payload: String(decoding: encoded, as: UTF8.self), content: (record as? BlotV3.Message)?.content)
     }

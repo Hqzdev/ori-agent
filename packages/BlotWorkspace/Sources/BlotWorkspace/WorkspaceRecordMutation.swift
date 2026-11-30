@@ -28,6 +28,7 @@ public struct WorkspaceRecordMutation: Sendable {
     let searchableContent: String?
 
     public init<T: BlotWorkspaceRecord>(_ record: T, expectedVersion: Int) throws {
+        // Изменение адресовано одной ожидаемой версии и должно продвинуть номер ровно на один.
         guard let workspaceID = record.metadata.workspaceId, expectedVersion >= 0, expectedVersion < Int.max,
               record.metadata.version == expectedVersion + 1 else { throw WorkspaceStorageError.invalidRecord }
         self.kind = T.recordKind
@@ -38,6 +39,8 @@ public struct WorkspaceRecordMutation: Sendable {
         let encoded = try WorkspaceCoding.encode(record)
         guard encoded.count <= 192 * 1024 else { throw WorkspaceStorageError.invalidRecord }
         self.payload = String(decoding: encoded, as: UTF8.self)
+        // Полнотекстовый индекс получает тело сообщения. Сериализованные параметры других
+        // записей туда не попадают.
         self.searchableContent = (record as? BlotV3.Message)?.content
     }
 

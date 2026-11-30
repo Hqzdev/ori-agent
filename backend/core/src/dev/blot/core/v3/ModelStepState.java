@@ -1,3 +1,5 @@
+// Описывает состояние шага модели, в том числе ожидание результата инструментов.
+
 package dev.blot.core.v3;
 
 public enum ModelStepState {

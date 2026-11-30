@@ -1,3 +1,5 @@
+// Хранит адрес, транспорт и каталог инструментов, полученный от MCP-сервера.
+
 package dev.blot.core.v3;
 
 import java.util.List;

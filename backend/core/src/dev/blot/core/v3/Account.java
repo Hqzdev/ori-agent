@@ -1,3 +1,5 @@
+// Хранит профиль аккаунта и признак подтверждения адреса электронной почты.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

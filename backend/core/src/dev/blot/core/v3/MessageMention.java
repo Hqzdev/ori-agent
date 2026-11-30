@@ -1,3 +1,5 @@
+// Привязывает упоминание агента к диапазону текста в единицах UTF-16.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

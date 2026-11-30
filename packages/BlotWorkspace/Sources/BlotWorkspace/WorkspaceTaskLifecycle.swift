@@ -59,6 +59,8 @@ public struct WorkspaceTaskLifecycle: Sendable {
             try Self.requireLocal(task, identity: tx.identity)
             // A late worker cannot undo pause or cancellation.
             guard task.state == .running, expectedVersion == nil || task.metadata.version == expectedVersion else { return taskID }
+            // Если исход внешнего действия неизвестен, выполнение остаётся прерванным до
+            // сверки.
             let unknown = try tx.records(BlotV3.ToolInvocation.self).contains { $0.execution.taskId == taskID && [.running, .unknown].contains($0.state) }
             try Self.setState(task, unknown ? .interrupted : state, tx: tx)
             return taskID
@@ -72,6 +74,8 @@ public struct WorkspaceTaskLifecycle: Sendable {
                 guard let authorize else { continue }
                 do { try await authorize(task) } catch { continue }
             }
+            // Контрольная точка отделяет уже полученный ответ от работы, которую можно снова
+            // поставить в очередь.
             let checkpoint = try? WorkspaceTaskCheckpoint(taskID: task.metadata.id, projection: projection)
             let unknown = projection.invocations.contains { $0.execution.taskId == task.metadata.id && [.running, .unknown].contains($0.state) }
             let state: BlotV3.TaskState

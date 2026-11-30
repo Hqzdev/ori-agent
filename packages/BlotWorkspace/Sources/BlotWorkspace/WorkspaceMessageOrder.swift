@@ -5,8 +5,11 @@ import Foundation
 
 public enum WorkspaceMessageOrder {
     public static func ordered(_ messages: [BlotV3.Message]) -> [BlotV3.Message] {
+        // У старых сообщений может не быть позиции в записи. Для них сохраняем порядок входного
+        // списка.
         messages.enumerated().map { ($0.element, $0.element.position ?? $0.offset + 1) }.sorted {
             if $0.1 != $1.1 { return $0.1 < $1.1 }
+            // При совпавшей позиции идентификатор даёт один порядок на всех устройствах.
             return $0.0.metadata.id.uuidString < $1.0.metadata.id.uuidString
         }.map(\.0)
     }

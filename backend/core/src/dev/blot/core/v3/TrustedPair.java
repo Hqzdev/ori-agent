@@ -1,3 +1,5 @@
+// Хранит заявку на доверие между телефоном и компьютером и срок её подтверждения.
+
 package dev.blot.core.v3;
 
 import java.time.Instant;

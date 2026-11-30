@@ -45,6 +45,8 @@ public actor WorkspaceAttachmentSync {
     }
     public func upload(artifactID: UUID) async throws {
         let data = try await files.data(for: artifactID)
+        // Привязываем вложение к версии ключа до отправки, чтобы получатель знал, чем открыть
+        // части.
         let artifact = try await files.bindEncryptionEpoch(cryptography.currentEpoch, artifactID: artifactID)
         let descriptor = try descriptor(artifact)
         guard data.count == descriptor.byteCount, SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == descriptor.hash else {
@@ -67,6 +69,8 @@ public actor WorkspaceAttachmentSync {
             try _Concurrency.Task.checkCancellation()
             let cache = try cacheURL(blobID: descriptor.blobID, index: index)
             let ciphertext: Data
+            // Повторная загрузка может взять часть из кэша, если она всё ещё проходит проверку
+            // целостности.
             if let cached = try readCached(cache),
                (try? await cryptography.decryptAttachmentChunk(cached, descriptor: descriptor, index: index)) != nil {
                 ciphertext = cached
@@ -80,6 +84,7 @@ public actor WorkspaceAttachmentSync {
             }
             data.append(try await cryptography.decryptAttachmentChunk(ciphertext, descriptor: descriptor, index: index))
         }
+        // Кэш нужен для повторной попытки до тех пор, пока собранный файл не принят хранилищем.
         try await files.installDownloaded(data, artifactID: artifactID)
         let folder = try cacheURL(blobID: descriptor.blobID, index: 0).deletingLastPathComponent()
         try? FileManager.default.removeItem(at: folder)

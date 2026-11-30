@@ -16,6 +16,7 @@ public final class CloudEncryptedBlobs {
     }
 
     @Override
+    // Копия защищает содержимое части от изменения через массив, возвращённый вызывающему коду.
     public byte[] ciphertext() {
       return ciphertext == null ? null : ciphertext.clone();
     }

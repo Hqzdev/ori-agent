@@ -1,3 +1,5 @@
+// Отмечает позицию и состояние отдельного потока репликации для устройства.
+
 package dev.blot.core.v3;
 
 import java.util.Objects;

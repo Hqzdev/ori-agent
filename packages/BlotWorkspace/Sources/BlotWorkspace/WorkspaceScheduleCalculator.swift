@@ -14,6 +14,7 @@ public struct WorkspaceScheduleCalculator: Sendable {
         guard schedule.enabled, now > watermark else { return [] }
         let limit = schedule.missedRunPolicy == .catch_up ? schedule.maxCatchUpRuns ?? 1 : 1
         guard (1...100).contains(limit) else { throw WorkspaceStorageError.invalidParameters }
+        // Поиск идёт строго до курсора. Небольшой сдвиг включает запуск с временем ровно now.
         var cursor = now.addingTimeInterval(0.001)
         var result: [Date] = []
         for _ in 0..<limit {
@@ -22,6 +23,7 @@ public struct WorkspaceScheduleCalculator: Sendable {
             result.append(previous)
             cursor = previous
         }
+        // Вычисляем сроки от новых к старым, а исполнителю отдаём их в хронологическом порядке.
         return result.reversed()
     }
 
@@ -37,6 +39,8 @@ public struct WorkspaceScheduleCalculator: Sendable {
               !schedule.weekdays.isEmpty, schedule.weekdays.allSatisfy({ (1...7).contains($0) }) else { throw WorkspaceStorageError.invalidParameters }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timezone
+        // Контракт нумерует неделю с понедельника, а Foundation считает воскресенье первым
+        // днём.
         let candidates = schedule.weekdays.compactMap { day -> Date? in
             let components = DateComponents(hour: hour, minute: minute, second: 0, weekday: day % 7 + 1)
             var cursor = date

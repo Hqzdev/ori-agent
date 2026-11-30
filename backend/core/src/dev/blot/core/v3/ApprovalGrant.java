@@ -1,3 +1,5 @@
+// Хранит, какую операцию разрешено выполнять, в какой области и до какого срока.
+
 package dev.blot.core.v3;
 
 import java.time.Instant;

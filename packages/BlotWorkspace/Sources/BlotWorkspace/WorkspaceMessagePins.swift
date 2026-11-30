@@ -34,6 +34,8 @@ final class WorkspaceMessagePinStore {
     }
 
     func merge(_ incoming: [WorkspaceMessagePin], identity: WorkspaceIdentity) throws {
+        // В одном снимке допустимо одно состояние закрепления на сообщение. Повтор означал бы
+        // неоднозначное состояние.
         guard Set(incoming.map(\.messageID)).count == incoming.count else { throw WorkspaceSyncError.invalidSnapshot }
         let known = Dictionary(uniqueKeysWithValues: try states().map { ($0.messageID, $0) })
         for pin in incoming {
@@ -50,6 +52,8 @@ final class WorkspaceMessagePinStore {
                     guard old == pin else { throw WorkspaceSyncError.replayConflict }
                     continue
                 }
+                // При одинаковом счётчике устройства выбирают победителя одинаково, сравнивая
+                // свои идентификаторы.
                 guard pin.counter > old.counter || (pin.counter == old.counter && pin.deviceID.uuidString > old.deviceID.uuidString) else { continue }
             }
             try save(pin)
