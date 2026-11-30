@@ -1,3 +1,5 @@
+// Проверяет правила интерпретации и сопоставления путей в рабочей области.
+
 package dev.blot.application.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

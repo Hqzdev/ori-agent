@@ -1,3 +1,5 @@
+// Определяет транспортное представление данных рабочего пространства.
+
 import Foundation
 
 extension BackendJSON {

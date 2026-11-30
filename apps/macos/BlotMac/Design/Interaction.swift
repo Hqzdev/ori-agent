@@ -1,3 +1,5 @@
+// Определяет поведение элементов при наведении, нажатии и других действиях указателем.
+
 import AppKit
 import BlotDesign
 import SwiftUI

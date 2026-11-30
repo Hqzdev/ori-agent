@@ -1,3 +1,5 @@
+// Объединяет сетевые операции, общие для клиентов облака Ori.
+
 import Foundation
 
 public enum WorkspaceCloudError: Error, Equatable, Sendable {

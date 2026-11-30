@@ -1,3 +1,5 @@
+// Хранит параметры и состояние отдельного запуска работы.
+
 import Foundation
 
 public struct Run: Codable, Equatable, Sendable {

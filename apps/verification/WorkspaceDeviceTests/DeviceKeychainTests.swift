@@ -1,3 +1,5 @@
+// Проверяет, что приложение может сохранить и прочитать данные системного хранилища на устройстве.
+
 import BlotWorkspace
 import Foundation
 import Testing

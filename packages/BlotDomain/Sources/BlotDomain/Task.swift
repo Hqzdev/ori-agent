@@ -1,3 +1,5 @@
+// Представляет задачу и её связь с запуском в исходной доменной модели.
+
 import Foundation
 
 public struct Task: Codable, Equatable, Sendable {

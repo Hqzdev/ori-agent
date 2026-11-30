@@ -1,3 +1,5 @@
+// Редактирует отображаемые данные профиля на iPhone.
+
 import BlotDesign
 import PhotosUI
 import SwiftUI

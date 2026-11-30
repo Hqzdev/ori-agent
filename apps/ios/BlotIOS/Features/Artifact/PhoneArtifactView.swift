@@ -1,3 +1,5 @@
+// Открывает результат работы из разговора для просмотра на iPhone.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

@@ -1,3 +1,5 @@
+// Проверяет полный путь реального запроса модели и сохранение созданного ею документа.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

@@ -1,3 +1,5 @@
+// Связывает выполнение команд с жизненным циклом виртуальной машины.
+
 import BlotDesign
 import Foundation
 import Virtualization

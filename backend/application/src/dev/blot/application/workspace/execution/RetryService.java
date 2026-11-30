@@ -1,3 +1,6 @@
+// Инициирует повтор задачи или ответа чата из подходящего состояния. Создаёт новые записи попытки,
+// сохраняя связь с исходной работой.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

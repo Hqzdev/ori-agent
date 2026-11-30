@@ -1,3 +1,5 @@
+// Собирает рабочее окно команды на основе активного состояния и сервисов аккаунта.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

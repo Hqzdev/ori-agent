@@ -1,3 +1,5 @@
+// Планирует выполнение задач и даёт прервать выполняющийся экземпляр по его идентификатору.
+
 import BlotDomain
 import Foundation
 
@@ -41,6 +43,7 @@ public actor WorkspaceTaskQueue {
             return
         }
         guard worker == nil else { return }
+        // Пока выбор задачи ждёт хранилище, новое уведомление должно запланировать повторную проверку.
         if selecting { wakeRequested = true; return }
         selecting = true
         defer {
@@ -52,6 +55,7 @@ public actor WorkspaceTaskQueue {
         }
         guard let projection = try? await repository.projection(identity: identity) else { return }
         for task in projection.tasks where WorkspaceTaskService.terminal(task.state) { try? await repository.rememberTerminalTask(task, identity: identity) }
+        // Список содержит ожидающие задачи текущего устройства. Действиями, требующими подтверждения, занимается другой путь.
         let candidates = projection.tasks.filter {
             $0.state == .queued && $0.execution.executorDeviceId == identity.deviceID && ($0.execution.originDeviceId == identity.deviceID && $0.executionMode == .local_owned || authorize != nil && $0.authorizationJSON != nil && $0.executionMode == .delegated) && !WorkspaceTaskLifecycle.isActionOnly($0, projection: projection)
         }.sorted { $0.metadata.createdAt == $1.metadata.createdAt ? $0.metadata.id.uuidString < $1.metadata.id.uuidString : $0.metadata.createdAt < $1.metadata.createdAt }
@@ -79,6 +83,7 @@ public actor WorkspaceTaskQueue {
         if currentID != taskID {
             guard let projection = try? await repository.projection(identity: identity) else { return }
             var ancestor = projection.tasks.first { $0.metadata.id == currentID }?.parentTaskId
+            // При повреждённой цепочке родителей множество посещённых ID останавливает обход.
             var visited: Set<UUID> = []
             while let id = ancestor, id != taskID, visited.insert(id).inserted { ancestor = projection.tasks.first { $0.metadata.id == id }?.parentTaskId }
             guard ancestor == taskID else { return }

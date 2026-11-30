@@ -1,3 +1,5 @@
+// Собирает действия, относящиеся к конфиденциальности и данным аккаунта.
+
 import BlotDomain
 import BlotDesign
 import SwiftUI

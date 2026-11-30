@@ -1,3 +1,5 @@
+// Описывает доступные интерфейсу файловые операции и их ошибки.
+
 import BlotWorkspace
 import Foundation
 

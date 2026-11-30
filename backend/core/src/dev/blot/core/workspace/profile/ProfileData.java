@@ -1,3 +1,6 @@
+// Настраиваемый профиль агента Java v2. Содержит роль, инструкцию, параметры провайдера,
+// инструменты и лимит ходов.
+
 package dev.blot.core.workspace.profile;
 
 import dev.blot.core.workspace.provider.ProviderSettingsData;

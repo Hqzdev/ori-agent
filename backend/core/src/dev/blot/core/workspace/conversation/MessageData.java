@@ -1,3 +1,6 @@
+// Одна позиция истории диалога v2. Хранит роль, текст, порядковый номер, связь с генерацией и
+// данные вызова функции при наличии.
+
 package dev.blot.core.workspace.conversation;
 
 import java.util.UUID;

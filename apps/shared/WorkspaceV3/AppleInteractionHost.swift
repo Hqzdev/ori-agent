@@ -1,3 +1,5 @@
+// Связывает запросы агента с системными экранами подтверждения на устройстве пользователя.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotWorkspace

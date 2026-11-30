@@ -1,3 +1,5 @@
+// Готовит описание системного действия для показа пользователю перед выполнением.
+
 import BlotWorkspace
 
 /// Presents the same prepared values in user-facing language without exposing tool schemas.

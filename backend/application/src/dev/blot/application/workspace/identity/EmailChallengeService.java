@@ -1,3 +1,6 @@
+// Выдаёт, отправляет и проверяет одноразовые коды для локальных сценариев аккаунтов. Учитывает срок
+// действия и допустимые попытки.
+
 package dev.blot.application.workspace.identity;
 
 import dev.blot.application.ports.*;

@@ -1,3 +1,6 @@
+// Проверяет подпись и поля Google ID token и устойчивое сопоставление с облачным аккаунтом.
+// Проверяет поведение при совпадении почты с ранее созданной записью.
+
 package dev.blot.cloud;
 
 import static org.junit.jupiter.api.Assertions.*;

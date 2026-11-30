@@ -1,3 +1,6 @@
+// Проверяет подпись и поля Google ID token, включая аудиторию, nonce и подтверждение почты.
+// Выделяет идентичность, которую использует CloudGoogleAccounts.
+
 package dev.blot.cloud.identity;
 
 import dev.blot.application.ports.JsonCodec;

@@ -1,3 +1,5 @@
+// Хранит записи, квитанции и журнал событий Java API v3 в SQLite с транзакциями по владельцу.
+
 package dev.blot.infrastructure.workspace.database;
 
 import dev.blot.application.ports.JsonCodec;

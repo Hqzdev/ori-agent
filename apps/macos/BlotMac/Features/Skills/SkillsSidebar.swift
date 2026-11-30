@@ -1,3 +1,5 @@
+// Позволяет выбрать навык для просмотра или редактирования.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

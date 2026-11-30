@@ -1,3 +1,5 @@
+// Сверяет кодирование и декодирование со структурами, которыми обмениваются сервер и клиент.
+
 import Foundation
 import Testing
 import BlotDomain

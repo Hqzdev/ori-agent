@@ -1,3 +1,5 @@
+// Индексирует данные разговора для быстрых обращений из строк чата.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation
@@ -5,6 +7,7 @@ import Foundation
 /// Message ordering is computed once per snapshot, rather than for every view read.
 struct WorkspaceMessageIndex {
     private let conversations: [UUID: [BlotV3.Message]]
+    // В видимый список входят и сообщения с активными операциями, даже если им ещё нечего показать в тексте.
     private let visible: [UUID: [BlotV3.Message]]
     private let byID: [UUID: BlotV3.Message]
     private let orderedIDs: [UUID: [UUID]]
@@ -17,6 +20,7 @@ struct WorkspaceMessageIndex {
         byID = Dictionary(messages.map { ($0.metadata.id, $0) }, uniquingKeysWith: { _, latest in latest })
         orderedIDs = conversations.mapValues { $0.map(\.metadata.id) }
         lastUsers = conversations.compactMapValues { $0.last { $0.role == .user } }
+        // Спиннер относится к ответам на последний запрос пользователя, а не к любой незавершённой записи чата.
         runningResponses = conversations.mapValues { messages in
             guard let source = messages.last(where: { $0.role == .user }) else { return [] }
             return messages.filter { $0.role == .assistant && $0.commandId == source.commandId && $0.delivery == .running }

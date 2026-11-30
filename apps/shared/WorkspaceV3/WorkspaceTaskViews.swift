@@ -1,3 +1,5 @@
+// Связывает маршруты задачи с экраном выполнения, подтверждения, результата или связанного файла.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

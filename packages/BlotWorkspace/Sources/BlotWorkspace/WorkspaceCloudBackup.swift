@@ -1,3 +1,5 @@
+// Управляет резервной копией рабочего пространства в облаке.
+
 import CryptoKit
 import Foundation
 import OSLog

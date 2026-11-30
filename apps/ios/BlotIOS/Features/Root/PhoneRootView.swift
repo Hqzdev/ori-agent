@@ -1,3 +1,5 @@
+// Собирает верхний уровень приложения и выбирает экран по состоянию сессии.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

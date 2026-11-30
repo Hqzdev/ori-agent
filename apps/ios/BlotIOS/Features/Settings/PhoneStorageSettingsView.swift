@@ -1,3 +1,5 @@
+// Показывает параметры, связанные с локальным хранением данных на iPhone.
+
 import BlotDomain
 import BlotDesign
 import SwiftUI

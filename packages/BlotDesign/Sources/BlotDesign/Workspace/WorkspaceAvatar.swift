@@ -1,3 +1,5 @@
+// Представляет участника рабочего пространства через общий компонент аватара.
+
 import SwiftUI
 
 /// Grok Bot appearance is independent of an agent's role and permissions.

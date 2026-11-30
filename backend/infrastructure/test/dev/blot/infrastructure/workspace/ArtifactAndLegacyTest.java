@@ -1,3 +1,6 @@
+// Проверяет частичное чтение и сборку мусора артефактов, а также подтверждённый однократный импорт
+// старого workspace.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

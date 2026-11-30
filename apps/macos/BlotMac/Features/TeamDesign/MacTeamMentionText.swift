@@ -1,3 +1,5 @@
+// Выделяет упоминания участников при отображении сообщения команды.
+
 import AppKit
 import BlotDesign
 import SwiftUI

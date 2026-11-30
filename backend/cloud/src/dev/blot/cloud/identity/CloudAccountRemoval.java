@@ -1,3 +1,6 @@
+// Удаляет связанные записи облачного аккаунта внутри одной транзакции. Используется после
+// подтверждения удаления в CloudAccounts.
+
 package dev.blot.cloud.identity;
 
 import dev.blot.cloud.storage.CloudTransaction;

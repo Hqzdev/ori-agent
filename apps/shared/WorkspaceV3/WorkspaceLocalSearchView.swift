@@ -1,3 +1,5 @@
+// Объединяет локальные результаты поиска и переход к найденным записям.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,6 @@
+// Управляет локальными устройствами и их доверием. Создаёт и принимает запросы на сопряжение,
+// отзывает устройства и проверяет полномочия исполнителя.
+
 package dev.blot.application.workspace.identity;
 
 import dev.blot.application.ports.*;

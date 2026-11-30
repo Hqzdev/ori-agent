@@ -1,3 +1,5 @@
+// Преобразует действие виджета в адрес экрана приложения.
+
 import Foundation
 
 public enum WidgetDestination: Equatable, Sendable {

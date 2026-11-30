@@ -1,3 +1,5 @@
+// Проверяет и подготавливает данные, необходимые перед запуском виртуальной машины.
+
 import BlotDesign
 import Foundation
 import Observation

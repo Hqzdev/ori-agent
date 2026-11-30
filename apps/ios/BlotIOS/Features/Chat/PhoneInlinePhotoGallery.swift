@@ -1,3 +1,5 @@
+// Выводит доступные фотографии внутри сценария вложения, сохраняя контекст разговора.
+
 import BlotDesign
 import PhotosUI
 import SwiftUI

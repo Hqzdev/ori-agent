@@ -1,3 +1,5 @@
+// Объединяет операции записи, которые должны завершиться как единое изменение.
+
 import BlotDomain
 import CryptoKit
 import Foundation

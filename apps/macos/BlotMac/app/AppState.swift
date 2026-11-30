@@ -1,3 +1,5 @@
+// Хранит верхнеуровневое состояние, от которого зависят окно и рабочее пространство Mac.
+
 import BlotAPI
 import Observation
 import BlotDesign

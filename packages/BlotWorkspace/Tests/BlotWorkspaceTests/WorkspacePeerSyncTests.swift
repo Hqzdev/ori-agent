@@ -1,3 +1,5 @@
+// Проверяет обмен изменениями между устройствами без облачного ретранслятора.
+
 import BlotDomain
 import Foundation
 import Testing

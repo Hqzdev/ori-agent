@@ -1,3 +1,6 @@
+// Удаляет созданные проектом рабочие каталоги по служебным данным. Проверяет идентичность целевого
+// каталога перед очисткой.
+
 package dev.blot.infrastructure.workspace.git;
 
 import dev.blot.application.ports.WorkspaceCleaner;

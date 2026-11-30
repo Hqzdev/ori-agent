@@ -1,3 +1,5 @@
+// Проверяет жест выбора сообщения для ответа на Mac.
+
 import Foundation
 
 @main enum VerifyReplySwipe {

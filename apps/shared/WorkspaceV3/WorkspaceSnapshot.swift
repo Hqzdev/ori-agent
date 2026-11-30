@@ -1,3 +1,5 @@
+// Передаёт интерфейсу согласованный набор записей рабочего пространства для построения связанных экранов.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

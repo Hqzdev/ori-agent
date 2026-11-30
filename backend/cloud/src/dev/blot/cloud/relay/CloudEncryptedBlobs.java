@@ -1,3 +1,6 @@
+// Хранит непрозрачные зашифрованные части вложений workspace. Проверяет принадлежность,
+// согласованность частей и срок хранения.
+
 package dev.blot.cloud.relay;
 
 import dev.blot.cloud.CloudFailure;

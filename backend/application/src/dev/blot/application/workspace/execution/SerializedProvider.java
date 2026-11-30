@@ -1,3 +1,6 @@
+// Ставит модельные запросы в очередь по группе конкуренции и фиксирует состояние каждого запроса.
+// Восстанавливает записи очереди после перезапуска.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

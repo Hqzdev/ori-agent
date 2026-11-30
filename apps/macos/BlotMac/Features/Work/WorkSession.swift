@@ -1,3 +1,5 @@
+// Отвечает за состояние активного рабочего сеанса в настольном приложении.
+
 import BlotDesign
 import Foundation
 import Observation

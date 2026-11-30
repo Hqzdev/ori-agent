@@ -1,3 +1,5 @@
+// Использует параметры персонализации при подготовке ответа агента.
+
 import Foundation
 
 enum WorkspacePersonalizedReply {

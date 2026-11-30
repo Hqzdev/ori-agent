@@ -1,3 +1,5 @@
+// Связывает интерфейс авторизации Mac с сервисом аккаунтов.
+
 import BlotDesign
 import Foundation
 import BlotAPI

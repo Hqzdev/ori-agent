@@ -1,3 +1,5 @@
+// Обслуживает Git-операции в проектах, доступных нативному исполнителю.
+
 #if os(macOS)
 import CryptoKit
 import Darwin

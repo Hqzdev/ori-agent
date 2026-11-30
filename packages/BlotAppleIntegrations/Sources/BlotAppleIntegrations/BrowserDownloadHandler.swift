@@ -1,3 +1,5 @@
+// Принимает выгружаемые WebKit данные для сохранения результата загрузки.
+
 import BlotWorkspace
 import Foundation
 import WebKit

@@ -1,3 +1,5 @@
+// Проверяет, что состояние сценария сопряжения меняется вместе с результатом обмена.
+
 import BlotWorkspace
 import CoreImage
 import SwiftUI

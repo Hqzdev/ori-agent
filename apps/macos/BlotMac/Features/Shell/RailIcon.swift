@@ -1,3 +1,5 @@
+// Оформляет элементы основного переключателя разделов Mac.
+
 import BlotDesign
 import SwiftUI
 

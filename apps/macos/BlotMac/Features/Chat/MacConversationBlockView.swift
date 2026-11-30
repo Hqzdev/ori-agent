@@ -1,3 +1,5 @@
+// Представляет один структурный фрагмент истории разговора в интерфейсе Mac.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

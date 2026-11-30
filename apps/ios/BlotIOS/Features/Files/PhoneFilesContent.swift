@@ -1,3 +1,5 @@
+// Собирает содержимое файлового раздела iPhone.
+
 import BlotDesign
 import BlotDomain
 import Foundation

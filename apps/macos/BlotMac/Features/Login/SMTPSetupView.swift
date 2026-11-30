@@ -1,3 +1,5 @@
+// Собирает данные почтового сервера, необходимые для соответствующего сценария настройки.
+
 import BlotDesign
 import SwiftUI
 import BlotAPI

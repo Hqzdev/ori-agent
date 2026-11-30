@@ -1,3 +1,6 @@
+// Подключает TLS для встроенного локального сервера и подготавливает его идентификационные данные.
+// Используется при слежении приложения за готовностью защищённого HTTP-интерфейса.
+
 package dev.blot.api.workspace.security;
 
 import dev.blot.application.ports.SecretStore;

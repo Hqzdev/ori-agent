@@ -1,3 +1,6 @@
+// Проверяет, что дочерние задачи остаются в пределах области и глубины делегирования и используют
+// общий бюджет родительской работы.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

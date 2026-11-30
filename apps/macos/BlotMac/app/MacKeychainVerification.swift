@@ -1,3 +1,5 @@
+// Проверяет доступность системного хранилища для данных приложения Mac.
+
 #if DEBUG
 import AppKit
 import BlotWorkspace

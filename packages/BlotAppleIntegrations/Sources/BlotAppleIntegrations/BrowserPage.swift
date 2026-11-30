@@ -1,3 +1,5 @@
+// Представляет состояние страницы, доступное браузерной части рабочего пространства.
+
 import BlotWorkspace
 import Foundation
 import WebKit

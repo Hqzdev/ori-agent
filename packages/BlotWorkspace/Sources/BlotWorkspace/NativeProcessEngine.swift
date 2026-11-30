@@ -1,3 +1,5 @@
+// Ведёт запуск нативной команды и собирает состояние её процесса.
+
 #if os(macOS)
 import Darwin
 import Foundation

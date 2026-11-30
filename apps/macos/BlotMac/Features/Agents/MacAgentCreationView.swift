@@ -1,3 +1,5 @@
+// Собирает параметры нового агента и передаёт их рабочему пространству при создании.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Собирает операции над текущим разговором в одном меню.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

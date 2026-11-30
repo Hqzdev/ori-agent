@@ -1,3 +1,6 @@
+// Создаёт, читает и обновляет ранние запуски. Проверяет существование и версию записи перед
+// применением допустимого перехода.
+
 package dev.blot.application;
 
 import dev.blot.application.BlotApplicationService.ChangeRunStatus;

@@ -1,3 +1,5 @@
+// Проверяет подготовку и восстановление резервных данных рабочего пространства.
+
 import BlotDomain
 import Foundation
 import Testing

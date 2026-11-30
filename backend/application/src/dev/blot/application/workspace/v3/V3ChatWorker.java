@@ -1,3 +1,5 @@
+// Выполняет ожидающие запросы к модели и сохраняет ход генерации в состоянии рабочего пространства.
+
 package dev.blot.application.workspace.v3;
 
 import dev.blot.application.ports.*;

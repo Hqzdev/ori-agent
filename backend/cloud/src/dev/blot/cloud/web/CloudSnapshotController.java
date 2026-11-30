@@ -1,3 +1,6 @@
+// Предоставляет HTTP-обмен запросами и предложениями зашифрованного снимка. Обращается к
+// CloudSnapshots от имени проверенного устройства.
+
 package dev.blot.cloud.web;
 
 import dev.blot.cloud.identity.CloudSessions;

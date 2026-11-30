@@ -1,3 +1,5 @@
+// Представляет группу в чате с помощью аватаров её участников.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

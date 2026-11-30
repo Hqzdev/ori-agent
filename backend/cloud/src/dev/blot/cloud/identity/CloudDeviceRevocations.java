@@ -1,3 +1,6 @@
+// Отзывает устройство и переходит к новой эпохе ключей workspace. Обновляет доступ и назначенные
+// этому устройству задачи и выдаёт действующим устройствам их пакеты ключей.
+
 package dev.blot.cloud.identity;
 
 import dev.blot.application.ports.JsonCodec;

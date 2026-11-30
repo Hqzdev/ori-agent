@@ -1,3 +1,5 @@
+// Хранит выбор объекта библиотеки для перехода к его содержимому.
+
 import BlotDesign
 import Foundation
 import Observation

@@ -1,3 +1,5 @@
+// Проверяет операции с файлами в сценарии выполнения агентом.
+
 import BlotDomain
 import BlotWorkspace
 import CoreGraphics

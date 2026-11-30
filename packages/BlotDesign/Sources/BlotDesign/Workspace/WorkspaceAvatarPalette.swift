@@ -1,3 +1,5 @@
+// Предоставляет цвета аватаров, которые можно переиспользовать на разных экранах.
+
 import SwiftUI
 
 public enum WorkspaceAvatarPalette {

@@ -1,3 +1,5 @@
+// Выбирает сведения для дополнительной панели активного рабочего пространства.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

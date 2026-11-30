@@ -1,3 +1,6 @@
+// Проверяет сквозной локальный рабочий процесс: утверждение плана, действие агента, подтверждение,
+// ревью, интеграцию и финальные проверки.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

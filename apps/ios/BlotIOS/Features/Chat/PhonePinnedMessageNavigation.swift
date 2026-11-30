@@ -1,3 +1,5 @@
+// Переходит от закрепления к его исходному сообщению в ленте.
+
 import BlotDomain
 import Foundation
 

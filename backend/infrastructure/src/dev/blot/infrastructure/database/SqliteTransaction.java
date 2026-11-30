@@ -1,3 +1,6 @@
+// Реализует репозитории раннего API на одном SQLite-соединении. Сохраняет проекты, запуски,
+// спецификации, задачи и последовательные события outbox.
+
 package dev.blot.infrastructure.database;
 
 import dev.blot.application.*;

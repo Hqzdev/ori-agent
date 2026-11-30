@@ -1,3 +1,5 @@
+// Готовит план группы в виде, пригодном для отображения в разговоре.
+
 import BlotDomain
 import Foundation
 

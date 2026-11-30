@@ -1,3 +1,5 @@
+// Показывает отдельное устройство и доступные операции с данным сопряжением.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

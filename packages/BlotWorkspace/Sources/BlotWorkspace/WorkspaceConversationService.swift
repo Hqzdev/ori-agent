@@ -1,3 +1,5 @@
+// Управляет записями разговоров и их состоянием в хранилище.
+
 import BlotDomain
 import Foundation
 

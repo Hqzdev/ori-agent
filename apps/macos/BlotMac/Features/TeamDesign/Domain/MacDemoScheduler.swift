@@ -1,3 +1,5 @@
+// Планирует отложенные события демонстрационной сессии.
+
 import Foundation
 
 struct MacDemoScheduler {

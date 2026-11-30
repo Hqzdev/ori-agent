@@ -1,3 +1,5 @@
+// Предлагает имя при создании агента, пока пользователь не задал своё.
+
 import Foundation
 
 struct MacAgentNameGenerator {

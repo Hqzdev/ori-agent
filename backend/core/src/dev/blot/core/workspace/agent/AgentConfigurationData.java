@@ -1,3 +1,6 @@
+// Снимок настроек профиля при запуске сессии v2. Сохраняет версию профиля, параметры модели,
+// инструменты и лимит ходов.
+
 package dev.blot.core.workspace.agent;
 
 import dev.blot.core.workspace.provider.ProviderSettingsData;

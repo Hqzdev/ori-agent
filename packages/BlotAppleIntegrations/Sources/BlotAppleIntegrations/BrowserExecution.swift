@@ -1,3 +1,5 @@
+// Связывает команды агента с исполнением в браузере на Apple-устройстве.
+
 import BlotWorkspace
 import Foundation
 import WebKit

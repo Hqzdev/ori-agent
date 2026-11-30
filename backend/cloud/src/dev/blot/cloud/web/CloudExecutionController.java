@@ -1,3 +1,6 @@
+// Принимает запросы на регистрацию задач, получение и продление аренды исполнителя, отмену и учёт
+// внешних действий. Проверку полномочий выполняет CloudLeases.
+
 package dev.blot.cloud.web;
 
 import dev.blot.cloud.execution.CloudLeases;

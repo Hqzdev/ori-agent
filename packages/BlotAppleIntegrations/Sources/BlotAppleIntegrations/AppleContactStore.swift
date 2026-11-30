@@ -1,3 +1,5 @@
+// Подключает чтение и изменение контактов через разрешения текущего устройства.
+
 @preconcurrency import Contacts
 import BlotWorkspace
 import Foundation

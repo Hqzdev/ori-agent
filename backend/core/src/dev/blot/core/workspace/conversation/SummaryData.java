@@ -1,3 +1,6 @@
+// Сводка сжатой истории v2. Указывает диалог, границу исходных сообщений, использованную память и
+// актуальность.
+
 package dev.blot.core.workspace.conversation;
 
 import java.util.UUID;

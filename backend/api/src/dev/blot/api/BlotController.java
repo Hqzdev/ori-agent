@@ -1,3 +1,6 @@
+// Обслуживает служебные проверки локального сервера. /health подтверждает, что процесс отвечает, а
+// /ready проверяет готовность хранилища.
+
 package dev.blot.api;
 
 import dev.blot.application.ports.WorkspaceStore;

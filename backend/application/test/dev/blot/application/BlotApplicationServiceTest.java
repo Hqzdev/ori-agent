@@ -1,3 +1,6 @@
+// Проверяет типизированные сценарии раннего API: создание данных, допустимые переходы, версии и
+// ошибки.
+
 package dev.blot.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

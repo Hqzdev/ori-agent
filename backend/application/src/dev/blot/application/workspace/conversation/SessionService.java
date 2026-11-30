@@ -1,3 +1,6 @@
+// Создаёт, проверяет и завершает локальные сессии v2. Из действительного токена получает участника
+// с аккаунтом и привязанным устройством.
+
 package dev.blot.application.workspace.conversation;
 
 import dev.blot.application.ports.*;

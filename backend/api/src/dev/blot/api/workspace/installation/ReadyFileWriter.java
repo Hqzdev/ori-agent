@@ -1,3 +1,6 @@
+// Записывает для запускающего процесса файл готовности после старта HTTP-сервера. Файл сообщает
+// приложению параметры доступного локального сервера.
+
 package dev.blot.api.workspace.installation;
 
 import dev.blot.api.workspace.security.TlsConfiguration;

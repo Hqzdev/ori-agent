@@ -1,3 +1,5 @@
+// Определяет данные решения о следующем действии в групповом разговоре.
+
 import Foundation
 
 public struct WorkspaceGroupDecision: Decodable, Sendable {

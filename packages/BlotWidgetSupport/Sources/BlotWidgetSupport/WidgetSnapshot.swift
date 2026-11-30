@@ -1,3 +1,5 @@
+// Хранит данные, которые виджет может показать без обращения к рабочему пространству приложения.
+
 import Foundation
 
 public struct WidgetSnapshot: Codable, Equatable, Sendable {

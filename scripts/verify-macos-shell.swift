@@ -1,3 +1,5 @@
+// Проверяет подключение рабочих разделов к оболочке Mac.
+
 import AppKit
 import BlotDesign
 import SwiftUI

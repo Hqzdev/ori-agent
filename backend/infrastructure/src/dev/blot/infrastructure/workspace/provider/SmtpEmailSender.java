@@ -1,3 +1,6 @@
+// Отправляет письма с кодами через SMTP. Читает конфигурацию отправителя и учётные данные из порта
+// секретов.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import dev.blot.application.ports.*;

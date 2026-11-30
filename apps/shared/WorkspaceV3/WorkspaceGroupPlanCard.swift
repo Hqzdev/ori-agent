@@ -1,3 +1,5 @@
+// Показывает план группы в чате как отдельный результат, связанный с её сообщениями.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

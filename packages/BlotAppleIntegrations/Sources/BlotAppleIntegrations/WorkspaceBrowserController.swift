@@ -1,3 +1,5 @@
+// Управляет вкладками и связывает WebKit с браузерными инструментами рабочего пространства.
+
 import BlotWorkspace
 import Foundation
 import Observation

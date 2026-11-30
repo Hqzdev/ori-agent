@@ -1,3 +1,6 @@
+// Выдаёт статистику workspace через HTTP. Получает текущего пользователя и передаёт параметры
+// выборки прикладному сервису статистики.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RequestActor;

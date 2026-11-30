@@ -1,3 +1,6 @@
+// Проверяет локальные сценарии аккаунта, транзакции команд, изоляцию владельцев, разрешения,
+// курсоры, изменения контекста и восстановление планирования.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,5 @@
+// Показывает настройки рабочего пространства и переходы к их отдельным разделам.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

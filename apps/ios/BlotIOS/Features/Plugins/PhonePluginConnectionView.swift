@@ -1,3 +1,5 @@
+// Открывает подходящий сценарий настройки выбранного плагина.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

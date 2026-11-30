@@ -1,3 +1,6 @@
+// Готовит данные проекта для переноса в гостевую среду и возвращает допустимые изменения. Соблюдает
+// область записи и проверяет конфликты с изменениями на хосте.
+
 package dev.blot.infrastructure.workspace.execution;
 
 import dev.blot.application.workspace.WorkspaceFailure;

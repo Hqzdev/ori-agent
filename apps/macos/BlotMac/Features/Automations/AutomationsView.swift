@@ -1,3 +1,5 @@
+// Связывает список, детали и редактирование автоматизаций в одном разделе Mac.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

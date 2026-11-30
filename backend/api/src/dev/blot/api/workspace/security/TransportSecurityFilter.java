@@ -1,3 +1,6 @@
+// Требует TLS для запросов извне loopback, задаёт защитные заголовки и проверяет наличие и размер
+// тела у изменяющих HTTP-запросов.
+
 package dev.blot.api.workspace.security;
 
 import jakarta.servlet.*;

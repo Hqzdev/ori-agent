@@ -1,3 +1,5 @@
+// Находит план группы по данным текущего разговора для отображения в чате.
+
 import BlotDomain
 import BlotWorkspace
 

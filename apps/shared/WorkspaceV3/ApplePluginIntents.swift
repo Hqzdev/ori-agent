@@ -1,3 +1,5 @@
+// Добавляет системную команду для перехода к настройкам интеграций Apple в Ori.
+
 import AppIntents
 import Foundation
 

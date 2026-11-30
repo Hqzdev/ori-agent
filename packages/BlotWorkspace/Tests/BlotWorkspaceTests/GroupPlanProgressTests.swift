@@ -1,3 +1,5 @@
+// Проверяет, как состояние шагов превращается в прогресс группового плана.
+
 import BlotDomain
 import Foundation
 import Testing

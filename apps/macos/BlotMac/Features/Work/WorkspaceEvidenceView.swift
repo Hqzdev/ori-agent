@@ -1,3 +1,5 @@
+// Показывает материалы, на которые опирается результат выполнения.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

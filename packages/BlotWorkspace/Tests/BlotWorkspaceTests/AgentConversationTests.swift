@@ -1,3 +1,5 @@
+// Проверяет сохранённые разговоры и обработку обращений к агенту.
+
 import BlotDomain
 import Foundation
 import Testing

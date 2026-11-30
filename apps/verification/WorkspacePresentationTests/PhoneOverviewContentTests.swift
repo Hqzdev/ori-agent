@@ -1,3 +1,5 @@
+// Проверяет состав раздела обзора и переходы к показываемым объектам.
+
 import BlotDomain
 import Foundation
 import XCTest

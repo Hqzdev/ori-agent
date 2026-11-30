@@ -1,3 +1,5 @@
+// Готовит данные для браузерного запроса разрешений Google.
+
 import CryptoKit
 import Foundation
 import Security

@@ -1,3 +1,6 @@
+// Реализует чтение секретов для Java-облака. Связывает имена ключей, которые запрашивают модель,
+// SMTP и авторизация, с параметрами установки.
+
 package dev.blot.cloud;
 
 import dev.blot.application.ports.SecretStore;

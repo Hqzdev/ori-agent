@@ -1,3 +1,6 @@
+// Записывает вызовы инструментов и ответы к ним как часть истории агента. Достраивает историю после
+// прерывания с опорой на сохранённое состояние операции.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

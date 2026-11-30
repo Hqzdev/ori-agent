@@ -1,3 +1,5 @@
+// Отслеживает параметры жеста ответа на сообщение в командной ленте.
+
 import Foundation
 
 /// Direction locks once per gesture so vertical scrolling can never become a reply.

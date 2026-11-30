@@ -1,3 +1,5 @@
+// Готовит расположение элементов вокруг персонажа на приветственном экране.
+
 import BlotDesign
 import Foundation
 import SwiftUI

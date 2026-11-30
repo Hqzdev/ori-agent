@@ -1,3 +1,5 @@
+// Проверяет выполнение запросов модели и обработку её шагов в рантайме.
+
 import BlotDomain
 import Foundation
 import Testing

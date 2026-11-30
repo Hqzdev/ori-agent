@@ -1,3 +1,5 @@
+// Готовит данные и сроки обновления представления виджетов для WidgetKit.
+
 import BlotWidgetSupport
 import Foundation
 import WidgetKit

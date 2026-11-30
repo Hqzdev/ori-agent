@@ -1,3 +1,6 @@
+// Снимок плана v2 с шагами, формализованными требованиями, связями покрытия, версией требований и
+// признаком утверждения.
+
 package dev.blot.core.workspace.planning;
 
 public record PlanData(

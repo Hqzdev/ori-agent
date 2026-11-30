@@ -1,3 +1,5 @@
+// Координирует обращение к модели и обработку её ответа во время выполнения.
+
 import BlotDomain
 import Foundation
 import OSLog

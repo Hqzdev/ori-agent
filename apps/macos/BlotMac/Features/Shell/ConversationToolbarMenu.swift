@@ -1,3 +1,5 @@
+// Выводит действия активного разговора в панели инструментов.
+
 import AppKit
 import BlotDesign
 import SwiftUI

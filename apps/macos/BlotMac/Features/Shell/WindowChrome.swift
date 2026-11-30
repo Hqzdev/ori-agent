@@ -1,3 +1,5 @@
+// Связывает оформление системного окна Mac с содержимым оболочки.
+
 import AppKit
 import BlotDesign
 import SwiftUI

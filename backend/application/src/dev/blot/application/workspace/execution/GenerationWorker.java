@@ -1,3 +1,6 @@
+// Забирает генерации из очереди и ведёт их до результата. Выбирает между ответом Work,
+// формированием плана и запуском агентской сессии.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

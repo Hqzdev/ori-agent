@@ -1,3 +1,5 @@
+// Показывает сохранённые изображения в разделе библиотеки.
+
 import BlotDesign
 import SwiftUI
 import UniformTypeIdentifiers

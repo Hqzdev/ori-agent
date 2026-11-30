@@ -1,3 +1,5 @@
+// Проверяет порядок и обновление сообщений в ленте Mac.
+
 import Foundation
 
 @main @MainActor

@@ -1,3 +1,5 @@
+// Подключает редактор сообщения Mac к возможностям активного рабочего пространства.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

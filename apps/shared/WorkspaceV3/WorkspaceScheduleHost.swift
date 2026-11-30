@@ -1,3 +1,5 @@
+// Подключает выполнение расписаний к жизненному циклу активного рабочего пространства.
+
 import BlotWorkspace
 import Foundation
 #if os(macOS)

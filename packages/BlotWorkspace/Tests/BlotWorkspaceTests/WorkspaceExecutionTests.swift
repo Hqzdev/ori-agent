@@ -1,3 +1,5 @@
+// Проверяет переходы и сохранение состояния инструментальных операций при выполнении.
+
 import BlotDomain
 import Foundation
 import Testing

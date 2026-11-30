@@ -1,3 +1,5 @@
+// Проверяет путь браузерной команды от рабочего пространства до результата исполнения.
+
 import AppKit
 import BlotAppleIntegrations
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Переключает доступные режимы оболочки приложения.
+
 import BlotDesign
 import SwiftUI
 

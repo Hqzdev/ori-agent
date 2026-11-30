@@ -1,3 +1,6 @@
+// Подготавливает конфигурацию Java-облака из окружения. Поддерживает настройки запуска,
+// используемые при загрузке облачных секретов.
+
 package dev.blot.cloud;
 
 import dev.blot.infrastructure.workspace.configuration.DotenvFile;

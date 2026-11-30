@@ -1,3 +1,5 @@
+// Даёт рабочему пространству платформенную навигацию и общие элементы iPhone.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

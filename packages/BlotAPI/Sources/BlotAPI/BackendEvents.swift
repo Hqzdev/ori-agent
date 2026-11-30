@@ -1,3 +1,5 @@
+// Получает события сервера, чтобы клиент мог обновляться без повторного запроса после каждой правки.
+
 import Foundation
 
 public struct BackendEventStream: Sendable {

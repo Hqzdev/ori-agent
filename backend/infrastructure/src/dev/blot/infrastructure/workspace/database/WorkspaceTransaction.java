@@ -1,3 +1,6 @@
+// Выполняет операции локального v2 над записями, квитанциями и событиями на открытом соединении.
+// Реализует выборки с курсором и оптимистичный контроль версий.
+
 package dev.blot.infrastructure.workspace.database;
 
 import dev.blot.application.ports.*;

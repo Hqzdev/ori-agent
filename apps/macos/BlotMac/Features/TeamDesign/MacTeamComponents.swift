@@ -1,3 +1,5 @@
+// Собирает элементы, которые переиспользуют экраны команды на Mac.
+
 import AppKit
 import BlotAppleIntegrations
 import BlotDesign

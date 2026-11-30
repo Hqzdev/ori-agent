@@ -1,3 +1,5 @@
+// Описывает изменение записи для записи в хранилище и репликации.
+
 import BlotDomain
 import Foundation
 

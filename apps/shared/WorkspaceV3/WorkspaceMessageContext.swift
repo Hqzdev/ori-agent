@@ -1,3 +1,5 @@
+// Хранит контекст сообщения, который нужен для действий из строки чата.
+
 import Foundation
 
 struct WorkspaceMessageContext {

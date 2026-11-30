@@ -1,3 +1,5 @@
+// Объединяет разделы каталога и открывает подробности выбранной записи.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

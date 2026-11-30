@@ -1,3 +1,5 @@
+// Организует список разговоров и переходы в рабочие разделы.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

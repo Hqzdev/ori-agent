@@ -1,3 +1,6 @@
+// Создаёт дочерние задачи из сессии агента и собирает их результаты. Ограничивает область, глубину
+// и параллельность делегирования.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.ports.*;

@@ -1,3 +1,5 @@
+// Готовит данные и состояния, которые используют компоненты разговора на Mac.
+
 import BlotDomain
 import Foundation
 import Observation

@@ -1,3 +1,5 @@
+// Описывает графические знаки, доступные компонентам интерфейса.
+
 import Foundation
 
 /// Blot's thin, rounded outline icons. Source vectors live in BlotIcons.xcassets.

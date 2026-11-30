@@ -1,3 +1,5 @@
+// Связывает данные переписки с её представлением в оболочке Mac.
+
 import BlotDesign
 import Foundation
 

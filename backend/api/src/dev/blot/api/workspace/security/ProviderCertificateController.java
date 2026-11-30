@@ -1,3 +1,6 @@
+// Даёт клиенту прочитать состояние доверия к сертификату провайдера, проверить PEM и подтвердить
+// сохранение сертификата. Проверку и установку выполняет сервис провайдера.
+
 package dev.blot.api.workspace.security;
 
 import dev.blot.api.workspace.transport.RequestActor;

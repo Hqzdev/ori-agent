@@ -1,3 +1,6 @@
+// Сжимает старую часть диалога через модель и возвращает краткое изложение для нового контекста.
+// Учитывает исходные записи и уже накопленную сводку.
+
 package dev.blot.application.workspace.conversation;
 
 import dev.blot.application.ports.*;

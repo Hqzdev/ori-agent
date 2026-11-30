@@ -1,3 +1,5 @@
+// Согласует JSON Java-клиента с форматами дат и типами записей общего контракта v3.
+
 package dev.blot.client;
 
 import com.fasterxml.jackson.databind.*;

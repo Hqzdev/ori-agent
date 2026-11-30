@@ -1,3 +1,5 @@
+// Связывает вызовы модели с инструментами, авторизацией и сохранением результатов.
+
 import Foundation
 
 public struct WorkspaceToolContext: Sendable {

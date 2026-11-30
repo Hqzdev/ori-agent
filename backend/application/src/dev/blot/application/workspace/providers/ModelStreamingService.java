@@ -1,3 +1,6 @@
+// Передаёт запрос провайдеру и записывает порции ответа в состояние генерации. Связывает поток
+// модели с сообщениями в локальном workspace.
+
 package dev.blot.application.workspace.providers;
 
 import dev.blot.application.ports.*;

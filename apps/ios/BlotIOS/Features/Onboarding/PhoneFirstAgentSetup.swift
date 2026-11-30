@@ -1,3 +1,5 @@
+// Хранит выбор пользователя в сценарии создания первого агента.
+
 import Foundation
 import Observation
 

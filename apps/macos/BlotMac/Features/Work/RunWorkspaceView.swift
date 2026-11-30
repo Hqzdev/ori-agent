@@ -1,3 +1,5 @@
+// Связывает этапы работы и результаты внутри экрана запуска.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

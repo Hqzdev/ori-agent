@@ -1,3 +1,6 @@
+// Реализует WorkspaceStore для локального Java v2. Управляет подключениями, запуском миграций,
+// транзакциями и целостностью записи SQLite.
+
 package dev.blot.infrastructure.workspace.database;
 
 import dev.blot.application.ports.*;

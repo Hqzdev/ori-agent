@@ -1,3 +1,5 @@
+// Работает со схемой входных параметров инструмента, которую присылает MCP-сервер.
+
 import Foundation
 
 /// Common JSON Schema assertions, including local references and unions. The MCP server also validates its inputs.

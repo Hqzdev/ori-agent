@@ -1,3 +1,5 @@
+// Показывает заголовок и действия, относящиеся к открытому экрану рабочего пространства.
+
 import BlotDomain
 import BlotDesign
 import SwiftUI

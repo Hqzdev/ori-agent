@@ -1,3 +1,5 @@
+// Готовит строки чата на iPhone, рассчитывая интервалы, показ автора и статуса доставки по соседним сообщениям.
+
 import BlotDomain
 import SwiftUI
 
@@ -16,6 +18,7 @@ enum PhoneMessageTimeline {
             let previous = index > 0 ? visible[index - 1] : nil
             let next = index + 1 < visible.count ? visible[index + 1] : nil
             let error = [.failed, .interrupted, .canceled].contains(message.delivery)
+            // Успешный статус достаточно показать в конце серии сообщений. Сбой виден у конкретной строки.
             return Row(message: message, spacing: spacing(before: message, previous: previous),
                        showsDelivery: error || (message.role == .user && !consecutive(message, next)))
         }

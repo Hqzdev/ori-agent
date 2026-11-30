@@ -1,3 +1,5 @@
+// Выводит разговор команды в контексте выполнения работы.
+
 import BlotDesign
 import SwiftUI
 

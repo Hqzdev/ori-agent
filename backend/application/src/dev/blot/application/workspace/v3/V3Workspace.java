@@ -1,3 +1,5 @@
+// Принимает команды v3, сохраняет изменения с квитанциями и выдаёт снимки рабочего пространства.
+
 package dev.blot.application.workspace.v3;
 
 import dev.blot.application.ports.*;

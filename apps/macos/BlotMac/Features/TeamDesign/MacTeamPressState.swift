@@ -1,3 +1,5 @@
+// Хранит промежуточное состояние нажатия для различения действий указателем.
+
 import SwiftUI
 
 /// Read at activation time because a native button can queue its action before

@@ -1,3 +1,5 @@
+// Обменивается данными рабочего пространства с другим устройством напрямую.
+
 import Foundation
 
 public struct WorkspacePeerCapabilities: Codable, Equatable, Sendable {

@@ -1,3 +1,5 @@
+// Создаёт корневой интерфейс и обрабатывает входные события приложения iPhone.
+
 import BlotDesign
 import SwiftUI
 

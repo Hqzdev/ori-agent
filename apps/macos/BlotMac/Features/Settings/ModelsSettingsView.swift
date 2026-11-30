@@ -1,3 +1,5 @@
+// Подключает выбор и параметры провайдеров моделей к интерфейсу настройки.
+
 import BlotDesign
 import SwiftUI
 import BlotAPI

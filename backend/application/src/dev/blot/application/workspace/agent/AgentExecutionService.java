@@ -1,3 +1,6 @@
+// Ведёт цикл выполнения сессии агента. Собирает контекст, вызывает модель, передаёт запросы
+// инструментам и продолжает обработку с их результатами.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.ports.*;

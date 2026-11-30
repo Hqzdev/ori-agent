@@ -1,3 +1,5 @@
+// Описывает событие проекта, которое клиент получает после серверного изменения.
+
 import Foundation
 
 /// Unknown event types are preserved for forward compatibility; consumers may skip them.

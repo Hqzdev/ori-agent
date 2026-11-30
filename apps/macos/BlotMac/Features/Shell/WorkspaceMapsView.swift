@@ -1,3 +1,5 @@
+// Ищет места через MapKit, показывает найденные точки и даёт открыть их в Картах Apple.
+
 import MapKit
 import Observation
 import BlotDesign

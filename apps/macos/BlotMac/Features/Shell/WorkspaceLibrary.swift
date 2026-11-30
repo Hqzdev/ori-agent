@@ -1,3 +1,5 @@
+// Группирует объекты рабочего пространства для навигации в библиотеке.
+
 import BlotDesign
 import AppKit
 import Observation

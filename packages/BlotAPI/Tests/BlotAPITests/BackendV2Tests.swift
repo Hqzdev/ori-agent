@@ -1,3 +1,5 @@
+// Проверяет взаимодействие Swift-клиента с контрактом локального API второго поколения.
+
 import Foundation
 import Testing
 @testable import BlotAPI

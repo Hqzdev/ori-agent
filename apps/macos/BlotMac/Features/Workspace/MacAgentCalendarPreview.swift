@@ -1,3 +1,5 @@
+// Показывает календарное представление в контексте предварительного просмотра агента.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Позволяет открыть профиль поверх текущего экрана.
+
 import AppKit
 import BlotDesign
 import SwiftUI

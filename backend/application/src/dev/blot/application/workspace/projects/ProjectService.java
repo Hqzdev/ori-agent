@@ -1,3 +1,6 @@
+// Создаёт локальные проекты и связывает их с выбранными каталогами. Проверяет доступ платформы и
+// состояние проекта при изменении или удалении.
+
 package dev.blot.application.workspace.projects;
 
 import dev.blot.application.ports.*;

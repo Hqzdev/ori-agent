@@ -1,3 +1,5 @@
+// Даёт изменить адрес в сценарии настроек аккаунта.
+
 import BlotDesign
 import Foundation
 import SwiftUI

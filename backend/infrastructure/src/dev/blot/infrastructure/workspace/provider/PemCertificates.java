@@ -1,3 +1,6 @@
+// Читает и проверяет сертификаты PEM и извлекает отображаемые свойства, включая отпечаток.
+// Реализует порт проверки сертификата провайдера.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import dev.blot.application.ports.CertificateInspector;

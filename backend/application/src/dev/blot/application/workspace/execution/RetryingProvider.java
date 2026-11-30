@@ -1,3 +1,6 @@
+// Повторяет подходящие временные ошибки провайдера и прерывает повторы при отмене. Учитывает, успел
+// ли провайдер начать выдачу результата.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.ProviderGateway;

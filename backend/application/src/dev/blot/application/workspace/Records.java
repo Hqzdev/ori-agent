@@ -1,3 +1,6 @@
+// Общие операции создания, удаления и смены версии записей workspace. Проверяет владельца и
+// ожидаемую версию там, где это требуется, и добавляет соответствующее событие в транзакции.
+
 package dev.blot.application.workspace;
 
 import dev.blot.application.ports.WorkspaceStore;

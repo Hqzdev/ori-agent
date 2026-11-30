@@ -1,3 +1,5 @@
+// Согласует размещение заголовков и содержимого разделов iPhone.
+
 import BlotDesign
 import SwiftUI
 

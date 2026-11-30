@@ -1,3 +1,5 @@
+// Преобразует представление файлов рабочего пространства для платформенных экранов.
+
 import BlotDomain
 import CryptoKit
 import Foundation

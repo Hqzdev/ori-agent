@@ -1,3 +1,5 @@
+// Проверяет выбор, прерывание и последовательность выполнения локальных задач.
+
 import BlotDomain
 import Foundation
 import Testing

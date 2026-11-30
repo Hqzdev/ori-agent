@@ -1,3 +1,5 @@
+// Передаёт команды отдельному процессу исполнения через XPC.
+
 #if os(macOS)
 import Foundation
 import Security

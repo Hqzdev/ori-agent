@@ -1,3 +1,5 @@
+// Собирает общие настройки приложения на iPhone.
+
 import BlotDesign
 import SwiftUI
 import UIKit

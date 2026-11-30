@@ -1,3 +1,6 @@
+// Один предлагаемый шаг плана v2. Задаёт ключ, название, критерии, зависимости, роль и пути
+// проекта.
+
 package dev.blot.core.workspace.planning;
 
 public record PlanStepData(

@@ -1,3 +1,5 @@
+// Проверяет, что повторное чтение переиспользует данные до изменения исходных записей.
+
 import BlotDomain
 import Foundation
 import Testing

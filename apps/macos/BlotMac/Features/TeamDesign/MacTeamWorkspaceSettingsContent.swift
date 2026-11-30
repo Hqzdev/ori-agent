@@ -1,3 +1,5 @@
+// Выводит параметры рабочего пространства отдельно от личного профиля.
+
 import BlotDesign
 import SwiftUI
 import UniformTypeIdentifiers

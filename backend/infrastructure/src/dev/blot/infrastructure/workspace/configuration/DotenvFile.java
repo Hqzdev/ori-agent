@@ -1,3 +1,6 @@
+// Читает и разбирает файл окружения. Предоставляет конфигурационному слою карту значений и
+// обрабатывает синтаксис записей.
+
 package dev.blot.infrastructure.workspace.configuration;
 
 import java.io.*;

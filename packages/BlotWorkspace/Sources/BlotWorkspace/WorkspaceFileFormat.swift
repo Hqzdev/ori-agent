@@ -1,3 +1,5 @@
+// Определяет, как рабочее пространство распознаёт формат файла.
+
 import Foundation
 
 enum WorkspaceFileFormat {

@@ -1,3 +1,6 @@
+// Тип сбоя хранилища раннего API. Различает конфликт ограничений, некорректные сохранённые данные и
+// ошибку SQL или соединения.
+
 package dev.blot.infrastructure.database;
 
 public final class StorageException extends RuntimeException {

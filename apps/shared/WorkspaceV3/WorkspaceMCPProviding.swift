@@ -1,3 +1,5 @@
+// Связывает управление MCP-подключениями с реализацией активного рабочего пространства.
+
 import BlotAppleIntegrations
 import BlotWorkspace
 import Foundation

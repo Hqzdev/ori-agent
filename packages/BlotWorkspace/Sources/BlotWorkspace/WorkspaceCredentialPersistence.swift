@@ -1,3 +1,5 @@
+// Отделяет сохранение учётных данных от логики клиентов, которые их используют.
+
 import Foundation
 
 /// Actor reentrancy must not let an older suspended write finish after a successful removal.

@@ -1,3 +1,5 @@
+// Проверяет выбор специалиста и правила ответов и закреплений в групповом разговоре.
+
 import BlotDomain
 import Foundation
 import Testing

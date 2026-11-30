@@ -1,3 +1,5 @@
+// Распознаёт QR-код камерой iPhone и передаёт приложению данные для сценария подключения.
+
 import BlotDesign
 import SwiftUI
 @preconcurrency import AVFoundation

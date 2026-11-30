@@ -1,3 +1,5 @@
+// Готовит историю операций группы для продолжения работы.
+
 import BlotDomain
 import Foundation
 

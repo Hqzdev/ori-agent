@@ -1,3 +1,5 @@
+// Проверяет выбор сроков и запусков расписания с управляемым временем.
+
 import BlotDomain
 import Foundation
 import Testing

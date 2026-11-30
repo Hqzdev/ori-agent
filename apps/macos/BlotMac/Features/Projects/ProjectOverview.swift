@@ -1,3 +1,5 @@
+// Показывает состояние выбранного проекта и его связанные материалы.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

@@ -1,3 +1,6 @@
+// Содержит доступные встроенные роли агентов и инструкции для каждой. Используется при создании
+// сессий и выдаче справочника ролей.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.workspace.WorkspaceFailure;

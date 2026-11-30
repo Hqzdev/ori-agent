@@ -1,3 +1,5 @@
+// Связывает браузерное состояние с активным разговором в WorkspaceStore.
+
 import BlotAppleIntegrations
 import BlotWorkspace
 import Foundation

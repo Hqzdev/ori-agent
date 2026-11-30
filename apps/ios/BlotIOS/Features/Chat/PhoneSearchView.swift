@@ -1,3 +1,5 @@
+// Управляет поисковым запросом и отображением найденных записей на iPhone.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,6 @@
+// Ведёт бюджет запросов к модели: резерв, фактический расход и завершение записи при сбоях.
+// Проверка бюджета выполняется до вызова провайдера.
+
 package dev.blot.application.workspace.billing;
 
 import dev.blot.application.ports.*;

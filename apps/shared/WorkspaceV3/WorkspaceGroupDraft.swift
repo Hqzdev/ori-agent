@@ -1,3 +1,5 @@
+// Хранит несохранённый состав и настройки группы, пока пользователь редактирует её.
+
 import Foundation
 
 /// Editing is local until Save; selection order also supplies a deterministic coordinator fallback.

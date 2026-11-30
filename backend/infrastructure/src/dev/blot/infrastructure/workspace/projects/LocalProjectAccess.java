@@ -1,3 +1,6 @@
+// Реализует доступ к каталогу проекта в локальном режиме запуска. Проверяет и разрешает путь,
+// который затем используют сценарии workspace.
+
 package dev.blot.infrastructure.workspace.projects;
 
 import dev.blot.application.ports.ProjectAccess;

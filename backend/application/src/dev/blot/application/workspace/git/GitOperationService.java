@@ -1,3 +1,6 @@
+// Управляет фактическими изменениями и служебным состоянием Git-операций рабочего процесса.
+// Применяет подготовленные операции через GitGateway.
+
 package dev.blot.application.workspace.git;
 
 import dev.blot.application.ports.*;

@@ -1,3 +1,6 @@
+// Проверяет перенос файлов, ограничения области, обработку подмены пути и конфликтов между хостом и
+// гостем.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

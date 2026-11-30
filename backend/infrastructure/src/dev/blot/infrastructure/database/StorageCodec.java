@@ -1,3 +1,6 @@
+// Кодирует и читает JSON-представления сущностей раннего хранилища. Сопоставляет состояние домена с
+// форматом SQLite-адаптера.
+
 package dev.blot.infrastructure.database;
 
 import com.fasterxml.jackson.databind.JsonNode;

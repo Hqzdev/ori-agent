@@ -1,3 +1,5 @@
+// Даёт изменить материал, который хранится в контексте проекта.
+
 import BlotAPI
 import Observation
 import PDFKit

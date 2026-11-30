@@ -1,3 +1,5 @@
+// Даёт расписаниям общий источник времени для выполнения и проверок.
+
 import Foundation
 
 public protocol WorkspaceScheduleClock: Sendable {

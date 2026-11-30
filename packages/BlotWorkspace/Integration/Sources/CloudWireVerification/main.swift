@@ -1,3 +1,5 @@
+// Проверяет облачный контракт на нескольких устройствах, включая сопряжение, аренды и передачу вложений.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

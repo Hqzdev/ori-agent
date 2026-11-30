@@ -1,3 +1,5 @@
+// Продвигает демонстрационный сценарий по ожидаемым действиям пользователя.
+
 import Foundation
 
 struct MacDemoScenarioEngine {

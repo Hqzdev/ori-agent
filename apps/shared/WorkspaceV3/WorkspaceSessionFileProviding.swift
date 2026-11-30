@@ -1,3 +1,5 @@
+// Связывает выбор папки в системном диалоге с локальным исполнителем сессии.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

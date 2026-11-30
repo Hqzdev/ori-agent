@@ -1,3 +1,5 @@
+// Объединяет разделы настроек приложения Mac.
+
 import BlotDesign
 import SwiftUI
 

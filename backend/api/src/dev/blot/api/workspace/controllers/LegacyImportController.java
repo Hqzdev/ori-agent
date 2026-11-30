@@ -1,3 +1,6 @@
+// Выдаёт владельцу список проектов, доступных для переноса из старого формата. Выполнение импорта
+// относится к прикладному сервису.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RequestActor;

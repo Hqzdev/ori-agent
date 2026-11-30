@@ -1,3 +1,6 @@
+// Объединяет конфигурацию владельца установки и изменяемое хранилище секретов. Порты модели и почты
+// получают значения через один интерфейс.
+
 package dev.blot.infrastructure.workspace.security;
 
 import dev.blot.application.ports.SecretStore;

@@ -1,3 +1,5 @@
+// Готовит данные отдельного сообщения для отображения в общем интерфейсе чата.
+
 import BlotDomain
 
 /// Pending assistant records reserve ordering, but only settled messages enter the conversation.

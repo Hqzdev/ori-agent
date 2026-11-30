@@ -1,3 +1,6 @@
+// Запускает локальные команды Git с параметрами, ограничениями и сбором результата. Используется
+// как низкоуровневый исполнитель адаптеров Git.
+
 package dev.blot.infrastructure.workspace.git;
 
 import dev.blot.application.workspace.WorkspaceFailure;

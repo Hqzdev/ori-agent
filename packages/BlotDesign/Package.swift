@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Поставляет дизайн-компоненты и их ресурсы одним пакетом для приложений Apple.
+
 import PackageDescription
 
 /// Shared look of the Mac and iPhone apps: tokens, theme choice, control styles, data states

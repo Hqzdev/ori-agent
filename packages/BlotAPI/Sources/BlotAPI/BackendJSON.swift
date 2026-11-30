@@ -1,3 +1,5 @@
+// Согласует формат JSON клиента со значениями, которые ожидает сервер.
+
 import Foundation
 
 public enum BackendJSON: Codable, Equatable, Sendable {

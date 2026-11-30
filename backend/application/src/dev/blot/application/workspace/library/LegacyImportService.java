@@ -1,3 +1,6 @@
+// Находит проекты прежнего формата и переносит подходящие сведения в workspace v2. Создаёт новые
+// записи в транзакции приложения.
+
 package dev.blot.application.workspace.library;
 
 import dev.blot.application.ports.*;

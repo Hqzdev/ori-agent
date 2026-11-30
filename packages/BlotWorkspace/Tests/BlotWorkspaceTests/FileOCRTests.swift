@@ -1,3 +1,5 @@
+// Проверяет распознавание текста во входных файлах для дальнейшего использования.
+
 import BlotDomain
 import CoreGraphics
 import CoreText

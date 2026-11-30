@@ -1,3 +1,5 @@
+// Находит доступный Mac для сценария подключения с iPhone.
+
 import BlotDesign
 import Foundation
 

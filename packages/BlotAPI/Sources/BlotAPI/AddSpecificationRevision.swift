@@ -1,3 +1,5 @@
+// Описывает команду добавления новой версии требований в проект.
+
 import Foundation
 import BlotDomain
 

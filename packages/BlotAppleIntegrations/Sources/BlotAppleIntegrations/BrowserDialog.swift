@@ -1,3 +1,5 @@
+// Представляет диалог страницы, ответ на который может потребовать участия пользователя.
+
 import Foundation
 import Observation
 import WebKit

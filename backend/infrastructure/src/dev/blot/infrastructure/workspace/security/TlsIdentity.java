@@ -1,3 +1,6 @@
+// Подготавливает локальные идентификационные данные для TLS. Используется при запуске защищённого
+// HTTP-сервера на устройстве.
+
 package dev.blot.infrastructure.workspace.security;
 
 import dev.blot.application.ports.SecretStore;

@@ -1,3 +1,5 @@
+// Связывает инструментальный вызов с соответствующей системной интеграцией Apple.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

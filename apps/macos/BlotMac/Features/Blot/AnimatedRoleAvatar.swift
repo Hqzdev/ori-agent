@@ -1,3 +1,5 @@
+// Показывает роль через аватар и его состояние движения.
+
 import BlotDesign
 import SwiftUI
 

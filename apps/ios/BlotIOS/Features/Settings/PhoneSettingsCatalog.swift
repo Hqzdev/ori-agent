@@ -1,3 +1,5 @@
+// Группирует маршруты настроек для меню на iPhone.
+
 import Foundation
 
 enum PhoneSettingsCatalog {

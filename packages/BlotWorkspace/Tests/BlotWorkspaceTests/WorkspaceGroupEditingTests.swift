@@ -1,3 +1,5 @@
+// Проверяет изменение состава и настроек существующей группы.
+
 import BlotDomain
 import Foundation
 import Testing

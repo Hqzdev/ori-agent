@@ -1,3 +1,6 @@
+// Вычисляет локальную статистику активности и расхода по сохранённым записям. Отдаёт агрегаты
+// контроллеру статистики.
+
 package dev.blot.application.workspace.statistics;
 
 import dev.blot.application.ports.WorkspaceStore;

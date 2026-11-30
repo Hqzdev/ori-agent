@@ -1,3 +1,5 @@
+// Проверяет переходы к профилю и его разделам без потери навигационного контекста.
+
 import BlotDomain
 import Foundation
 import XCTest

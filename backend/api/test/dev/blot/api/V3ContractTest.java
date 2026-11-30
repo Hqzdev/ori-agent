@@ -1,3 +1,6 @@
+// Десериализует общие фикстуры v3 в сгенерированные Java-типы. Проверяет форму записей и
+// соответствие каталога состояний контракту.
+
 package dev.blot.api;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,6 @@
+// Применяет уже подготовленное действие после проверки разрешения и актуальности данных. Вызывает
+// Git, файловые или процессные адаптеры и фиксирует состояние операции.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

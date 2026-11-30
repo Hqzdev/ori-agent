@@ -1,3 +1,5 @@
+// Проверяет запуск навыка с входными данными и выдачу результата.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

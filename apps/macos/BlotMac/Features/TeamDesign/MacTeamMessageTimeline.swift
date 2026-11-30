@@ -1,3 +1,5 @@
+// Отдельно управляет появлением сообщений на экране Mac, сохраняя порядок записей в хранилище.
+
 import Foundation
 import Observation
 
@@ -9,8 +11,10 @@ final class MacTeamMessageTimeline {
         let isUser: Bool
     }
     private(set) var visibleIDs: Set<String> = []
+    // Это только строки для анимации появления. После показа ID убирается из этого набора, но строка остаётся видимой.
     private(set) var entranceIDs: Set<String> = []
     private(set) var lastRevealedID: String?
+    // Здесь уже сохранённые сообщения, появление которых на экране ещё ожидает своей очереди.
     @ObservationIgnored private var pending: [Item] = []
     @ObservationIgnored private var initialized = false
 

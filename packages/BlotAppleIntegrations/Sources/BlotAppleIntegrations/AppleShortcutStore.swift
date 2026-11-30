@@ -1,3 +1,5 @@
+// Предоставляет операции, связанные с системными быстрыми командами Apple.
+
 import Foundation
 
 /// Only successfully tested shortcut names are considered connected on this installation.

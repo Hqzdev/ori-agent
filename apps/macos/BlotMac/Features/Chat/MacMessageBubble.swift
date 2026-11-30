@@ -1,3 +1,5 @@
+// Оформляет отдельное сообщение в истории разговора Mac.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

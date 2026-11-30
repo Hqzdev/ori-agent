@@ -1,3 +1,5 @@
+// Перечисляет переходы и группы разделов настроек команды.
+
 import BlotDesign
 import Foundation
 

@@ -1,3 +1,5 @@
+// Объединяет приветствие и доступные способы начать работу на iPhone.
+
 import BlotDesign
 import SwiftUI
 

@@ -1,3 +1,5 @@
+// Предоставляет рабочему пространству операции, доступные через системные API Mac.
+
 import BlotDesign
 import Foundation
 import BlotAPI

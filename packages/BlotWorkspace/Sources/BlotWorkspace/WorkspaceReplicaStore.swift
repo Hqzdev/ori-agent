@@ -1,3 +1,5 @@
+// Хранит записи, полученные в ходе репликации рабочего пространства.
+
 import BlotDomain
 import CryptoKit
 import CSQLite

@@ -1,3 +1,6 @@
+// Проверяет сохранение ожидающих и активных модельных запросов и восстановление очереди после
+// прерывания.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,6 @@
+// Показывает состояние настройки локального бэкенда. Клиент использует его для определения
+// доступности компонентов установки.
+
 package dev.blot.api.workspace.installation;
 
 import dev.blot.core.workspace.provider.ProviderSettingsData;

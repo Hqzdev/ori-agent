@@ -1,3 +1,5 @@
+// Измеряет работу представлений чата на нагрузке из подготовленных сообщений.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

@@ -1,3 +1,5 @@
+// Оформляет ответ агента для общего интерфейса истории чата.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

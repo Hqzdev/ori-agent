@@ -1,3 +1,5 @@
+// Выводит доступные команды управления текущим рабочим состоянием.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

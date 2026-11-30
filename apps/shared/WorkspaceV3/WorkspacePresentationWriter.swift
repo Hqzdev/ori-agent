@@ -1,3 +1,5 @@
+// Управляет сохранением состояния представления рабочего пространства.
+
 import Foundation
 
 /// Coalesces UI edits before encoding their immutable snapshot away from the main actor.

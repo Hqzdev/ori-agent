@@ -1,3 +1,5 @@
+// Связывает снимок данных, текущую навигацию и команды пользователя для экранов рабочего пространства.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace
@@ -632,6 +634,7 @@ final class WorkspaceStore {
             var request = WorkspaceRequest(action: action, form: input, selectedAgentID: selectedAgentID,
                 selectedConversationID: selectedConversationID, selectedRecordID: selectedRecordID)
             if mode == .live, action == .send, let id = submittedConversationID {
+                // Повтор неизменённого черновика использует ту же команду, чтобы не создать второе сообщение.
                 if let pending = pendingSendCommands[id], pending.1 == input.composer.draft { request.commandID = pending.0 }
                 else { pendingSendCommands[id] = (request.commandID, input.composer.draft) }
             }

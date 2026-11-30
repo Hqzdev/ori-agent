@@ -1,3 +1,6 @@
+// Находит зарегистрированный обработчик команды v2 и выполняет его в транзакции с квитанцией.
+// Повтор с тем же ID и содержимым возвращает сохранённую квитанцию.
+
 package dev.blot.application.workspace.commands;
 
 import dev.blot.application.ports.*;
@@ -34,6 +37,8 @@ public final class CommandDispatcher {
   private final WorkspaceStore store;
   private final JsonCodec json;
   private final TokenGenerator tokens;
+  // Ключ совпадает с полем type входной команды. Регистрация не может заменить ранее подключённый
+  // обработчик.
   private final Map<String, ReadPreparation> handlers =
       new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -72,6 +77,8 @@ public final class CommandDispatcher {
     Handler prepared = handler.prepare(actor, c);
     return store.transact(
         tx -> {
+          // Между подготовкой и транзакцией другой запрос мог записать квитанцию для этой же
+          // команды.
           var old = tx.command(actor.accountId(), c.commandId());
           if (old.isPresent()) {
             samePayload(old.get(), hash);

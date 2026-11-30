@@ -1,3 +1,6 @@
+// Метаданные диалога v2. Определяют заголовок, режим, связь с запуском, архивирование и версию
+// требований.
+
 package dev.blot.core.workspace.conversation;
 
 import java.util.UUID;

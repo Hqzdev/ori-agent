@@ -1,3 +1,5 @@
+// Проверяет репликацию записей и обновление локального состояния при обмене изменениями.
+
 import BlotDomain
 import CryptoKit
 import Foundation

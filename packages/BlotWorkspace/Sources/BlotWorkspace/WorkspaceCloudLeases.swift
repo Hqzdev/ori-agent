@@ -1,3 +1,5 @@
+// Связывает право исполнения задачи с облачной арендой.
+
 import BlotDomain
 import Foundation
 

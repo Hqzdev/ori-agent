@@ -1,3 +1,5 @@
+// Описание навыка v2 с именем, инструкцией, ролями и признаком активности.
+
 package dev.blot.core.workspace.skills;
 
 public record SkillData(

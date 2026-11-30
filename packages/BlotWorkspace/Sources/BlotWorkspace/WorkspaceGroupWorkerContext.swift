@@ -1,3 +1,5 @@
+// Готовит данные, которые участник группы получает для своего шага.
+
 import Foundation
 
 /// Workers execute the current plan and discussion, without imitating old chat turns.

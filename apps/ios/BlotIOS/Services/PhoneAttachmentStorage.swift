@@ -1,3 +1,5 @@
+// Сохраняет выбранные файлы для работы с вложениями в черновике и разговоре.
+
 import Foundation
 
 actor PhoneAttachmentStorage {

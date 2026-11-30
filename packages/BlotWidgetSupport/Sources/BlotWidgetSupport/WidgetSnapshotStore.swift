@@ -1,3 +1,5 @@
+// Хранит снимок в месте, доступном приложению и расширению WidgetKit.
+
 import Foundation
 
 public struct WidgetSnapshotStore: Sendable {

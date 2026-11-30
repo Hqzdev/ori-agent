@@ -1,3 +1,5 @@
+// Представляет ошибки локального API в форме, пригодной для обработки клиентом.
+
 import Foundation
 
 public struct APIError: Codable, Equatable, Sendable {

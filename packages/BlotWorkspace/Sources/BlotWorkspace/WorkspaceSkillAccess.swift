@@ -1,3 +1,5 @@
+// Определяет, какие навыки доступны для конкретного выполнения.
+
 import BlotDomain
 import Foundation
 

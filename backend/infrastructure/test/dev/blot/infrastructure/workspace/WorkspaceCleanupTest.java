@@ -1,3 +1,6 @@
+// Проверяет повтор очистки рабочего каталога и сохранность исходного проекта и чужих запусков,
+// включая случаи подмены каталога.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

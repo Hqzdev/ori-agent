@@ -1,3 +1,5 @@
+// Показывает пользователю интеграции, участвовавшие в обработке сообщения.
+
 import BlotDomain
 import BlotAppleIntegrations
 import BlotWorkspace

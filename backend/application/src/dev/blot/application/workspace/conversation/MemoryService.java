@@ -1,3 +1,6 @@
+// Сохраняет, ищет и удаляет записи памяти. Связывает их с контекстом проекта или сессии, учитывает
+// удаление исходных сообщений и производных сведений.
+
 package dev.blot.application.workspace.conversation;
 
 import dev.blot.application.ports.*;

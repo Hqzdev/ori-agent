@@ -1,3 +1,5 @@
+// Перечисляет файловые операции и параметры, доступные в сессии.
+
 import Foundation
 
 public enum WorkspaceSessionFileCatalog {

@@ -1,3 +1,5 @@
+// Связывает состояние браузерной вкладки с командами исполнения и выбранным профилем браузера.
+
 import BlotAppleIntegrations
 import BlotWorkspace
 import CryptoKit

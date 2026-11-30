@@ -1,3 +1,5 @@
+// Выбирает отображаемый текст с учётом языка рабочего пространства.
+
 import SwiftUI
 
 /// Product captions may arrive as Strings; user messages and document content stay verbatim.

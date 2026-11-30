@@ -1,3 +1,5 @@
+// Показывает установленные навыки и открывает редактирование конкретного навыка.
+
 import BlotDomain
 import BlotWorkspace
 import SwiftUI

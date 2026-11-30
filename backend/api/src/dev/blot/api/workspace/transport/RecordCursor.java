@@ -1,3 +1,6 @@
+// Кодирует и читает позицию для пагинации списков записей. Контроллер переносит эту позицию в
+// следующий запрос к хранилищу.
+
 package dev.blot.api.workspace.transport;
 
 import dev.blot.application.workspace.WorkspaceFailure;

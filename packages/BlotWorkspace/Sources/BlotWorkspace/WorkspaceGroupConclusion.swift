@@ -1,3 +1,5 @@
+// Представляет итог совместной работы, полученный из шагов группы.
+
 import Foundation
 
 /// The private control envelope must never become a chat message, even on parse failure.

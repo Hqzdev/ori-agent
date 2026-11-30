@@ -1,3 +1,6 @@
+// Публикует маршруты загрузки и чтения зашифрованных изменений, квитанций, подтверждений и частей
+// вложений. Передаёт запросы в CloudRelay и CloudEncryptedBlobs.
+
 package dev.blot.cloud.web;
 
 import dev.blot.cloud.identity.CloudSessions;

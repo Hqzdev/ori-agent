@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Собирает общие доменные модели без зависимости от интерфейса или хранилища.
+
 import PackageDescription
 
 let package = Package(

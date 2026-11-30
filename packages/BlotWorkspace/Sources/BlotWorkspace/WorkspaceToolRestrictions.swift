@@ -1,3 +1,5 @@
+// Определяет ограничения, которые действуют для доступных модели инструментов.
+
 import Foundation
 
 /// Explicit read/discovery constraints on the current user turn narrow persistent grants.

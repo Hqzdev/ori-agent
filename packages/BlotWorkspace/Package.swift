@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Собирает локальное Swift-ядро рабочего пространства и подключает системный SQLite.
+
 import PackageDescription
 
 let package = Package(

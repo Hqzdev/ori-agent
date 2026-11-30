@@ -1,3 +1,5 @@
+// Представляет запись каталога и её логотип для экранов выбора интеграций.
+
 import BlotAppleIntegrations
 import BlotWorkspace
 import Foundation

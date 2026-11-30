@@ -1,3 +1,5 @@
+// Описывает доступные интерфейсу команды управления навыками и их ошибки.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

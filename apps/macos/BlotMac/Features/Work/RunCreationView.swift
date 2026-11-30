@@ -1,3 +1,5 @@
+// Связывает отправку формы запуска с его созданием.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

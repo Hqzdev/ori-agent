@@ -1,3 +1,5 @@
+// Подключает состояние рабочего пространства к жизненному циклу приложения iPhone.
+
 import BlotDesign
 import Foundation
 import Observation

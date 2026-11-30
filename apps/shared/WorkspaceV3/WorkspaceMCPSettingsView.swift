@@ -1,3 +1,5 @@
+// Разделяет список MCP-серверов, параметры подключения и настройки доступа.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

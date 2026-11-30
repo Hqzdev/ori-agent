@@ -1,3 +1,5 @@
+// Показывает редактирование профиля внутри текущего окна настроек.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Выбирает рабочее пространство активного аккаунта и связывает его локальные команды с облачной синхронизацией.
+
 import BlotDomain
 import BlotWorkspace
 import CryptoKit

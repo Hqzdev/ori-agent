@@ -1,3 +1,5 @@
+// Выбирает представление файла в зависимости от его вида.
+
 import SwiftUI
 
 struct MacTeamFileIcon: View {

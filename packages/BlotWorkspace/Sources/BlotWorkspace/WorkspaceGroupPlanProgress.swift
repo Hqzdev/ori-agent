@@ -1,3 +1,5 @@
+// Сопоставляет шаги плана группы с текущим ходом выполнения.
+
 import BlotDomain
 import Foundation
 

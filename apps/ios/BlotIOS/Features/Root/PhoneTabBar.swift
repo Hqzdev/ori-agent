@@ -1,3 +1,5 @@
+// Переключает основные разделы рабочего пространства на iPhone.
+
 import BlotDesign
 import SwiftUI
 

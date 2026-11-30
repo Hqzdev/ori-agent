@@ -1,3 +1,5 @@
+// Собирает открываемые результаты, полученные после выполнения работы.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

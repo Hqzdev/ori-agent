@@ -1,3 +1,5 @@
+// Собирает параметры установки, нужные локальному рабочему пространству Apple.
+
 import Foundation
 
 /// Build-managed credentials have a separate namespace from user connections and device identity.

@@ -1,3 +1,5 @@
+// Показывает вложения до отправки, пока их ещё можно удалить из черновика.
+
 import BlotDesign
 import QuickLook
 import SwiftUI

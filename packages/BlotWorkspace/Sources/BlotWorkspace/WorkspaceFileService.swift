@@ -1,3 +1,5 @@
+// Управляет файлами, которые принадлежат рабочему пространству.
+
 import BlotDomain
 import CryptoKit
 import Foundation

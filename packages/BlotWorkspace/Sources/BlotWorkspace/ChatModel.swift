@@ -1,3 +1,5 @@
+// Определяет границу между диалогом в Ori и подключаемой языковой моделью.
+
 import Foundation
 
 public indirect enum ChatJSON: Codable, Equatable, Sendable {

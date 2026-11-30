@@ -1,3 +1,5 @@
+// Связывает запуск навыка с его входными данными и результатом.
+
 import BlotDomain
 import Foundation
 

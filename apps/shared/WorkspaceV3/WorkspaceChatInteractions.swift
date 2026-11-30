@@ -1,3 +1,5 @@
+// Собирает детали взаимодействия с сообщениями, которые нужны экранам разговора.
+
 import Foundation
 
 nonisolated struct WorkspaceMessageMetadata: Codable, Equatable, Sendable {

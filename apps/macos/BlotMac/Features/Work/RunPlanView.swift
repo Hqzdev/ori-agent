@@ -1,3 +1,5 @@
+// Показывает запланированные шаги и их состояние в выбранном запуске.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

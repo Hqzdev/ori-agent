@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Связывает модели BlotDomain и компоненты BlotDesign для графических представлений.
+
 import PackageDescription
 
 let package = Package(

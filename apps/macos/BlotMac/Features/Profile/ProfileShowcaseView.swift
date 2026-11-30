@@ -1,3 +1,5 @@
+// Показывает данные и визуальное представление профиля.
+
 import BlotDesign
 import SwiftUI
 

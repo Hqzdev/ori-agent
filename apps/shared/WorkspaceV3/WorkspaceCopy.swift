@@ -1,3 +1,5 @@
+// Хранит подписи экрана рабочего пространства и выбирает язык интерфейса.
+
 import Foundation
 
 /// One bilingual catalog serves native SwiftUI labels and runtime UI messages.

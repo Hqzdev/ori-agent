@@ -1,3 +1,5 @@
+// Показывает запрос сопряжения и устройства, уже связанные с аккаунтом.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

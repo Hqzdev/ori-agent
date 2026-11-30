@@ -1,3 +1,5 @@
+// Показывает сведения об объекте, выбранном на графе.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

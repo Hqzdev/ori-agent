@@ -1,3 +1,5 @@
+// Проверяет выбор получателя запроса в групповом разговоре.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

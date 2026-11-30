@@ -1,3 +1,5 @@
+// Проверяет правила связи требований со шагами плана, включая отсутствие валидного покрытия.
+
 package dev.blot.application.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

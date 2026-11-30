@@ -1,3 +1,6 @@
+// Создаёт и меняет локальные аккаунты v2. Проверяет пароль и связывает активацию или восстановление
+// аккаунта с кодом из письма.
+
 package dev.blot.application.workspace.identity;
 
 import dev.blot.application.ports.*;

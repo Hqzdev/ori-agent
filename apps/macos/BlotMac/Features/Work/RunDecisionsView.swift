@@ -1,3 +1,5 @@
+// Показывает решения и подтверждения, относящиеся к рабочему запуску.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

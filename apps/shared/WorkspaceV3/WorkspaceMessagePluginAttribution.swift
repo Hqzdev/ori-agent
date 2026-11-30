@@ -1,3 +1,5 @@
+// Связывает выполненные в чате операции с плагинами, которые выдали результат.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace

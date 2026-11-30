@@ -1,3 +1,5 @@
+// Показывает задачи активного разговора и действия, доступные в текущем состоянии выполнения.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace
@@ -8,6 +10,7 @@ struct WorkspaceTaskExecutionView: View {
     @State private var goal = ""
     @State private var executorID: UUID?
     @State private var projectID: UUID?
+    // Экран показывает либо задачи чата, либо одну выбранную задачу. Новые запуски находятся сверху.
     private var tasks: [BlotV3.Task] {
         let tasks = (store.snapshot.tasks ?? []).filter { $0.conversationId == store.selectedConversationID }
             .sorted { $0.metadata.createdAt > $1.metadata.createdAt }
@@ -39,6 +42,7 @@ struct WorkspaceTaskExecutionView: View {
                 let submitted = goal
                 _Concurrency.Task {
                     let success = if let executorID { await store.delegateTask(goal: submitted, deviceID: executorID, projectID: projectID) } else { await store.createTask(goal: submitted, projectID: projectID) }
+                    // Пока задача создавалась, пользователь мог уже начать вводить новую цель.
                     if success, goal == submitted { goal = "" }
                 }
             }.buttonStyle(WorkspaceButtonStyle()).disabled(store.busy || goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

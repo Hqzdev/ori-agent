@@ -1,3 +1,5 @@
+// Собирает данные для смены пароля активного аккаунта.
+
 import SwiftUI
 
 struct PhonePasswordEditor: View {

@@ -1,3 +1,5 @@
+// Собирает базовые компоненты, из которых состоят экраны рабочего пространства.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Формирует заголовок с учётом того, открыт личный или групповой чат.
+
 import BlotDomain
 import BlotDesign
 import SwiftUI

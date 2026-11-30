@@ -1,3 +1,5 @@
+// Готовит данные активности для отображения в настройках.
+
 import BlotDomain
 import Foundation
 

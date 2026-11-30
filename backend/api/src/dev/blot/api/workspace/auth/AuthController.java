@@ -1,3 +1,6 @@
+// Реализует локальную авторизацию v2: регистрацию, проверку почты, вход, выход и восстановление
+// пароля. Передаёт правила аккаунтов и сессий прикладным сервисам.
+
 package dev.blot.api.workspace.auth;
 
 import dev.blot.api.workspace.transport.RequestActor;

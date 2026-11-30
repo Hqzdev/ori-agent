@@ -1,3 +1,5 @@
+// Проверяет совместную работу сервисов в пределах одного рабочего пространства.
+
 import BlotDomain
 import Foundation
 import Testing

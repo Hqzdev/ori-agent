@@ -1,3 +1,5 @@
+// Проверяет операции хранения и чтения на тестовых базах рабочего пространства.
+
 import BlotDomain
 import Foundation
 import Testing

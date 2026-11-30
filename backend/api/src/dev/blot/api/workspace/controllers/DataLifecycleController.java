@@ -1,3 +1,6 @@
+// Выдаёт экспорт проекта, диагностическую сводку, содержимое артефакта и сведения о сопряжении. На
+// чтении проверяет текущую сессию и владельца данных.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RequestActor;

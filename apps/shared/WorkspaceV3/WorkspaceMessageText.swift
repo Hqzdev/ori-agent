@@ -1,3 +1,5 @@
+// Готовит текст сообщения к отображению и переиспользует результаты разбора Markdown.
+
 import Foundation
 import BlotAppleIntegrations
 import BlotDomain

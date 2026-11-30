@@ -1,3 +1,5 @@
+// Создаёт сетевую сессию, привязанную к проверяемой идентичности локального сервера.
+
 import Foundation
 import Security
 import CryptoKit

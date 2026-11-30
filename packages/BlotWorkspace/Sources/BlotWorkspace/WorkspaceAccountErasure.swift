@@ -1,3 +1,5 @@
+// Координирует удаление состояния аккаунта из локального рабочего пространства.
+
 import Foundation
 
 /// A durable local cleanup intent, written only after cloud deletion succeeds.

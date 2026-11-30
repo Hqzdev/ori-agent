@@ -1,3 +1,5 @@
+// Преобразует данные аватара в изображение для интерфейса iPhone.
+
 import CoreFoundation
 import Foundation
 import ImageIO

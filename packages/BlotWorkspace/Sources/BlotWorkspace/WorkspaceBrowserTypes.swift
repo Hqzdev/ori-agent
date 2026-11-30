@@ -1,3 +1,5 @@
+// Определяет данные команд и результатов, которыми обмениваются ядро и браузер.
+
 import Foundation
 
 public enum WorkspaceBrowserError: String, Error, LocalizedError, Sendable {

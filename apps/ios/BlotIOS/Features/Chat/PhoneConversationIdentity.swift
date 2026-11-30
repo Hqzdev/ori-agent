@@ -1,3 +1,5 @@
+// Подбирает визуальные данные для заголовка разговора на iPhone.
+
 import BlotDomain
 import Foundation
 

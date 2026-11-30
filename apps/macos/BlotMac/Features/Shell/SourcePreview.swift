@@ -1,3 +1,5 @@
+// Показывает содержимое источника до открытия полного представления.
+
 import AppKit
 import PDFKit
 import BlotDesign

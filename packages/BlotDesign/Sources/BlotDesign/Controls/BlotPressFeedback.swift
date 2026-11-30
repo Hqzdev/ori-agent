@@ -1,3 +1,5 @@
+// Даёт элементам интерфейса общую визуальную реакцию на нажатие.
+
 import SwiftUI
 
 struct BlotPressFeedback: ViewModifier {

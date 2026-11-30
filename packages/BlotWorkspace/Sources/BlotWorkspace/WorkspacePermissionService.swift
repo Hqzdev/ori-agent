@@ -1,3 +1,5 @@
+// Управляет разрешениями, по которым агент получает доступ к операциям.
+
 import BlotDomain
 import CryptoKit
 import Foundation

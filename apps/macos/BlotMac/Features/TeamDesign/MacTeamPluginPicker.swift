@@ -1,3 +1,5 @@
+// Даёт выбрать плагин в контексте командного пространства.
+
 import BlotDesign
 import SwiftUI
 

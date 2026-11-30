@@ -1,3 +1,6 @@
+// Реализует Git-операции на файловой системе: чтение состояния и diff, изолированные рабочие
+// каталоги, применение изменений и операции с удалённым репозиторием.
+
 package dev.blot.infrastructure.workspace.git;
 
 import dev.blot.application.ports.GitGateway;

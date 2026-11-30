@@ -1,3 +1,5 @@
+// Подготавливает изображение профиля, полученное от провайдера входа.
+
 import Foundation
 
 nonisolated struct PhoneProviderAvatarRequest: Equatable {

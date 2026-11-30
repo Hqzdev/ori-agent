@@ -1,3 +1,5 @@
+// Содержимое записи памяти v2. Сохраняет область, источник факта и статус.
+
 package dev.blot.core.workspace.conversation;
 
 import java.util.UUID;

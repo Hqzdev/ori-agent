@@ -1,3 +1,5 @@
+// Показывает расписания и запуски, относящиеся к выбранному дню.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

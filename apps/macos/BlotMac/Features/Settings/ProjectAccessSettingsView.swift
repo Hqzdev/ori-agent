@@ -1,3 +1,5 @@
+// Выводит параметры доступа приложения к рабочим проектам.
+
 import BlotDesign
 import SwiftUI
 import AppKit

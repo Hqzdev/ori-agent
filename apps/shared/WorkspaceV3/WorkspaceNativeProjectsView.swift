@@ -1,3 +1,5 @@
+// Даёт выбрать нативный проект и показывает связанные с ним процессы исполнителя.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

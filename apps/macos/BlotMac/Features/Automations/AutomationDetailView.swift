@@ -1,3 +1,5 @@
+// Показывает выбранную автоматизацию отдельно от списка и формы редактирования.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

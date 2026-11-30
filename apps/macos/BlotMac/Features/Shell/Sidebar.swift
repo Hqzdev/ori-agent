@@ -1,3 +1,5 @@
+// Подключает навигацию и список записей в боковой панели Mac.
+
 import BlotDesign
 import SwiftUI
 

@@ -1,3 +1,6 @@
+// Хранит бинарные артефакты в локальном каталоге и возвращает их дескрипторы. Обслуживает чтение
+// содержимого, вычисление отпечатков и операции удаления.
+
 package dev.blot.infrastructure.workspace.artifacts;
 
 import dev.blot.application.ports.ArtifactStore;

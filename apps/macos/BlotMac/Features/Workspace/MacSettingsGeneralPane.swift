@@ -1,3 +1,5 @@
+// Связывает общие параметры поведения с рабочим интерфейсом Mac.
+
 import BlotDesign
 import ServiceManagement
 import SwiftUI

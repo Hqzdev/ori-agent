@@ -1,3 +1,5 @@
+// Представляет отдельный маршрут чата в навигации iPhone.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

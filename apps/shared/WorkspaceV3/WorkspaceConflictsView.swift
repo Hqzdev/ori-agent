@@ -1,3 +1,5 @@
+// Показывает записи, версии которых разошлись при синхронизации.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Собирает инструкции агента в виде, пригодном для передачи модели.
+
 import Foundation
 
 public enum WorkspaceAgentInstructions {

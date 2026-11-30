@@ -1,3 +1,5 @@
+// Показывает пользователю, как восстановить доступ к системным данным, если разрешение на интеграцию Apple потеряно.
+
 import BlotAppleIntegrations
 import BlotDomain
 import SwiftUI

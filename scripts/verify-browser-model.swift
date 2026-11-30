@@ -1,3 +1,5 @@
+// Проверяет данные, которыми браузерный инструмент обменивается с моделью.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace

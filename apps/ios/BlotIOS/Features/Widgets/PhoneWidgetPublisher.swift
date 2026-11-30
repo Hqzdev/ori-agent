@@ -1,3 +1,5 @@
+// Передаёт данные из приложения виджетам для показа вне запущенного интерфейса.
+
 import BlotDomain
 import BlotWidgetSupport
 import BlotWorkspace

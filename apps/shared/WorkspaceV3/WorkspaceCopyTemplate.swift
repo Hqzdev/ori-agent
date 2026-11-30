@@ -1,3 +1,5 @@
+// Подставляет динамические значения в локализованные строки интерфейса.
+
 import Foundation
 
 /// Matches a localized UI format while preserving the inserted names, numbers and paths.

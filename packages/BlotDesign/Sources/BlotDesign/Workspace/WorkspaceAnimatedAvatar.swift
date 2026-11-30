@@ -1,3 +1,5 @@
+// Показывает аватар с реакцией на состояние работы агента.
+
 import SwiftUI
 
 /// One hero uses the existing choreography while keeping the agent's chosen silhouette and colour.

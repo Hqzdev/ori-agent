@@ -1,3 +1,6 @@
+// Проверяет фиксацию принятого дерева изменений, ограничения Git-фильтров и защиту основной ветки
+// при локальных операциях.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

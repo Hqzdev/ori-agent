@@ -1,3 +1,5 @@
+// Описывает системные инструменты и их параметры для каталога исполнителя.
+
 import BlotWorkspace
 import Foundation
 

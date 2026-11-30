@@ -1,3 +1,5 @@
+// Показывает подготовку и параметры среды нативного выполнения в виртуальной машине.
+
 import BlotDesign
 import SwiftUI
 import AppKit

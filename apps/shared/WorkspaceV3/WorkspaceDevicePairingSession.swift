@@ -1,3 +1,5 @@
+// Хранит состояние одного сеанса сопряжения между устройствами.
+
 import BlotWorkspace
 import Foundation
 import Observation

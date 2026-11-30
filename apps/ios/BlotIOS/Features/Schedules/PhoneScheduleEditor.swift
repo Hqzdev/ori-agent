@@ -1,3 +1,5 @@
+// Собирает параметры повторения и выполнения расписания перед сохранением.
+
 import BlotDesign
 import BlotDomain
 import Foundation

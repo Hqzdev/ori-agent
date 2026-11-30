@@ -1,3 +1,6 @@
+// Адаптирует порт запуска процессов к гостевой macOS. Передаёт команду и данные рабочего каталога
+// через платформенный мост и возвращает результат выполнения.
+
 package dev.blot.infrastructure.workspace.execution;
 
 import dev.blot.application.ports.*;

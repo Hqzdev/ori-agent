@@ -1,3 +1,5 @@
+// Создаёт и читает проекты раннего API. Сохраняет проект и его событие через OriUnitOfWork.
+
 package dev.blot.application;
 
 import dev.blot.application.BlotApplicationService.CreateProject;

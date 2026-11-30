@@ -1,3 +1,5 @@
+// Проверяет ограничение объёма контекста и сохранение данных, необходимых для продолжения ответа.
+
 import BlotDomain
 import Foundation
 import Testing

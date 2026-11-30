@@ -1,3 +1,5 @@
+// Проверяет чтение общих фикстур Java и соответствие историческим контрактам и доменным типам.
+
 package dev.blot.api;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,5 @@
+// Показывает сообщения и ход работы на одном экране.
+
 import BlotDesign
 import SwiftUI
 

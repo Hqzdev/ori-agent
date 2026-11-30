@@ -1,3 +1,6 @@
+// Проверяет сохранение ранних сущностей и outbox, полный откат транзакции при исключении и
+// ограничения связей между записями.
+
 package dev.blot.infrastructure;
 
 import static org.junit.jupiter.api.Assertions.*;

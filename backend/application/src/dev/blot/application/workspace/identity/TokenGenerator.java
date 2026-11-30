@@ -1,3 +1,6 @@
+// Генерирует случайные токены и вычисляет их отпечатки для локальных сессий, кодов и квитанций.
+// Позволяет сравнивать записи по отпечатку.
+
 package dev.blot.application.workspace.identity;
 
 import java.nio.charset.StandardCharsets;

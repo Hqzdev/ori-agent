@@ -1,3 +1,6 @@
+// Порт чтения и записи конфиденциальных настроек. Используется, например, для модельного ключа и
+// SMTP.
+
 package dev.blot.application.ports;
 
 import java.util.Optional;

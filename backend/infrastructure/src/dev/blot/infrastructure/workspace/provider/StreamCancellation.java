@@ -1,3 +1,6 @@
+// Связывает сигнал отмены с закрытием модельного потока. Позволяет прекратить чтение ответа при
+// отмене операции.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import java.io.*;

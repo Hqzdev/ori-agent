@@ -1,3 +1,6 @@
+// Ограничивает локальные попытки входа до проверки пароля, учитывая только недавние запросы для
+// каждого ключа.
+
 package dev.blot.api.workspace.auth;
 
 import dev.blot.application.workspace.WorkspaceFailure;
@@ -5,6 +8,8 @@ import java.util.*;
 
 /** Ограничение дорогостоящих проверок пароля до выполнения Argon2. */
 final class LoginThrottle {
+  // Для каждого ключа храним время недавних попыток. Из начала очереди можно удалить записи,
+  // вышедшие из окна лимита.
   private final Map<String, ArrayDeque<Long>> attempts = new HashMap<>();
 
   synchronized void check(String key) {

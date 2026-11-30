@@ -1,3 +1,6 @@
+// Проверяет и сохраняет выбранный сертификат провайдера. Сопоставляет подтверждаемый сертификат с
+// его отпечатком и использует хранилище секретов.
+
 package dev.blot.application.workspace.providers;
 
 import dev.blot.application.ports.*;

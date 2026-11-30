@@ -1,3 +1,5 @@
+// Собирает параметры MCP-подключения раздельно для локального процесса и сетевого сервера.
+
 import BlotWorkspace
 import SwiftUI
 import UniformTypeIdentifiers

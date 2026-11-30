@@ -1,3 +1,6 @@
+// Описывает допустимые переходы между состояниями раннего запуска. RunUseCases использует эту
+// таблицу перед сменой статуса.
+
 package dev.blot.application;
 
 import dev.blot.core.RunStatus;

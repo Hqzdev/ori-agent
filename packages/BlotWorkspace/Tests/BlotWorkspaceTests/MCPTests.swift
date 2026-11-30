@@ -1,3 +1,5 @@
+// Проверяет обмен сообщениями с сервером MCP и доступность его инструментов для рабочего пространства.
+
 import BlotDomain
 import Foundation
 import Testing

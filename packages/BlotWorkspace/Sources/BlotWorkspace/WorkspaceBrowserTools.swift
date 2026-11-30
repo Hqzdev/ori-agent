@@ -1,3 +1,5 @@
+// Преобразует запросы модели в вызовы браузерных инструментов.
+
 import BlotDomain
 import Foundation
 

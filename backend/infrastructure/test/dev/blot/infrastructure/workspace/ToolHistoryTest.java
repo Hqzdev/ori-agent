@@ -1,3 +1,6 @@
+// Проверяет реконструкцию истории по сохранённому результату инструмента без повторного внешнего
+// вызова.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,5 @@
+// Показывает закрепления отдельно от обычной ленты сообщений.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

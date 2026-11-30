@@ -1,3 +1,5 @@
+// Проверяет обработку завершения и ошибок браузерной авторизации через управляемую сессию.
+
 import AuthenticationServices
 import BlotWorkspace
 import UIKit

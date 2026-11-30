@@ -1,3 +1,5 @@
+// Проверяет интерпретацию выбранной темы для компонентов приложения.
+
 import Foundation
 import SwiftUI
 import Testing

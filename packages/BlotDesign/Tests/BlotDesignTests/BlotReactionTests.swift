@@ -1,3 +1,5 @@
+// Проверяет, как события интерфейса переводятся в реакции персонажа.
+
 import Foundation
 import Testing
 @testable import BlotDesign

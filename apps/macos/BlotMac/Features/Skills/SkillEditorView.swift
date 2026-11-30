@@ -1,3 +1,5 @@
+// Собирает изменения навыка перед сохранением его определения.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

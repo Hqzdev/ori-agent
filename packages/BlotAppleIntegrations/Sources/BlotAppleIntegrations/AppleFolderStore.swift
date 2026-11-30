@@ -1,3 +1,5 @@
+// Хранит предоставленный пользователем доступ к папкам для операций интеграции Apple.
+
 import BlotWorkspace
 import Foundation
 import Darwin

@@ -1,3 +1,5 @@
+// Готовит уменьшенные изображения для списка вложений.
+
 import Foundation
 import ImageIO
 

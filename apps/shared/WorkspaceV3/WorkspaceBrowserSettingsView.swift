@@ -1,3 +1,5 @@
+// Показывает настройки, относящиеся к браузерным сессиям агентов.
+
 import BlotDomain
 import BlotAppleIntegrations
 import BlotWorkspace

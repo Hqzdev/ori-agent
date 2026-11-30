@@ -1,3 +1,5 @@
+// Обеспечивает обмен данными сопряжения между физически близкими Apple-устройствами.
+
 import Foundation
 import OSLog
 @preconcurrency import MultipeerConnectivity

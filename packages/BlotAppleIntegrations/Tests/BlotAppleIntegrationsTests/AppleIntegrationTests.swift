@@ -1,3 +1,5 @@
+// Проверяет поведение интеграций при разных возможностях устройства и системных разрешениях.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

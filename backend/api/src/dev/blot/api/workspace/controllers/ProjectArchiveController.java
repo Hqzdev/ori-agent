@@ -1,3 +1,6 @@
+// Собирает ZIP-экспорт проекта и передаёт его авторизованному клиенту. Использует данные проекта и
+// файлы артефактов.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RequestActor;

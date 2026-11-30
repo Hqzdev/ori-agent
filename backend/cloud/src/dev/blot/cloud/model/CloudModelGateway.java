@@ -1,3 +1,6 @@
+// Валидирует запрос на текстовую генерацию и запускает модель через порт ProviderGateway. Связывает
+// запрос с резервированием квоты и расчётом расхода после завершения.
+
 package dev.blot.cloud.model;
 
 import dev.blot.application.ports.ProviderGateway;

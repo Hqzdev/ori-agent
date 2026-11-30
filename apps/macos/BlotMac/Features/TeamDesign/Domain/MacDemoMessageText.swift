@@ -1,3 +1,5 @@
+// Готовит содержимое сообщений для сценариев демонстрации.
+
 import Foundation
 
 /// Stable IDs in mentions keep the displayed name, color and avatar in sync with the agent profile.

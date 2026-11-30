@@ -1,3 +1,5 @@
+// Проверяет правила передачи задач устройствам и удаления относящихся к аккаунту данных.
+
 import BlotDomain
 import Foundation
 import Testing

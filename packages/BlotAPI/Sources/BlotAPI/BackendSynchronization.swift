@@ -1,3 +1,5 @@
+// Связывает состояние клиента с загрузкой изменений и событиями сервера.
+
 import Foundation
 
 public enum BackendUpdate: Sendable {

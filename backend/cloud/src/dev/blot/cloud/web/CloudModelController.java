@@ -1,3 +1,6 @@
+// Публикует сведения о квоте и потоковый маршрут генерации. Передаёт клиенту модельные порции через
+// SSE после подготовки запроса.
+
 package dev.blot.cloud.web;
 
 import dev.blot.application.ports.JsonCodec;

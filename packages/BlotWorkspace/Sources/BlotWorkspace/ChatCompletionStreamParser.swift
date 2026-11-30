@@ -1,3 +1,5 @@
+// Собирает фрагменты потокового ответа модели в текст и вызовы инструментов.
+
 import Foundation
 
 /// No function is published until the entire SSE response has completed and its JSON is valid.

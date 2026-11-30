@@ -1,3 +1,5 @@
+// Определяет, каким устройствам доступны операции в рабочем пространстве.
+
 import BlotDomain
 import CryptoKit
 import Foundation

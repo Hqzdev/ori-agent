@@ -1,3 +1,5 @@
+// Проверяет обмен данными авторизации Google через подставные сетевые ответы.
+
 import CryptoKit
 import Foundation
 import Testing

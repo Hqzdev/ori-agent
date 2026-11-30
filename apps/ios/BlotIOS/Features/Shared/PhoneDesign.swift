@@ -1,3 +1,5 @@
+// Задаёт общие визуальные параметры экранов Ori на iPhone.
+
 //
 //  PhoneDesign.swift
 //  BlotIOS

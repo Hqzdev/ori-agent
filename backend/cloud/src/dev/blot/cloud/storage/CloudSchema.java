@@ -1,3 +1,6 @@
+// Создаёт и обновляет SQL-схему Java-облака. Определяет таблицы аккаунтов, устройств, сессий,
+// relay, квот, аренды и совместной работы.
+
 package dev.blot.cloud.storage;
 
 import dev.blot.cloud.CloudFailure;

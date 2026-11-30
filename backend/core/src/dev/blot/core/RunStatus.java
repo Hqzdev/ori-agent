@@ -1,3 +1,6 @@
+// Перечисляет состояния раннего запуска. Допустимые переходы между ними задаёт прикладной
+// RunTransitions.
+
 package dev.blot.core;
 
 public enum RunStatus {

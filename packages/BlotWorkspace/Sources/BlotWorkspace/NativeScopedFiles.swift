@@ -1,3 +1,5 @@
+// Ограничивает файловые операции областью, которую получил исполнитель.
+
 #if os(macOS)
 import CryptoKit
 import Darwin

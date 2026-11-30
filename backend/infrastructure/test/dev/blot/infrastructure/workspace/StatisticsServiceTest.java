@@ -1,3 +1,6 @@
+// Проверяет фильтрацию статистики по владельцу и отдельный учёт отсутствующих сведений о токенах и
+// цене.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

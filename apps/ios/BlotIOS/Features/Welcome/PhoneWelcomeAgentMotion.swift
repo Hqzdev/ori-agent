@@ -1,3 +1,5 @@
+// Задаёт движение персонажа на экране первого запуска.
+
 import Foundation
 
 /// Independent, smoothly looping mannerisms for the welcome screen's nine agents.

@@ -1,3 +1,5 @@
+// Даёт открыть файл рабочего пространства с учётом формата.
+
 import BlotDesign
 import BlotDomain
 import Foundation

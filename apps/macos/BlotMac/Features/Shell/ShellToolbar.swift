@@ -1,3 +1,5 @@
+// Собирает команды для верхней панели активного раздела.
+
 import BlotDesign
 import SwiftUI
 

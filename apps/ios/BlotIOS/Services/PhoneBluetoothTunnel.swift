@@ -1,3 +1,5 @@
+// Связывает транспорт подключения с обменом данными по Bluetooth.
+
 import BlotDesign
 import Foundation
 @preconcurrency import CoreBluetooth

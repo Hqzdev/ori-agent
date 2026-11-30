@@ -1,3 +1,5 @@
+// Задаёт сценарии входа и регистрации, которые используют общие формы рабочего пространства.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Выбирает исполнителя ответа в групповом разговоре и сообщает, когда запрос нельзя ему передать.
+
 import BlotDomain
 import BlotAppleIntegrations
 import BlotWorkspace

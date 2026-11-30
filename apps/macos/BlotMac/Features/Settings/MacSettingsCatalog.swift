@@ -1,3 +1,5 @@
+// Определяет доступные разделы настроек и переходы между ними.
+
 import BlotDesign
 import Foundation
 

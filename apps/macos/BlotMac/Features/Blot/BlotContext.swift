@@ -1,3 +1,5 @@
+// Передаёт персонажу состояние окружающего интерфейса.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

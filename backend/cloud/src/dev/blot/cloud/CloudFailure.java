@@ -1,3 +1,6 @@
+// Описывает управляемый отказ облачного сценария. Содержит статус и машинный код, которые HTTP-слой
+// преобразует в ответ.
+
 package dev.blot.cloud;
 
 public final class CloudFailure extends RuntimeException {

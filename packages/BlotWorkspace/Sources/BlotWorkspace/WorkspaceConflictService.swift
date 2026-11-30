@@ -1,3 +1,5 @@
+// Управляет разошедшимися версиями записей и их разрешением.
+
 import BlotDomain
 import Foundation
 

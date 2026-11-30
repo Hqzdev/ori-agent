@@ -1,3 +1,5 @@
+// Записывает события взаимодействия с вкладками для проверки навигации.
+
 #if DEBUG
 import Foundation
 import SwiftUI

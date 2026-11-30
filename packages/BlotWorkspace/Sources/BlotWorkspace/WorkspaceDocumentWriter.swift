@@ -1,3 +1,5 @@
+// Преобразует модель документа в данные для сохранения или выгрузки.
+
 import CoreGraphics
 import CoreText
 import Foundation

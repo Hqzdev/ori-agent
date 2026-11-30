@@ -1,3 +1,5 @@
+// Позволяет настроить доверие к сертификату используемого провайдера.
+
 import BlotDesign
 import SwiftUI
 import AppKit

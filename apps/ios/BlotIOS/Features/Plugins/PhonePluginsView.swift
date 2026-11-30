@@ -1,3 +1,5 @@
+// Собирает список подключений и переход к настройке каждого плагина.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

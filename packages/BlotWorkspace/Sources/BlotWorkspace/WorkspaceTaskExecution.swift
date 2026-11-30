@@ -1,3 +1,5 @@
+// Координирует шаги модели и инструментов при выполнении задачи.
+
 import BlotDomain
 import Foundation
 

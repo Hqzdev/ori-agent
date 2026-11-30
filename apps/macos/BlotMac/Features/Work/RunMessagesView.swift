@@ -1,3 +1,5 @@
+// Представляет сообщения, связанные с ходом выбранного запуска.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

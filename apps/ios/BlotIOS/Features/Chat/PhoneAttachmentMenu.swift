@@ -1,3 +1,5 @@
+// Даёт выбрать источник вложения из меню ввода сообщения.
+
 import BlotDesign
 import Observation
 import PhotosUI

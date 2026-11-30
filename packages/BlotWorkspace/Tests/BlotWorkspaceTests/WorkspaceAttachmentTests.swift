@@ -1,3 +1,5 @@
+// Проверяет сохранение и обработку вложений на стороне рабочего пространства.
+
 import BlotDomain
 import CryptoKit
 import Foundation

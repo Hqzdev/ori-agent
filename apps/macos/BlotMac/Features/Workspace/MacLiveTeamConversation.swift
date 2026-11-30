@@ -1,3 +1,5 @@
+// Подключает реальные данные рабочего пространства к представлению командного разговора.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

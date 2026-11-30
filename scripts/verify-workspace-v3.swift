@@ -1,3 +1,5 @@
+// Проверяет основные сценарии локального рабочего пространства на моделях третьего поколения.
+
 import AppKit
 import BlotDesign
 import BlotDomain

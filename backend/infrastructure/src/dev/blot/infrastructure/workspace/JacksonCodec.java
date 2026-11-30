@@ -1,3 +1,6 @@
+// Реализует порт JsonCodec через Jackson. Единообразно преобразует Java-записи и JSON, используемые
+// адаптерами и прикладным слоем.
+
 package dev.blot.infrastructure.workspace;
 
 import com.fasterxml.jackson.core.JsonParser;

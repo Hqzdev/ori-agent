@@ -1,3 +1,5 @@
+// Связывает записи закрепления с сообщениями в пределах разговора.
+
 import BlotDomain
 import Foundation
 

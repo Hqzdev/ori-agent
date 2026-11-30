@@ -1,3 +1,6 @@
+// Фиксирует ход и итог генерации в хранилище. Применяет отмену и восстанавливает незавершённые
+// записи после перезапуска.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

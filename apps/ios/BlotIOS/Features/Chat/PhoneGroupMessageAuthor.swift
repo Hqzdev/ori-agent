@@ -1,3 +1,5 @@
+// Определяет, чьё имя и аватар показать рядом с сообщением в группе.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

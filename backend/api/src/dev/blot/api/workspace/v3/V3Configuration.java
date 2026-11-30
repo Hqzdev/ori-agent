@@ -1,3 +1,5 @@
+// Подключает хранилище, сервис команд и фоновый обработчик чата для локального Java API v3.
+
 package dev.blot.api.workspace.v3;
 
 import dev.blot.application.ports.*;

@@ -1,3 +1,6 @@
+// Извлекает токен из HTTP-запроса и получает проверенного участника через сервис сессий. Также
+// передаёт сведения о локальности запроса.
+
 package dev.blot.api.workspace.transport;
 
 import dev.blot.api.workspace.security.TlsConfiguration;

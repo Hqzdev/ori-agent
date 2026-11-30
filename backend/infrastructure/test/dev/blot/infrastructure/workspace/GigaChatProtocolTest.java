@@ -1,3 +1,6 @@
+// Проверяет HTTP-взаимодействие с тестовым провайдером: TLS, кеширование токена и сборку аргументов
+// функции из нескольких частей потока.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

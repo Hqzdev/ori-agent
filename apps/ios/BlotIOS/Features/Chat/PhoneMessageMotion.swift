@@ -1,3 +1,5 @@
+// Задаёт анимации, используемые при изменениях истории сообщений на iPhone.
+
 import BlotDomain
 import SwiftUI
 

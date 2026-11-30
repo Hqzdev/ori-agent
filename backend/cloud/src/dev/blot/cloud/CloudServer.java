@@ -1,3 +1,5 @@
+// Запускает отдельное Spring Boot-приложение Java-облака. Это точка входа для ori-cloud.jar.
+
 package dev.blot.cloud;
 
 import org.springframework.boot.SpringApplication;

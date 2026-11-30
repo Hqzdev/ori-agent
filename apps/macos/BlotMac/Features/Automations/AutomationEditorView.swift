@@ -1,3 +1,5 @@
+// Собирает изменения автоматизации в форме до сохранения.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

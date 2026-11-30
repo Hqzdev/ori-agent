@@ -1,3 +1,6 @@
+// Собирает сведения для диагностики и экспорта проекта, управляет удалением проектных данных.
+// Учитывает связанные записи и ресурсы.
+
 package dev.blot.application.workspace.data;
 
 import dev.blot.application.ports.*;

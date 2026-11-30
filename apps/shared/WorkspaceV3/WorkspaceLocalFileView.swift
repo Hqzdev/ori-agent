@@ -1,3 +1,5 @@
+// Показывает локальный файл рабочего пространства через общий экран просмотра.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Проверяет построение страниц iPhone на сохранённых или подготовленных состояниях модели.
+
 import SwiftUI
 import UIKit
 import XCTest

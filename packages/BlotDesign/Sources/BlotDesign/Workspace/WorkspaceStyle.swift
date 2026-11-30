@@ -1,3 +1,5 @@
+// Задаёт общие визуальные параметры представлений рабочего пространства.
+
 import SwiftUI
 
 /// Visual roles measured from the November screen set. Navigation belongs to each app.

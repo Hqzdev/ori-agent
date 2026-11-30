@@ -1,3 +1,5 @@
+// Проверяет подготовку профиля при первом создании агента на iPhone.
+
 import BlotWorkspace
 import SwiftUI
 import UIKit

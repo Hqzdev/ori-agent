@@ -1,3 +1,5 @@
+// Удерживает состояние вкладки при работе со страницами внутри Ori.
+
 import BlotWorkspace
 import Foundation
 import Observation

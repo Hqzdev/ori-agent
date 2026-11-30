@@ -1,3 +1,5 @@
+// Проверяет превращение наступившего срока расписания в рабочий запуск.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

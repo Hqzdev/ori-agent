@@ -1,3 +1,5 @@
+// Извлекает распознанный текст для использования в рабочем пространстве.
+
 import CoreGraphics
 import ImageIO
 import Foundation

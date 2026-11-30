@@ -1,3 +1,5 @@
+// Хранит примеры, которыми наполняются демонстрационные представления команды.
+
 import BlotAppleIntegrations
 
 enum MacTeamSamples {

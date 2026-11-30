@@ -1,3 +1,6 @@
+// Проверяет область действия выбранного сертификата для конкретного владельца и сохранение проверки
+// имени сервера.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import static org.junit.jupiter.api.Assertions.*;

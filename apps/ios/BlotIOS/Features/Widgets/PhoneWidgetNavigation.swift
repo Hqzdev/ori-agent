@@ -1,3 +1,5 @@
+// Переводит открытие ссылки из виджета в маршрут приложения.
+
 import BlotDomain
 import BlotWidgetSupport
 import Foundation

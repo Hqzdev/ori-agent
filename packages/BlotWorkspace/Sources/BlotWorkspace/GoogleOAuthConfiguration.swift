@@ -1,3 +1,5 @@
+// Хранит параметры клиента и адреса, используемые в авторизации Google.
+
 import Foundation
 
 public enum GoogleOAuthError: Error, Equatable, Sendable {

@@ -1,3 +1,5 @@
+// Преобразует жест в выбор сообщения для ответа.
+
 import AppKit
 import BlotDesign
 import SwiftUI

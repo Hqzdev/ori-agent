@@ -1,3 +1,5 @@
+// Обслуживает файловые операции в рамках выбранной сессии.
+
 import BlotDomain
 import Foundation
 

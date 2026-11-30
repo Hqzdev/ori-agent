@@ -1,3 +1,6 @@
+// Регистрирует решения ревью и связывает их с проверяемой задачей и результатом. Проверяет
+// допустимость действия в текущем состоянии.
+
 package dev.blot.application.workspace.review;
 
 import dev.blot.application.ports.*;

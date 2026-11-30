@@ -1,3 +1,5 @@
+// Моделирует изменения разговора в демонстрационной сессии Mac.
+
 import Foundation
 
 extension MacDemoSession {

@@ -1,3 +1,5 @@
+// Показывает состояние запуска расписания и переход к связанному результату.
+
 import BlotDomain
 import BlotWorkspace
 import SwiftUI

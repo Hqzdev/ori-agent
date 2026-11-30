@@ -1,3 +1,5 @@
+// Представляет произвольные значения JSON для частей протокола без фиксированной Swift-структуры.
+
 import Foundation
 
 public enum WireJSON {

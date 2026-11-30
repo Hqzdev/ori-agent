@@ -1,3 +1,5 @@
+// Проверяет обмен запросом и результатом между приложением и отдельным процессом XPC.
+
 import BlotWorkspace
 import Foundation
 

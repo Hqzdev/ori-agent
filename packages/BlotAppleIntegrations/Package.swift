@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Собирает адаптеры системных API Apple, оставляя контракт инструментов в BlotWorkspace.
+
 import PackageDescription
 
 let package = Package(

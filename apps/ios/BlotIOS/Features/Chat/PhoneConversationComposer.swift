@@ -1,3 +1,5 @@
+// Передаёт ввод, вложения и команды отправки текущему разговору.
+
 import BlotDesign
 import BlotDomain
 import AVFoundation

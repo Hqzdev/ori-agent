@@ -1,3 +1,5 @@
+// Выбирает содержимое виджета в зависимости от данных и доступного места.
+
 import BlotWidgetSupport
 import SwiftUI
 import WidgetKit

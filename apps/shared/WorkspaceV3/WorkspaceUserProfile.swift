@@ -1,3 +1,5 @@
+// Представляет данные пользователя, которые нужны интерфейсу рабочего пространства.
+
 import Foundation
 
 nonisolated struct WorkspaceUserProfile: Codable, Equatable, Sendable {

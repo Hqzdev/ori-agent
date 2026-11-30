@@ -1,3 +1,6 @@
+// Запускает Spring Boot для локального Java-бэкенда и включает конфигурацию приложения. Это точка
+// входа для JAR ori-backend.jar.
+
 package dev.blot.api;
 
 import dev.blot.infrastructure.workspace.configuration.DotenvFile;

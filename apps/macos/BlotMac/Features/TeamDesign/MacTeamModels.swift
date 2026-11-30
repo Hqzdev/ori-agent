@@ -1,3 +1,5 @@
+// Хранит данные, которые компоненты командного интерфейса используют при отображении.
+
 import BlotDesign
 import Foundation
 import SwiftUI

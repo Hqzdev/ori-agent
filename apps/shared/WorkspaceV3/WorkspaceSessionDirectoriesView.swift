@@ -1,3 +1,5 @@
+// Даёт выбрать папки, которые будут доступны для работы в сессии.
+
 import BlotWorkspace
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,6 @@
+// Проверяет локальный сервер по настоящим HTTP-запросам и создаёт HTTP-фикстуру v2 для
+// Swift-проверок. Покрывает основные ответы, контракты и обработку ошибок.
+
 package dev.blot.api;
 
 import static org.junit.jupiter.api.Assertions.*;

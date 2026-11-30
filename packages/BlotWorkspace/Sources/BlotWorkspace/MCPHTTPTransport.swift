@@ -1,3 +1,5 @@
+// Передаёт сообщения MCP по HTTP, оставляя обработку протокола клиенту.
+
 import Foundation
 
 /// Credentials never cross redirects. Each session belongs to exactly one configured endpoint.

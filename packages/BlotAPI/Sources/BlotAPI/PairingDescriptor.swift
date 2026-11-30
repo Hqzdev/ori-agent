@@ -1,3 +1,5 @@
+// Определяет данные сопряжения, которые нужны другому устройству для подключения.
+
 import Foundation
 public struct PairingDescriptor: Codable, Sendable {
     public let schemaVersion: Int

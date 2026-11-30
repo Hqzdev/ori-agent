@@ -1,3 +1,5 @@
+// Собирает сведения об интеграциях для экранов выбора и подключения.
+
 import Foundation
 
 public enum ApplePluginID: String, Codable, CaseIterable, Sendable {

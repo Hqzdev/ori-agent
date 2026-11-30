@@ -1,3 +1,5 @@
+// Разрешает имена из запроса в ссылки на записи, известные рабочему пространству.
+
 import Foundation
 
 /// Finds complete known names in display text, choosing longer names before overlapping ones.

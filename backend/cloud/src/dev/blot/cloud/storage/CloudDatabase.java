@@ -1,3 +1,6 @@
+// Открывает SQLite-базу Java-облака, инициализирует схему и выполняет транзакции чтения и записи.
+// Предоставляет облачным сервисам общий доступ к данным.
+
 package dev.blot.cloud.storage;
 
 import dev.blot.cloud.CloudFailure;

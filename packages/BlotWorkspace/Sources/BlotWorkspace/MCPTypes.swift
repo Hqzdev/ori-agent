@@ -1,3 +1,5 @@
+// Хранит структуры сообщений и инструментов, передаваемые по протоколу MCP.
+
 import CryptoKit
 import Foundation
 

@@ -1,3 +1,5 @@
+// Проверяет снимки и переходы, которыми обмениваются приложение и виджеты.
+
 import BlotDomain
 import Foundation
 import Testing

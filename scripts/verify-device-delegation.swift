@@ -1,3 +1,5 @@
+// Проверяет передачу задачи устройству и возврат её состояния в рабочее пространство.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

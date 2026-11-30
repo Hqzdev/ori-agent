@@ -1,3 +1,5 @@
+// Проверяет преобразование совпадений поиска в результаты, доступные для открытия.
+
 import BlotDomain
 import Foundation
 import XCTest

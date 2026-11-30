@@ -1,3 +1,6 @@
+// Проверяет материалы проекта в чате, сжатие истории, неизменяемость настроек активной сессии и
+// порядок сообщений при вызове инструмента.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

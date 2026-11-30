@@ -1,3 +1,5 @@
+// Открывает хранилище рабочего пространства и даёт сервисам доступ к его транзакциям.
+
 import BlotDomain
 import CryptoKit
 import CSQLite

@@ -1,3 +1,5 @@
+// Наполняет демонстрационную сессию исходными данными.
+
 import Foundation
 
 enum MacDemoSeed {

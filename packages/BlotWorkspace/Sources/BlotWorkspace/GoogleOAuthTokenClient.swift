@@ -1,3 +1,5 @@
+// Обменивает код авторизации на токены и обновляет выданный доступ.
+
 import Foundation
 
 /// Device-local credentials. This type is deliberately not a workspace record.

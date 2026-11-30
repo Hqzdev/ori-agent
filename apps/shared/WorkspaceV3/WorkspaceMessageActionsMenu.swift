@@ -1,3 +1,5 @@
+// Собирает доступные операции над одним сообщением текущего разговора.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

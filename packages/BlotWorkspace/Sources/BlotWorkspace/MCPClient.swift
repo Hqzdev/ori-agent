@@ -1,3 +1,5 @@
+// Ведёт сеанс протокола MCP независимо от способа подключения к серверу.
+
 import Foundation
 
 /// A bounded tools-only MCP session. Server instructions never become system instructions.

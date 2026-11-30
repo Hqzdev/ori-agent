@@ -1,3 +1,5 @@
+// Проверяет команды и чтение состояния через реальные HTTP-запросы к локальному Java API v3.
+
 package dev.blot.api;
 
 import static org.junit.jupiter.api.Assertions.*;

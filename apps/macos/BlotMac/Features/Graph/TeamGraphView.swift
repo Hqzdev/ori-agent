@@ -1,3 +1,5 @@
+// Представляет отношения между элементами команды как граф для навигации.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

@@ -1,3 +1,6 @@
+// Определяет миграции локального SQLite-хранилища v2 и порядок их применения. Учитывает версию
+// существующей базы при открытии.
+
 package dev.blot.infrastructure.workspace.database;
 
 import dev.blot.core.workspace.EntityKind;

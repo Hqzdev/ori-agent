@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Собирает общий контракт снимка для приложений Ori и их виджетов.
+
 import PackageDescription
 
 let package = Package(

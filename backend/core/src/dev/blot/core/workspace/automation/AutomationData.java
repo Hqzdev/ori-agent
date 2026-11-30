@@ -1,3 +1,6 @@
+// Данные расписания v2. Хранит время и дни запуска, часовой пояс, ближайший и предыдущий сроки,
+// признак активности и бюджет.
+
 package dev.blot.core.workspace.automation;
 
 public record AutomationData(

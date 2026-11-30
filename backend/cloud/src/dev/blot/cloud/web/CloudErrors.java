@@ -1,3 +1,6 @@
+// Преобразует исключения облака в HTTP-статус и машинный код. Централизует ответы на некорректные
+// запросы и неожиданные сбои.
+
 package dev.blot.cloud.web;
 
 import dev.blot.application.workspace.WorkspaceFailure;

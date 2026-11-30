@@ -1,3 +1,5 @@
+// Подключает Java-клиенты к локальному API v3 и обновляет их состояние после отправки команд.
+
 package dev.blot.client;
 
 import com.fasterxml.jackson.databind.JsonNode;

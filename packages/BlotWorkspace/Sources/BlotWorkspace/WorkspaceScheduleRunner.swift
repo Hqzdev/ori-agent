@@ -1,3 +1,5 @@
+// Передаёт очередной запуск расписания исполнителю задач.
+
 import Foundation
 
 public struct WorkspaceScheduleSweep: Sendable {

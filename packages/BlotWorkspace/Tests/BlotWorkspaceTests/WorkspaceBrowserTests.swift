@@ -1,3 +1,5 @@
+// Проверяет передачу команд от инструментов браузерному исполнителю.
+
 import BlotDomain
 import Foundation
 import Testing

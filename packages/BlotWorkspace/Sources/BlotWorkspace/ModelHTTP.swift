@@ -1,3 +1,5 @@
+// Собирает общие операции HTTP для адаптеров языковых моделей.
+
 import Foundation
 
 /// Credentials are never forwarded to a different origin, including redirects.

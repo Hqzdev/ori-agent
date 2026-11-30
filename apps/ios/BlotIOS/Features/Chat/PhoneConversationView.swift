@@ -1,3 +1,5 @@
+// Собирает историю и поле ввода для выбранного разговора на iPhone.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

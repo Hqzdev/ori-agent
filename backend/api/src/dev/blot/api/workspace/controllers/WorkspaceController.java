@@ -1,3 +1,6 @@
+// Принимает v2-команды и возвращает квитанции, списки записей и согласованный снимок. Также
+// публикует справочник ролей, сведения о совместимости и маршруты сопряжения.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RecordCursor;

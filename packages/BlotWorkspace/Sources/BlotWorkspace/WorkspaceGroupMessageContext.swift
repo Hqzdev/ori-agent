@@ -1,3 +1,5 @@
+// Собирает контекст сообщения группы для передачи агенту.
+
 import BlotDomain
 import Foundation
 

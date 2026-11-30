@@ -1,3 +1,5 @@
+// Проверяет решения о доступе и применение разрешений к операциям.
+
 import BlotDomain
 import Foundation
 import Testing

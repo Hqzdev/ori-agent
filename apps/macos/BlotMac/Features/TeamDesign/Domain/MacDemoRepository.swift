@@ -1,3 +1,5 @@
+// Хранит данные сценария, которые читает и меняет демонстрационный интерфейс.
+
 import Foundation
 
 protocol MacDemoRepository {

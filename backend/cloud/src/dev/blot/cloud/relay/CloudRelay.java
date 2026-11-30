@@ -1,3 +1,6 @@
+// Принимает подписанные зашифрованные изменения и выдаёт их по курсору с квитанциями и
+// подтверждениями. Учитывает активность устройства и очищает истёкшие данные.
+
 package dev.blot.cloud.relay;
 
 import dev.blot.application.ports.JsonCodec;
@@ -49,6 +52,8 @@ public final class CloudRelay {
                       actor.deviceID())
                   .orElseThrow();
           packet.verify(key);
+          // Квитанция хранится отдельно от пакета, чтобы повтор загрузки можно было распознать
+          // после очистки старых пакетов.
           var existing =
               tx.one(
                   "SELECT digest FROM relay_receipts WHERE workspace_id = ? AND (change_id = ? OR (origin_device = ? AND origin_sequence = ?))",
@@ -135,6 +140,8 @@ public final class CloudRelay {
                       actor.workspaceID())
                   .orElse(0L);
           long head = head(tx, actor.workspaceID());
+          // Ниже этого курсора часть истории уже удалена. Клиенту понадобится восстановиться из
+          // снимка.
           if (after < floor) throw new CloudFailure(409, "replay_unavailable");
           if (after > head) throw new CloudFailure(409, "cursor_ahead");
           var entries =
@@ -144,6 +151,8 @@ public final class CloudRelay {
                   actor.workspaceID(),
                   after,
                   limit);
+          // На пустой странице возвращаем голову журнала. На непустой курсор продвигается только до
+          // последней выданной записи.
           long cursor = entries.isEmpty() ? head : entries.getLast().sequence();
           return new Batch(entries, cursor, cursor < head);
         });
@@ -168,6 +177,8 @@ public final class CloudRelay {
     database.transact(
         tx -> {
           long cutoff = clock.instant().minus(Duration.ofDays(30)).toEpochMilli();
+          // Храним для каждого пространства последний удаляемый номер, чтобы отличить устаревший
+          // курсор от пустой страницы.
           var expired =
               tx.query(
                   "SELECT workspace_id, MAX(delivery_seq) FROM relay_packets WHERE created_at < ? GROUP BY workspace_id",

@@ -1,3 +1,5 @@
+// Показывает контекстное меню по нажатию на элемент командного интерфейса.
+
 import AppKit
 import BlotDesign
 import SwiftUI

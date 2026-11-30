@@ -1,3 +1,5 @@
+// Ограничивает набор Apple-инструментов параметрами текущей задачи.
+
 import BlotWorkspace
 import Foundation
 

@@ -1,3 +1,5 @@
+// Координирует сохранение группы и сценарии совместной работы.
+
 import BlotDomain
 import Foundation
 

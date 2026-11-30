@@ -1,3 +1,6 @@
+// Принимает настройки ключа модельного провайдера и SMTP, а также выдаёт список доступных моделей.
+// Делегирует хранение секретов серверным адаптерам.
+
 package dev.blot.api.workspace.security;
 
 import dev.blot.api.workspace.transport.RequestActor;

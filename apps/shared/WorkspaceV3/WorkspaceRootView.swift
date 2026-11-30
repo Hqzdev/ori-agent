@@ -1,3 +1,5 @@
+// Собирает навигацию и экраны рабочего пространства, включая запуск нужного режима.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

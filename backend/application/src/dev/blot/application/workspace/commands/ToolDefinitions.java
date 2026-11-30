@@ -1,3 +1,6 @@
+// Содержит названия, описания и схемы аргументов инструментов, которые могут быть предложены
+// модели. Связывает набор инструментов с ролью.
+
 package dev.blot.application.workspace.commands;
 
 import dev.blot.application.ports.*;

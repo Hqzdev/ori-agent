@@ -1,3 +1,5 @@
+// Собирает редактирование профиля и связанные действия аккаунта.
+
 import BlotDomain
 import BlotDesign
 import SwiftUI

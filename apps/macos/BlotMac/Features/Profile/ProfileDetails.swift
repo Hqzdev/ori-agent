@@ -1,3 +1,5 @@
+// Представляет данные профиля для чтения в интерфейсе Mac.
+
 import BlotDesign
 import Foundation
 

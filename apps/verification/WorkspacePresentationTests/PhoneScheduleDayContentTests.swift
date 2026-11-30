@@ -1,3 +1,5 @@
+// Проверяет, как записи расписаний соотносятся с выбранным днём.
+
 import BlotDomain
 import Foundation
 import XCTest

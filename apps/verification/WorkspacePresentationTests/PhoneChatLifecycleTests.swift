@@ -1,3 +1,5 @@
+// Проверяет переходы состояния разговора при действиях пользователя на iPhone.
+
 import BlotDomain
 import BlotWorkspace
 import SwiftUI

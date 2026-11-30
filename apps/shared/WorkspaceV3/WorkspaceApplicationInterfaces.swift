@@ -1,3 +1,5 @@
+// Разделяет операции аккаунта, наблюдение за снимком и выполнение команд интерфейса.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

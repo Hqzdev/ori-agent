@@ -1,3 +1,6 @@
+// Реализует порт хеширования пароля через Argon2. Возвращает сохранённое представление хеша и
+// проверяет пароль при входе.
+
 package dev.blot.infrastructure.workspace.security;
 
 import dev.blot.application.ports.PasswordHasher;

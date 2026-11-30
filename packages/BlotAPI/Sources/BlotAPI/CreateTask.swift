@@ -1,3 +1,5 @@
+// Собирает данные новой задачи для отправки в локальный API.
+
 import Foundation
 import BlotDomain
 

@@ -1,3 +1,5 @@
+// Предоставляет варианты инструментов, которые можно указать при настройке навыка.
+
 import BlotAppleIntegrations
 import BlotWorkspace
 import Foundation

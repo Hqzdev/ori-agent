@@ -1,3 +1,5 @@
+// Проверяет, что оборванный ответ модели не превращается в готовый текст или вызов инструмента.
+
 import Foundation
 import Testing
 @testable import BlotWorkspace

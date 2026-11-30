@@ -1,3 +1,5 @@
+// Проверяет, как Java-клиент отправляет команды и обновляет состояние по ответам локального API.
+
 package dev.blot.client;
 
 import static org.junit.jupiter.api.Assertions.*;

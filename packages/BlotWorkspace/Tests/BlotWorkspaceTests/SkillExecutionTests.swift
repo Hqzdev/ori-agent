@@ -1,3 +1,5 @@
+// Проверяет передачу входных данных и результат выполнения установленного навыка.
+
 import BlotDomain
 import Foundation
 import Testing

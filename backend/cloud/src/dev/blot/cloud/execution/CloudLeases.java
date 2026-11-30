@@ -1,3 +1,6 @@
+// Хранит облачные назначения задач и временное право конкретного устройства на исполнение.
+// Проверяет номер поколения при продлении, завершении аренды и записи этапов внешнего действия.
+
 package dev.blot.cloud.execution;
 
 import dev.blot.cloud.CloudFailure;
@@ -179,6 +182,8 @@ public final class CloudLeases {
           Assignment task = require(tx, actor.workspaceID(), taskID);
           if (!task.device().equals(actor.deviceID()))
             throw new CloudFailure(403, "executor_denied");
+          // Запись связывает результат с отпечатком запроса. Повтор того же итогового состояния
+          // допустим.
           var old =
               tx.one(
                       "SELECT digest, state FROM external_actions WHERE id = ? AND task_id = ? AND device_id = ?",
@@ -200,6 +205,7 @@ public final class CloudLeases {
     CloudDevices.requireActive(tx, actor);
     Assignment task = require(tx, actor.workspaceID(), taskID);
     validateOwner(actor, task);
+    // Поколение отличает новую аренду от старой, даже если их получил один держатель.
     if (!Objects.equals(task.holder(), holderID)
         || task.generation() != generation
         || task.expires() == null

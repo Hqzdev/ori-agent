@@ -1,3 +1,5 @@
+// Хранит версию требований для связывания с проектом или запуском.
+
 import Foundation
 
 public struct SpecificationRevision: Codable, Equatable, Sendable {

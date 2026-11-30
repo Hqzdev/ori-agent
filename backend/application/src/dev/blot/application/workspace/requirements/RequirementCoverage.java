@@ -1,3 +1,6 @@
+// Сопоставляет требования пользователя со шагами плана. Проверяет покрытие и существование задач,
+// на которые ссылается план.
+
 package dev.blot.application.workspace.requirements;
 
 import dev.blot.application.workspace.Records;

@@ -1,3 +1,5 @@
+// Связывает список навыков с подробностями и формой в одном разделе Mac.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

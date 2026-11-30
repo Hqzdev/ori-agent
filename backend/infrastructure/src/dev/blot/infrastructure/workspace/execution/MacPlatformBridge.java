@@ -1,3 +1,6 @@
+// Связывает Java-процесс с платформенным адаптером macOS через служебный канал ввода-вывода.
+// Используется для операций Keychain, каталогов и среды исполнения.
+
 package dev.blot.infrastructure.workspace.execution;
 
 import dev.blot.application.ports.JsonCodec;

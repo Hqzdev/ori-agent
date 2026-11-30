@@ -1,3 +1,5 @@
+// Представляет связанные записи, необходимые для чтения графа через API.
+
 import Foundation
 
 public enum WorkspaceGraphMode: Sendable { case organization, communication, dependencies }

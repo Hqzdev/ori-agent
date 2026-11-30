@@ -1,3 +1,5 @@
+// Определяет набор готовых конфигураций для сценариев демонстрации.
+
 import Foundation
 
 struct MacDemoTemplate: Identifiable {

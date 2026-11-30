@@ -1,3 +1,6 @@
+// Реализует модельный порт для GigaChat. Получает токен доступа, формирует HTTP-запросы, читает
+// поток текста и аргументов инструментов и возвращает статистику использования.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import dev.blot.application.ports.*;

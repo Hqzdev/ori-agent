@@ -1,3 +1,5 @@
+// Связывает экран входа на iPhone со сценарием авторизации.
+
 import BlotDesign
 import SwiftUI
 

@@ -1,3 +1,5 @@
+// Проверяет лимит назначаемых инструментов при настройке агента. Встроенные операции не занимают пользовательские слоты.
+
 import Foundation
 
 /// Built-in browser and session files do not consume the user's 100 assigned-tool slots.

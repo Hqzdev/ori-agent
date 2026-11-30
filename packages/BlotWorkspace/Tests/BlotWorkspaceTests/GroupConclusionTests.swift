@@ -1,3 +1,5 @@
+// Проверяет сбор общего результата из выполненных шагов команды.
+
 import BlotDomain
 import Foundation
 import Testing

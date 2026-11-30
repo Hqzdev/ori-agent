@@ -1,3 +1,5 @@
+// Открывает разделы настроек через каталог приложения.
+
 import BlotDesign
 import SwiftUI
 

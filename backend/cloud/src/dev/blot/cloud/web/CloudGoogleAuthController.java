@@ -1,3 +1,6 @@
+// Принимает запрос входа с Google ID token и nonce. Передаёт проверку личности и создание сессии в
+// CloudGoogleAccounts.
+
 package dev.blot.cloud.web;
 
 import dev.blot.cloud.identity.*;

@@ -1,3 +1,5 @@
+// Показывает ход запуска задачи в навигации iPhone.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

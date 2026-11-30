@@ -1,3 +1,5 @@
+// Хранит текущее состояние работы в чате отдельно от постоянной истории сообщений.
+
 import BlotDomain
 import Foundation
 import Observation

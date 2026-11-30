@@ -1,3 +1,6 @@
+// Сообщение в ящике агента v2. Связывает отправителя, получателя, задачу и вызов инструмента и
+// хранит признак обработки.
+
 package dev.blot.core.workspace.conversation;
 
 import java.util.UUID;

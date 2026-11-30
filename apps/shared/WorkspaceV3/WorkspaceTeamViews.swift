@@ -1,3 +1,5 @@
+// Показывает состав и настройки команды в активном рабочем пространстве.
+
 import BlotDesign
 import BlotDomain
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Передаёт серверу исходные данные для создания проекта.
+
 import Foundation
 import BlotDomain
 

@@ -1,3 +1,5 @@
+// Проверяет чтение общих записей v3, включая старые сообщения без более новых необязательных полей.
+
 package dev.blot.client;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,6 @@
+// Читает и ищет доступные файлы проекта и артефакты. Разрешает путь с учётом области сессии и
+// фиксирует результаты чтения.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.ports.*;

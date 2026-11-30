@@ -1,3 +1,6 @@
+// Создаёт TLS-клиент GigaChat с учётом выбранного доверенного сертификата. Изолирует настройки TLS
+// провайдера от остальных запросов приложения.
+
 package dev.blot.infrastructure.workspace.provider;
 
 import dev.blot.application.ports.SecretStore;

@@ -1,3 +1,5 @@
+// Представляет профиль агента одной строкой на экранах выбора.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

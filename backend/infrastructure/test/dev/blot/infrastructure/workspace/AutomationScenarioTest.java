@@ -1,3 +1,6 @@
+// Проверяет, что пропуск или повтор тика расписания и перевод часов приводят к ожидаемому числу
+// запусков.
+
 package dev.blot.infrastructure.workspace;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,3 +1,6 @@
+// Запрашивает выбор и разрешение каталога у платформенного адаптера macOS. Использует данные о
+// выданном платформой доступе при повторном открытии проекта.
+
 package dev.blot.infrastructure.workspace.projects;
 
 import dev.blot.application.ports.*;

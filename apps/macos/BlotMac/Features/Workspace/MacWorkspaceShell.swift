@@ -1,3 +1,5 @@
+// Подключает общие сервисы и навигацию к основному окну Mac.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Создаёт раннюю сессию агента и фиксирует профиль и ревизию инструкций для её запуска.
+
 package dev.blot.application.agent;
 
 import dev.blot.core.agent.AgentCapability;

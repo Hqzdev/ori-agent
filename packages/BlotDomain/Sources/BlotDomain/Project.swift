@@ -1,3 +1,5 @@
+// Представляет проект в моделях, общих для Apple-клиента и его API.
+
 import Foundation
 
 public struct Project: Codable, Equatable, Sendable {

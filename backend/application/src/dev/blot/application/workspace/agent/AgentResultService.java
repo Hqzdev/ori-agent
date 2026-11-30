@@ -1,3 +1,6 @@
+// Разбирает результат сессии агента и обновляет связанные записи рабочего процесса. Сохраняет итог
+// и полученные артефакты с привязкой к заданию.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.ports.*;

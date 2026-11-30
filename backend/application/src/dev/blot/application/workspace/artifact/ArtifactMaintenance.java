@@ -1,3 +1,6 @@
+// Обслуживает физическое хранилище артефактов. Сопоставляет сохранённые данные с записями workspace
+// и очищает неиспользуемое содержимое.
+
 package dev.blot.application.workspace.artifact;
 
 import dev.blot.application.ports.*;

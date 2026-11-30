@@ -1,3 +1,5 @@
+// Проверяет операции с файлами и сохранёнными метаданными рабочего пространства.
+
 import BlotDomain
 import Foundation
 import PDFKit

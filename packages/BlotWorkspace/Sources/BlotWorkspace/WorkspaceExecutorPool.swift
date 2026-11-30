@@ -1,3 +1,5 @@
+// Координирует доступ к исполнителям, пока в пространстве выполняются задачи.
+
 import Foundation
 
 /// Shared by all chat and task runtimes in one installation. Waiting is cancellable.

@@ -1,3 +1,5 @@
+// Подключает браузерную панель к экрану рабочего пространства.
+
 import BlotAppleIntegrations
 import SwiftUI
 

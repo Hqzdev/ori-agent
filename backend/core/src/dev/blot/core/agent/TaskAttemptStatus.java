@@ -1,3 +1,5 @@
+// Перечисляет состояния ранней попытки. Используется при хранении, проверке и завершении попытки.
+
 package dev.blot.core.agent;
 
 public enum TaskAttemptStatus {

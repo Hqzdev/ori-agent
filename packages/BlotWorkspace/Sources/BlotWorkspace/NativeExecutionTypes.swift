@@ -1,3 +1,5 @@
+// Определяет данные, которыми ядро обменивается с исполнителем нативных команд.
+
 import Foundation
 
 public enum NativeExecutionError: Error, Equatable, Sendable, LocalizedError {

@@ -1,3 +1,5 @@
+// Связывает список интеграций в оболочке Mac с данными аккаунта.
+
 import BlotDesign
 import Foundation
 

@@ -1,3 +1,5 @@
+// Собирает данные для обзора рабочего пространства и переходы к связанным записям.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

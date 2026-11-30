@@ -1,3 +1,5 @@
+// Связывает календарь, список расписаний и редактирование автоматизации.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

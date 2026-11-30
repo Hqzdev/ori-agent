@@ -1,3 +1,5 @@
+// Проверяет доступ к браузерным операциям с разными условиями разрешения.
+
 import CryptoKit
 import Foundation
 import Testing

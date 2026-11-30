@@ -1,3 +1,5 @@
+// Собирает список разговоров с поиском, закреплениями и переходом в выбранный чат.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

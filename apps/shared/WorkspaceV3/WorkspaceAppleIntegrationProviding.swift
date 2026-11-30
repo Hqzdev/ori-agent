@@ -1,3 +1,5 @@
+// Даёт интерфейсу доступ к системным интеграциям через возможности активного рабочего пространства.
+
 import BlotAppleIntegrations
 import BlotDomain
 import Foundation

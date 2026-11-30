@@ -1,3 +1,6 @@
+// Передаёт клиенту события v2 по SSE после указанного курсора. Проверяет сессию на протяжении
+// подписки и возвращает ошибку для позиции, с которой воспроизведение недоступно.
+
 package dev.blot.api.workspace.controllers;
 
 import dev.blot.api.workspace.transport.RequestActor;

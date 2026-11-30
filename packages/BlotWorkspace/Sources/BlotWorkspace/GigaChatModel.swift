@@ -1,3 +1,5 @@
+// Адаптирует запросы и ответы GigaChat к общему контракту моделей Ori.
+
 import Foundation
 
 /// One token refresh at a time. A failed completion is never silently regenerated.

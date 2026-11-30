@@ -1,3 +1,5 @@
+// Открывает настройки, влияющие на работу выбранного агента.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

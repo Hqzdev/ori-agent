@@ -1,3 +1,5 @@
+// Выводит параметры уведомлений в отдельной панели настроек.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

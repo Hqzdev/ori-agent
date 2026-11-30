@@ -1,3 +1,5 @@
+// Показывает сценарий связывания Mac с другим устройством.
+
 import BlotDesign
 import SwiftUI
 import BlotAPI

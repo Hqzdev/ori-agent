@@ -1,3 +1,6 @@
+// Даёт Java-клиенту v3 отправлять команды, получать квитанции и читать состояние по снимкам или
+// событиям.
+
 package dev.blot.api.workspace.v3;
 
 import dev.blot.api.workspace.transport.RequestActor;

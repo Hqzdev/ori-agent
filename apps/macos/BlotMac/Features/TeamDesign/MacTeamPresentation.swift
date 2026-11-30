@@ -1,3 +1,5 @@
+// Готовит состояние, общее для экранов командного пространства.
+
 import Foundation
 import Observation
 

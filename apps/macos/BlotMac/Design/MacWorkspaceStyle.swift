@@ -1,3 +1,5 @@
+// Задаёт общие параметры оформления экрана рабочего пространства Mac.
+
 import BlotDesign
 import SwiftUI
 

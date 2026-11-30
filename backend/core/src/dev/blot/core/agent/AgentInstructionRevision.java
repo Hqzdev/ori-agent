@@ -1,3 +1,5 @@
+// Версия инструкции раннего агента. Содержит ключ, номер редакции, роль и текст.
+
 package dev.blot.core.agent;
 
 import java.time.Instant;

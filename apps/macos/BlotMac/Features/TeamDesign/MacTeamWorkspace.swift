@@ -1,3 +1,5 @@
+// Собирает панели, чаты и настройки в интерфейс команды на Mac.
+
 import BlotDesign
 import SwiftUI
 

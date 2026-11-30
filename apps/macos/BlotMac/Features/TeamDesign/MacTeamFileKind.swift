@@ -1,3 +1,5 @@
+// Классифицирует входные файлы для отображения в командном пространстве Mac.
+
 import Foundation
 
 nonisolated enum MacTeamFileKind {

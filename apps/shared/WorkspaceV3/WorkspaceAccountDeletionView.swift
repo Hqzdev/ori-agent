@@ -1,3 +1,5 @@
+// Запрашивает явное подтверждение перед удалением облачного аккаунта.
+
 import SwiftUI
 
 struct WorkspaceAccountDeletionButton: View {

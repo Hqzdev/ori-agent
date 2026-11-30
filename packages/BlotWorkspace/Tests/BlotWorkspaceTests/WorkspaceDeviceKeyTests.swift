@@ -1,3 +1,5 @@
+// Проверяет работу с ключами, которые рабочее пространство использует для идентификации устройств.
+
 import BlotDomain
 import CryptoKit
 import Foundation

@@ -1,3 +1,5 @@
+// Выводит данные и действия активного аккаунта в настройках Mac.
+
 import BlotDesign
 import SwiftUI
 

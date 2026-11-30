@@ -1,3 +1,5 @@
+// Разбирает unified diff в данные, пригодные для построчного отображения.
+
 import BlotDesign
 import Foundation
 

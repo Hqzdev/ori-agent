@@ -1,3 +1,5 @@
+// Открывает запросы, для которых выполнение ожидает подтверждения пользователя.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

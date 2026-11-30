@@ -1,3 +1,5 @@
+// Управляет профилями агентов и сохранёнными версиями их настроек.
+
 import BlotDomain
 import Foundation
 

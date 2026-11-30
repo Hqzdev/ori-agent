@@ -1,3 +1,5 @@
+// Обменивается сообщениями MCP с локальным процессом через стандартные потоки.
+
 #if os(macOS)
 import Foundation
 import Darwin

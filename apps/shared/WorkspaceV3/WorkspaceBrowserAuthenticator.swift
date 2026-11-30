@@ -1,3 +1,5 @@
+// Удерживает системную сессию авторизации до возврата результата из браузера.
+
 import AuthenticationServices
 import BlotWorkspace
 import Foundation

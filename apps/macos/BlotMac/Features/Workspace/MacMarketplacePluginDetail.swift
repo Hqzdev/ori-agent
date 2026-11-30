@@ -1,3 +1,5 @@
+// Показывает возможности плагина и переход к его подключению.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

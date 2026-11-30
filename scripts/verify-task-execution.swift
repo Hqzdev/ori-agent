@@ -1,3 +1,5 @@
+// Проверяет переходы состояния задачи в ходе выполнения.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

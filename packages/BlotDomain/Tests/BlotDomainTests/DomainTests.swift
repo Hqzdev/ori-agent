@@ -1,3 +1,5 @@
+// Проверяет ограничения исходных доменных моделей на допустимых и отклоняемых данных.
+
 import Foundation
 import Testing
 @testable import BlotDomain

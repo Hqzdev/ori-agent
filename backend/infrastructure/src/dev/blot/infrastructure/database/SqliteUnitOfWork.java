@@ -1,3 +1,6 @@
+// Инициализирует SQLite-схему раннего API и управляет транзакциями. Коммитит данные и outbox вместе
+// и откатывает записи при исключении.
+
 package dev.blot.infrastructure.database;
 
 import dev.blot.application.*;

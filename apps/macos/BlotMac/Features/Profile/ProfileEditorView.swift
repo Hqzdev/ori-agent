@@ -1,3 +1,5 @@
+// Удерживает изменения профиля в форме до применения.
+
 import BlotDesign
 import SwiftUI
 

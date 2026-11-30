@@ -1,3 +1,5 @@
+// Показывает выдержку из сообщения, на которое ссылается ответ.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

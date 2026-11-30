@@ -1,3 +1,6 @@
+// Создаёт локальный диалог, записывает сообщения и ставит генерацию в очередь. Обслуживает отмену и
+// запись сообщений от других сценариев.
+
 package dev.blot.application.workspace.conversation;
 
 import dev.blot.application.ports.*;

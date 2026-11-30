@@ -1,3 +1,5 @@
+// Показывает данные о хранении рабочего пространства и доступные действия.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

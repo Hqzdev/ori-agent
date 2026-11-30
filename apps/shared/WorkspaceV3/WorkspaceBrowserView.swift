@@ -1,3 +1,5 @@
+// Встраивает платформенный WebKit в общий SwiftUI-интерфейс браузера.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Задаёт последовательности движений для реакций персонажа.
+
 import Foundation
 
 /// Small authored scenes. Randomness affects expression direction, never the pacing.

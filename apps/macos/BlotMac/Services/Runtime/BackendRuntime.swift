@@ -1,3 +1,5 @@
+// Координирует запуск локального Java-сервера и ожидание его готовности.
+
 import BlotDesign
 import Foundation
 import Observation

@@ -1,3 +1,5 @@
+// Рисует выбранный знак в общих элементах интерфейса.
+
 import SwiftUI
 
 public enum BlotIconSize {

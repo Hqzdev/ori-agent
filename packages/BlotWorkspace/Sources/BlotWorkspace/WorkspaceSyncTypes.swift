@@ -1,3 +1,5 @@
+// Задаёт структуры, которыми обмениваются участники синхронизации.
+
 import Foundation
 
 public enum WorkspaceSyncError: Error, Equatable, Sendable {

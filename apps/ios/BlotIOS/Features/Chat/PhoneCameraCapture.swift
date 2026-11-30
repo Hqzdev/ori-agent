@@ -1,3 +1,5 @@
+// Возвращает снимок из системной камеры в черновик разговора.
+
 import Foundation
 import SwiftUI
 import UIKit

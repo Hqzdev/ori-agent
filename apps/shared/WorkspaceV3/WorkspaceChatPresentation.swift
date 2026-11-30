@@ -1,3 +1,5 @@
+// Хранит подготовленное для экрана представление разговора.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

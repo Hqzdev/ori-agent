@@ -1,3 +1,5 @@
+// Подбирает внешний вид агента для сценария создания на iPhone.
+
 import BlotDesign
 import SwiftUI
 

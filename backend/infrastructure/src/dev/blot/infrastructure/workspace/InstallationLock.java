@@ -1,3 +1,6 @@
+// Удерживает файловую блокировку для локальной установки. Защищает SQLite-хранилище от
+// одновременного запуска нескольких экземпляров сервера.
+
 package dev.blot.infrastructure.workspace;
 
 import java.nio.channels.*;

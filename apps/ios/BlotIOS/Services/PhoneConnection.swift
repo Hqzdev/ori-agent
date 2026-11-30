@@ -1,3 +1,5 @@
+// Представляет состояние подключения iPhone к другому устройству.
+
 import BlotDesign
 import Foundation
 import Observation

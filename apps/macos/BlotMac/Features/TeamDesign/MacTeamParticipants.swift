@@ -1,3 +1,5 @@
+// Показывает участников активного командного разговора.
+
 import BlotDesign
 import SwiftUI
 

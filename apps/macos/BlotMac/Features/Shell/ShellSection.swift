@@ -1,3 +1,5 @@
+// Задаёт идентификаторы разделов, которыми оперирует навигация Mac.
+
 import BlotDesign
 import Foundation
 

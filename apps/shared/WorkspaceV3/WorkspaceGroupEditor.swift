@@ -1,3 +1,5 @@
+// Позволяет менять состав группы отдельно от настройки профилей её участников.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

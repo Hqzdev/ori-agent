@@ -1,3 +1,5 @@
+// Переносит содержимое вложений отдельно от синхронизации записей о них.
+
 import BlotDomain
 import CryptoKit
 import Foundation

@@ -1,3 +1,5 @@
+// Показывает, какие разрешения нужны конкретной интеграции Apple и как выдать их с этого устройства.
+
 import BlotAppleIntegrations
 import BlotDesign
 import BlotDomain

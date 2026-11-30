@@ -1,3 +1,5 @@
+// Реализует чтение, запись и удаление секретов в macOS Keychain через MacPlatformBridge.
+
 package dev.blot.infrastructure.workspace.security;
 
 import dev.blot.application.ports.SecretStore;

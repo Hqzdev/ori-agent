@@ -1,3 +1,5 @@
+// Подключает корневое представление к состоянию приложения и навигации.
+
 import BlotAPI
 import BlotDesign
 import SwiftUI

@@ -1,3 +1,5 @@
+// Хранит данные облачной сессии, которые требуются связанным клиентам.
+
 import Foundation
 
 public struct WorkspaceCloudTokens: Codable, Equatable, Sendable {

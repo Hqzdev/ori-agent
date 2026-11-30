@@ -1,3 +1,6 @@
+// Хранит навыки локального workspace. Проверяет название, инструкцию и роли и обрабатывает удаление
+// навыков.
+
 package dev.blot.application.workspace.library;
 
 import dev.blot.application.ports.*;

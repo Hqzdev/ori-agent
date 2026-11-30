@@ -1,3 +1,5 @@
+// Показывает сведения о файле в списке для перехода к просмотру.
+
 import BlotDesign
 import BlotDomain
 import Foundation

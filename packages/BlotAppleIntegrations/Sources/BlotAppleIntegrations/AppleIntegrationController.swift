@@ -1,3 +1,5 @@
+// Координирует системные возможности и разрешения, которые использует рабочее пространство.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

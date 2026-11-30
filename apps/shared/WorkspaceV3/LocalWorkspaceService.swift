@@ -1,3 +1,5 @@
+// Связывает команды интерфейса с локальным хранилищем и исполнителем задач на устройстве.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace
@@ -237,6 +239,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
                     try await WorkspaceTaskService(repository: repository, identity: identity).cancel(commandID: request.commandID, taskID: selected.metadata.id)
                     await taskQueue?.interrupt(taskID: selected.metadata.id)
                 } else if request.action == .pause, selected.state != .paused {
+                        // Сначала сохраняем паузу, чтобы исполнитель при прерывании видел новое состояние задачи.
                     try await lifecycle.pause(commandID: request.commandID, taskID: selected.metadata.id)
                     await taskQueue?.interrupt(taskID: selected.metadata.id)
                 } else {

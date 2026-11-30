@@ -1,4 +1,6 @@
 // swift-tools-version: 6.2
+// Собирает Swift-клиент локального сервера и его проверки контракта поверх BlotDomain.
+
 import PackageDescription
 
 let package = Package(

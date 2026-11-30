@@ -1,3 +1,5 @@
+// Привязывает действия iPhone к маршрутам рабочего пространства.
+
 import Foundation
 import Observation
 import SwiftUI

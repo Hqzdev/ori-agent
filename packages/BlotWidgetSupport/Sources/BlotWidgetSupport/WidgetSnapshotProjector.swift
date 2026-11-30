@@ -1,3 +1,5 @@
+// Подбирает записи из рабочего пространства для компактного снимка виджетов.
+
 import BlotDomain
 import Foundation
 
@@ -22,12 +24,14 @@ public struct WidgetSnapshotProjector {
             return .init(id: action.metadata.id, conversationID: task.conversationId,
                          title: String(task.goal.prefix(120)), expiresAt: action.expiresAt)
         }
+        // Если у задачи уже есть запрос на подтверждение, отдельная строка ожидания для неё дублировала бы запрос.
         let actionTaskIDs = Set(waitingActions.map(\.execution.taskId))
         decisions += visibleTasks.filter { $0.state == .waiting_user && !actionTaskIDs.contains($0.metadata.id) }.map {
             .init(id: $0.metadata.id, conversationID: $0.conversationId, title: String($0.goal.prefix(120)), expiresAt: nil)
         }
         let waitingChats = Set(decisions.map(\.conversationID))
         let tasksByChat = Dictionary(grouping: visibleTasks, by: \.conversationId)
+        // Время последнего запроса пользователя сравнивается со временем обновления задачи, чтобы выбрать актуальное состояние чата.
         let messagesByChat = Dictionary(grouping: messages.filter { $0.metadata.ownerId == ownerID && $0.role == .user }, by: \.conversationId)
         let summaries = chats.map { chat -> WidgetConversation in
             let task = tasksByChat[chat.metadata.id]?.max { $0.metadata.updatedAt < $1.metadata.updatedAt }

@@ -1,3 +1,5 @@
+// Собирает входные данные для запуска выбранного навыка.
+
 import BlotDomain
 import BlotWorkspace
 import SwiftUI

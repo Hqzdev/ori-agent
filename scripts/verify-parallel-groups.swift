@@ -1,3 +1,5 @@
+// Проверяет разделение исполнения между независимыми групповыми разговорами.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

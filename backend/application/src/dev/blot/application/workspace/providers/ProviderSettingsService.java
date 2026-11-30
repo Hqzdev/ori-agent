@@ -1,3 +1,6 @@
+// Управляет локальными настройками модели и провайдера. Выбирает действующую конфигурацию для
+// сессии с учётом настроек установки.
+
 package dev.blot.application.workspace.providers;
 
 import dev.blot.application.ports.*;

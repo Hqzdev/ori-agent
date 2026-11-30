@@ -1,3 +1,5 @@
+// Извлекает доступный текст из файлов для передачи его в контекст.
+
 import CoreGraphics
 import Foundation
 import ImageIO

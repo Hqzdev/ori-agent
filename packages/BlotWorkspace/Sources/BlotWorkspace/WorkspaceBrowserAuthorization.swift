@@ -1,3 +1,5 @@
+// Определяет, когда агенту доступна операция в браузере, с учётом выданных прав.
+
 import CryptoKit
 import Foundation
 import Security

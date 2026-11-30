@@ -1,3 +1,5 @@
+// Показывает переписку в контексте выбранной задачи.
+
 import BlotDesign
 import SwiftUI
 struct TaskChatView: View {

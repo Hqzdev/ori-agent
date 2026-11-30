@@ -1,3 +1,5 @@
+// Передаёт серверу запрос на смену состояния конкретного запуска.
+
 import Foundation
 import BlotDomain
 

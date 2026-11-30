@@ -1,3 +1,5 @@
+// Собирает параметры создания запуска в общий формат команды.
+
 import Foundation
 import BlotDomain
 

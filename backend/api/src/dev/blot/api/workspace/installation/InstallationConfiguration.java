@@ -1,3 +1,6 @@
+// Собирает настройки установки из настроек Spring и файла окружения. Формирует параметры провайдера
+// и настройки секретов для адаптеров локального сервера.
+
 package dev.blot.api.workspace.installation;
 
 import dev.blot.application.workspace.providers.ProviderSettingsService;

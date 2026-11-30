@@ -1,3 +1,5 @@
+// Объединяет вызовы системных сценариев Apple через один слой интеграции.
+
 #if os(macOS)
 import AppKit
 import Carbon

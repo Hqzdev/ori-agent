@@ -1,3 +1,5 @@
+// Готовит исходный код к отображению в результатах рабочего запуска.
+
 import BlotDesign
 import BlotAPI
 import Foundation

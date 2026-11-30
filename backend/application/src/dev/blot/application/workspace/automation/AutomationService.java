@@ -1,3 +1,6 @@
+// Создаёт и обслуживает расписания workspace, рассчитывает сроки и инициирует запуски. Сохраняет
+// состояние и связывает запуск с автоматизацией.
+
 package dev.blot.application.workspace.automation;
 
 import dev.blot.application.ports.*;

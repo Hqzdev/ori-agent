@@ -1,3 +1,5 @@
+// Собирает типы команд, которые клиент отправляет в API рабочего пространства.
+
 import Foundation
 import Observation
 

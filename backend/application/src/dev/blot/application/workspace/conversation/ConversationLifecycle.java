@@ -1,3 +1,6 @@
+// Управляет изменениями и удалением элементов истории диалога. При удалении сообщения также
+// обновляет производные данные, привязанные к этому сообщению.
+
 package dev.blot.application.workspace.conversation;
 
 import dev.blot.application.ports.*;

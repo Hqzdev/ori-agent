@@ -1,3 +1,5 @@
+// Показывает обзор состояния работы и открывает выбранный сценарий на iPhone.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

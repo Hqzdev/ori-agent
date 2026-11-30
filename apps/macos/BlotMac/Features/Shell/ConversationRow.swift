@@ -1,3 +1,5 @@
+// Показывает разговор как выбираемую запись в боковой панели.
+
 import AppKit
 import BlotDesign
 import SwiftUI

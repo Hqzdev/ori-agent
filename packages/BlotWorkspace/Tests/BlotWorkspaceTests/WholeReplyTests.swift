@@ -1,3 +1,5 @@
+// Проверяет сбор целого ответа модели и сохранение результата для разговора.
+
 import BlotDomain
 import Foundation
 import Synchronization

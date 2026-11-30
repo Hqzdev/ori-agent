@@ -1,3 +1,5 @@
+// Предоставляет исходные значения для нового профиля агента.
+
 enum PhoneAgentDefaults {
     static let tools = ["file_read", "document_create", "memory_candidate"]
 

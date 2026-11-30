@@ -1,3 +1,5 @@
+// Связывает события Ori с системными уведомлениями iPhone.
+
 import Foundation
 import UIKit
 import UserNotifications

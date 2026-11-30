@@ -1,3 +1,5 @@
+// Выбирает содержимое экрана iPhone для маршрута рабочего пространства.
+
 import BlotDesign
 import SwiftUI
 

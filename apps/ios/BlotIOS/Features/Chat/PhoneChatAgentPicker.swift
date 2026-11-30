@@ -1,3 +1,5 @@
+// Выбирает агента, с которым пользователь начнёт разговор.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

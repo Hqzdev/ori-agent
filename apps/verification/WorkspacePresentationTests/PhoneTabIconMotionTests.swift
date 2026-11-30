@@ -1,3 +1,5 @@
+// Проверяет параметры смены состояния значков при переключении вкладок.
+
 import BlotDesign
 import Observation
 import SwiftUI

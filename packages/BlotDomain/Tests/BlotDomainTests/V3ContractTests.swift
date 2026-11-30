@@ -1,3 +1,5 @@
+// Сверяет Swift-декодирование с общими образцами контракта третьего поколения.
+
 import Foundation
 import Testing
 @testable import BlotDomain

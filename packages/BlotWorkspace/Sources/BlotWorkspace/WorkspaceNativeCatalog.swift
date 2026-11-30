@@ -1,3 +1,5 @@
+// Перечисляет доступные модели нативных операций для инструментов исполнителя.
+
 import Foundation
 
 public enum WorkspaceNativeCatalog {

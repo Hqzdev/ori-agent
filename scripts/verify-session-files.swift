@@ -1,3 +1,5 @@
+// Проверяет назначение папок и обработку файлов в контексте сессии.
+
 import AppKit
 import BlotDomain
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Открывает документ из командного сценария для правок.
+
 import BlotDesign
 import SwiftUI
 import UniformTypeIdentifiers

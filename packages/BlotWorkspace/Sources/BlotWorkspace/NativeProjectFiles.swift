@@ -1,3 +1,5 @@
+// Обрабатывает файлы в контексте выбранного нативного проекта.
+
 #if os(macOS)
 import CryptoKit
 import Foundation

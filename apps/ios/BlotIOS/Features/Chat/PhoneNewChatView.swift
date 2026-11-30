@@ -1,3 +1,5 @@
+// Проводит пользователя от выбора агента или участников до открытия нового разговора.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

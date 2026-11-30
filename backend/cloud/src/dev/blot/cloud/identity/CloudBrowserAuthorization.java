@@ -1,3 +1,6 @@
+// Выдаёт одноразовый код для возврата из браузера и обменивает его на сессию с проверкой PKCE.
+// Связывает код с клиентом, redirect URI и действующей авторизацией.
+
 package dev.blot.cloud.identity;
 
 import dev.blot.cloud.CloudFailure;

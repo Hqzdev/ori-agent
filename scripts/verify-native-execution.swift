@@ -1,3 +1,5 @@
+// Проверяет результат команды, которую рабочее пространство передаёт локальному исполнителю.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace

@@ -1,3 +1,5 @@
+// Проверяет транспорт MCP по HTTP, включая ответы и ошибки сетевого протокола.
+
 #if os(macOS)
 import Foundation
 import Testing

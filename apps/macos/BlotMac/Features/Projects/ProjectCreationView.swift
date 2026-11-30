@@ -1,3 +1,5 @@
+// Собирает данные для создания проекта и связывания его с материалами.
+
 import BlotAPI
 import Observation
 import BlotDesign

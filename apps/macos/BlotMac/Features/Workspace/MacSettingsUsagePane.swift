@@ -1,3 +1,5 @@
+// Представляет расход и ограничения, относящиеся к использованию аккаунта.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

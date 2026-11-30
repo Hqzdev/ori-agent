@@ -1,3 +1,5 @@
+// Проверяет связь рабочих команд с локальными нативными возможностями.
+
 #if os(macOS)
 import BlotDomain
 import Foundation

@@ -1,3 +1,5 @@
+// Описывает браузерные операции, которые исполнитель может предложить модели.
+
 import Foundation
 
 public enum WorkspaceBrowserCatalog {

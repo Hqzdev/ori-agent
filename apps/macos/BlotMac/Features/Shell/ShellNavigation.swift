@@ -1,3 +1,5 @@
+// Определяет переходы между разделами оболочки Mac.
+
 import BlotDesign
 import BlotAPI
 import Foundation

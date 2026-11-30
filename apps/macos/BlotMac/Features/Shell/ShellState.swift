@@ -1,3 +1,5 @@
+// Хранит состояние оболочки, которое используют панели и разделы окна.
+
 import BlotDesign
 import Foundation
 import Observation

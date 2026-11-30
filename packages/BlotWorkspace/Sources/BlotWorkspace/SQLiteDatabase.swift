@@ -1,3 +1,5 @@
+// Связывает операции ядра с SQLite и управляет низкоуровневыми ресурсами базы.
+
 import CSQLite
 import Foundation
 

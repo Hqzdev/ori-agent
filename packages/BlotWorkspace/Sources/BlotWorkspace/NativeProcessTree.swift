@@ -1,3 +1,5 @@
+// Учитывает дочерние процессы при управлении жизненным циклом команды.
+
 #if os(macOS)
 import Darwin
 import Foundation

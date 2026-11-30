@@ -1,3 +1,5 @@
+// Проверяет назначение адресата запроса среди участников группового разговора.
+
 import Foundation
 import Testing
 @testable import BlotWorkspace

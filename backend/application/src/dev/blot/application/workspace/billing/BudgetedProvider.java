@@ -1,3 +1,6 @@
+// Оборачивает модельный вызов учётом бюджета. Резервирует стоимость запроса и проводит расход по
+// данным ответа или фиксирует состояние сбоя.
+
 package dev.blot.application.workspace.billing;
 
 import dev.blot.application.ports.ProviderGateway;

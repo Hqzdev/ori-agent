@@ -1,3 +1,5 @@
+// Хранит данные, необходимые для представления рабочего разговора.
+
 import BlotDesign
 import Foundation
 import Observation

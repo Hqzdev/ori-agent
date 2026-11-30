@@ -1,3 +1,5 @@
+// Определяет передачу снимков отдельно от логики применения их содержимого.
+
 import Foundation
 
 public struct WorkspaceSnapshotRequest: Codable, Equatable, Sendable {

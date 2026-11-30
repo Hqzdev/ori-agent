@@ -1,3 +1,5 @@
+// Хранит редактируемое состояние параметров, которые используют экраны настроек.
+
 import BlotDesign
 import Observation
 import Foundation

@@ -1,3 +1,6 @@
+// Находит задачи, готовые к исполнению по зависимостям, и создаёт агентские сессии. Координирует
+// ожидание дочерних задач и запуск отдельного ревью.
+
 package dev.blot.application.workspace.execution;
 
 import dev.blot.application.ports.*;

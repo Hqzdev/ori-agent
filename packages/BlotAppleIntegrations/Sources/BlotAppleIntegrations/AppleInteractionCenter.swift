@@ -1,3 +1,5 @@
+// Передаёт запросы интеграций на участие пользователя в интерфейс приложения.
+
 import BlotWorkspace
 import Foundation
 import Observation

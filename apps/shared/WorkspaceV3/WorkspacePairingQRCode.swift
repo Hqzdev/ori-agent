@@ -1,3 +1,5 @@
+// Кодирует ссылку сопряжения для считывания камерой другого устройства.
+
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 

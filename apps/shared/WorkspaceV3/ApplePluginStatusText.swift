@@ -1,3 +1,5 @@
+// Показывает состояние системного доступа рядом с названием интеграции.
+
 import BlotAppleIntegrations
 import BlotDomain
 import SwiftUI

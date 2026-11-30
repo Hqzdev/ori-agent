@@ -1,3 +1,5 @@
+// Предоставляет низкоуровневые операции с записями рабочего пространства.
+
 import BlotDomain
 import CSQLite
 import Foundation

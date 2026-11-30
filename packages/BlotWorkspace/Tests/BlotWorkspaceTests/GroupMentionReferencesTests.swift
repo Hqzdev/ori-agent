@@ -1,3 +1,5 @@
+// Проверяет разрешение ссылок на участников по упоминаниям в сообщении.
+
 import BlotDomain
 import Foundation
 import Testing

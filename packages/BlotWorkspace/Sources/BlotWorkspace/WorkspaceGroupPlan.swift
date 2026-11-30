@@ -1,3 +1,5 @@
+// Описывает состав плана группы и привязку его шагов к исполнителям.
+
 import Foundation
 
 /// The coordinator chooses an execution order, never new members or tool permissions.

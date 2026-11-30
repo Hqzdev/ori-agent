@@ -1,3 +1,5 @@
+// Превращает операции Ori над календарями и напоминаниями в вызовы EventKit.
+
 @preconcurrency import EventKit
 import BlotWorkspace
 import Foundation

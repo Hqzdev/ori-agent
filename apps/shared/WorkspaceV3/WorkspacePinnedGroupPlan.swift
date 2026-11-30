@@ -1,3 +1,5 @@
+// Показывает закреплённый план группы поверх истории разговора.
+
 import BlotDomain
 import BlotDesign
 import BlotWorkspace

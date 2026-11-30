@@ -1,3 +1,5 @@
+// Описывает платформенные действия, которые рабочее пространство может выполнять с проектами на устройстве.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace

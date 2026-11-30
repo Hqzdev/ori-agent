@@ -1,3 +1,5 @@
+// Проверяет доступ к файлам и операции в пределах выбранной сессии.
+
 import BlotDomain
 import Foundation
 import Testing

@@ -1,3 +1,6 @@
+// Выполняет инструменты коммуникации агента. Записывает сообщения другим участникам и вопросы, на
+// которые должен ответить пользователь.
+
 package dev.blot.application.workspace.agent;
 
 import dev.blot.application.ports.*;

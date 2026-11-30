@@ -1,3 +1,5 @@
+// Проверяет получение и вызов инструмента MCP из рабочего пространства.
+
 import BlotAppleIntegrations
 import BlotDomain
 import BlotWorkspace

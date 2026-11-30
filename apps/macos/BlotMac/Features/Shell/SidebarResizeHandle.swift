@@ -1,3 +1,5 @@
+// Связывает перетаскивание границы панели с изменением её ширины.
+
 import AppKit
 import BlotDesign
 import SwiftUI

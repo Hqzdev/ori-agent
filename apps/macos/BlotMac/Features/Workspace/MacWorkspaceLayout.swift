@@ -1,3 +1,5 @@
+// Распределяет место между основным содержимым и панелями рабочего окна.
+
 import SwiftUI
 
 /// Keeps the conversation usable while retaining access to both auxiliary panels.

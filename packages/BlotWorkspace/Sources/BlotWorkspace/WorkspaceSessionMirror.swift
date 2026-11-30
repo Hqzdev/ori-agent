@@ -1,3 +1,5 @@
+// Связывает состояние сессии с её сохранённым представлением.
+
 import BlotDomain
 import CryptoKit
 import Foundation

@@ -1,3 +1,5 @@
+// Связывает выбранный разговор с лентой и редактором сообщения в окне Mac.
+
 import BlotDesign
 import BlotDomain
 import SwiftUI

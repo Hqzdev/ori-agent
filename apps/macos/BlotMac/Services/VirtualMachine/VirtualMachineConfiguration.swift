@@ -1,3 +1,5 @@
+// Готовит настройки виртуальной машины для исполнителя на Mac.
+
 import BlotDesign
 import Foundation
 import Virtualization

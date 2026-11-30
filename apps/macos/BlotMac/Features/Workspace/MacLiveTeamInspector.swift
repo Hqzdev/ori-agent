@@ -1,3 +1,5 @@
+// Подставляет актуальные данные активного рабочего пространства в панель сведений.
+
 import BlotWorkspace
 import BlotDesign
 import BlotDomain

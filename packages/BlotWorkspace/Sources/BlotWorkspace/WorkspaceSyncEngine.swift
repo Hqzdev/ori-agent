@@ -1,3 +1,5 @@
+// Координирует подготовку исходящих изменений и применение полученных изменений.
+
 import Foundation
 
 public struct WorkspaceRelayDelivery: Codable, Equatable, Sendable {
@@ -49,6 +51,7 @@ public actor WorkspaceSyncEngine {
         // Repeat a lost ACK even when no new deliveries arrive.
         try await transport.acknowledge(upTo: repository.relayCursor())
         while true {
+            // Исходящая пачка остаётся в хранилище, пока ретранслятор не подтвердит каждое изменение.
             let changes = try await repository.claimSyncChanges(limit: 50)
             if changes.isEmpty { break }
             for change in changes {
@@ -74,6 +77,7 @@ public actor WorkspaceSyncEngine {
             let batch = try await transport.pull(after: cursor, limit: 50)
             guard batch.cursor >= cursor, batch.deliveries.count <= 50 else { throw WorkspaceSyncError.invalidChange }
             var previous = cursor
+            // В этом массиве только расшифрованные изменения текущей пачки. Курсор сохраняется вместе с ними.
             var changes: [WorkspaceSyncChange] = []
             for delivery in batch.deliveries {
                 guard delivery.sequence > previous, delivery.sequence <= batch.cursor else { throw WorkspaceSyncError.sequenceGap }
@@ -81,6 +85,7 @@ public actor WorkspaceSyncEngine {
                 let key = try await trust.signingKey(for: delivery.packet.originDeviceID, sequence: delivery.packet.sequence)
                 changes.append(try await cryptography.decrypt(delivery.packet, trustedSigningKey: key))
             }
+            // Если сервер обещает продолжение, курсор обязан продвинуться, иначе следующая загрузка повторит ту же страницу.
             guard !batch.hasMore || batch.cursor > cursor else { throw WorkspaceSyncError.sequenceGap }
             try await repository.applySyncChanges(changes, identity: identity, relayCursor: batch.cursor)
             try await transport.acknowledge(upTo: batch.cursor)

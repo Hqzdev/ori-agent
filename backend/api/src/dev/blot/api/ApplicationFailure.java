@@ -1,3 +1,6 @@
+// Переносит типизированную ошибку раннего прикладного API через границу исключений. Сохраняет
+// ApplicationError, чтобы обработчик смог выбрать статус и тело ответа.
+
 package dev.blot.api;
 
 import dev.blot.application.ApplicationError;

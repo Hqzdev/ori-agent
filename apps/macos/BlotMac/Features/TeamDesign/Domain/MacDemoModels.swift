@@ -1,3 +1,5 @@
+// Определяет данные демонстрационного рабочего пространства независимо от рабочего аккаунта.
+
 import Foundation
 
 struct MacDemoAgent: Identifiable, Hashable, Codable {

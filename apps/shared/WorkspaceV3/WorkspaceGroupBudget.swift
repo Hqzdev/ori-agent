@@ -1,3 +1,5 @@
+// Описывает бюджет совместной работы группы для экранов настройки и запуска.
+
 import BlotDomain
 import BlotWorkspace
 import Foundation

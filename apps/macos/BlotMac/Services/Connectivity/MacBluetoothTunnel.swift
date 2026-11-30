@@ -1,3 +1,5 @@
+// Обслуживает сторону Mac в транспортном обмене между устройствами по Bluetooth.
+
 import BlotDesign
 import Foundation
 @preconcurrency import CoreBluetooth
