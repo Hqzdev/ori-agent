@@ -1,6 +1,6 @@
 // Показывает шаги, по которым агент собирается выполнить задачу.
 
-import BlotDesign
+import OriDesign
 import SwiftUI
 
 struct WorkspaceTaskPlan: View {

@@ -1,5 +1,7 @@
 # Unified header row
 
+Снимки и материалы проверки mac-unified-header. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Window controls, sidebar controls, chat actions, the horizontal agent/avatar title
 and inspector toggle share a centerline 32 points below the window top. The header
 occupies 64 points. Traffic lights begin 24 points from the left, and the inspector

@@ -1,7 +1,7 @@
 // Показывает пользователю, как восстановить доступ к системным данным, если разрешение на интеграцию Apple потеряно.
 
-import BlotAppleIntegrations
-import BlotDomain
+import OriAppleIntegrations
+import OriDomain
 import SwiftUI
 
 /// Interrupted operations are reconciled separately from the connection's single action.
@@ -16,11 +16,12 @@ struct AppleConnectionRecovery: ViewModifier {
             actions: store.snapshot.preparedActions ?? [], invocations: store.snapshot.toolInvocations ?? []).first
     }
 
+    // Добавляет к переданному представлению поведение модификатора `AppleConnectionRecovery`.
     func body(content: Content) -> some View {
         content
             .task { presented = pending != nil }
             .onChange(of: pending?.id) { _, id in presented = id != nil }
-            .alert("Проверьте результат действия", isPresented: $presented, presenting: pending) { action in
+            .workspaceConfirmationDialog("Проверьте результат действия", isPresented: $presented, presenting: pending) { action in
                 Button("Выполнено") { _Concurrency.Task { await store.resolveAppleInvocation(action.id, succeeded: true) } }
                 Button("Не выполнено") { _Concurrency.Task { await store.resolveAppleInvocation(action.id, succeeded: false) } }
                 Button("Позже", role: .cancel) {}

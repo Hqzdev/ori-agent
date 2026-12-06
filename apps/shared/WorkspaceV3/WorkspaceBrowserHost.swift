@@ -1,10 +1,11 @@
 // Подключает браузерную панель к экрану рабочего пространства.
 
-import BlotAppleIntegrations
+import OriAppleIntegrations
 import SwiftUI
 
 struct WorkspaceBrowserHost: ViewModifier {
     @Environment(WorkspaceStore.self) private var store
+    // Добавляет к переданному представлению поведение модификатора `WorkspaceBrowserHost`.
     func body(content: Content) -> some View {
         content.environment(\.openURL, OpenURLAction { url in
             if ["http", "https"].contains(url.scheme?.lowercased() ?? "") { store.openBrowserURL(url); return .handled }
@@ -12,11 +13,7 @@ struct WorkspaceBrowserHost: ViewModifier {
             store.error = store.language == "ru" ? "Эта ссылка не открывает внешнее приложение автоматически." : "This link does not open an external app automatically."
             return .discarded
         })
-        #if os(iOS)
-        .sheet(isPresented: Binding(get: { store.browser?.presented == true && store.route != .browser }, set: { store.browser?.presented = $0 })) {
-            if let browser = store.browser { WorkspaceBrowserView(controller: browser).environment(store) }
-        }
-        #else
+        #if os(macOS)
         .sheet(isPresented: Binding(get: { store.browser?.presented == true && (store.snapshot.ownerID == nil || store.route.isAuthentication) && store.route != .browser }, set: { store.browser?.presented = $0 })) {
             if let browser = store.browser { WorkspaceBrowserView(controller: browser).environment(store).frame(minWidth: 720, minHeight: 540) }
         }

@@ -1,8 +1,8 @@
 // Связывает снимок данных, текущую навигацию и команды пользователя для экранов рабочего пространства.
 
-import BlotAppleIntegrations
-import BlotDomain
-import BlotWorkspace
+import OriAppleIntegrations
+import OriDomain
+import OriWorkspace
 import Foundation
 import Observation
 import OSLog
@@ -14,11 +14,56 @@ final class WorkspaceStore {
     enum ScreenState: String, CaseIterable { case normal, empty, loading, error, offline, limit, unavailable, unknown }
     let mode: Mode
     private let service: any WorkspaceService
+    var subscriptionCardCommands: (any WorkspaceSubscriptionCardCommands)? { service as? any WorkspaceSubscriptionCardCommands }
+    var cardCommands: (any WorkspaceCardCommands)? { service as? any WorkspaceCardCommands }
     var serviceForBrowser: (any WorkspaceCommandService)? { commands }
     let guestBrowser = WorkspaceBrowserState()
+    let panelNavigations = WorkspacePanelNavigationRegistry()
+    @ObservationIgnored var documentOpeningModes: [UUID: Bool] = [:]
+    @ObservationIgnored var documentEdits: [UUID: WorkspaceDocumentEditSession] = [:]
+    var visibleFiles: [OriV3.Artifact] { snapshot.artifacts.filter { !WorkspaceEditableDocument.isInternalArtifact(name: $0.name) && !WorkspaceFileChange.isInternalArtifact(name: $0.name) } }
+    let voice: VoiceConversationSession
+    let voicePreferences: WorkspaceVoicePreferences
     var nativeCommands: (any WorkspaceNativeProviding)? { service as? any WorkspaceNativeProviding }
     var mcpCommands: (any WorkspaceMCPProviding)? { service as? any WorkspaceMCPProviding }
+    var pluginCommands: (any WorkspacePluginProviding)? { service as? any WorkspacePluginProviding }
+    var ruleCommands: (any WorkspaceRuleProviding)? { service as? any WorkspaceRuleProviding }
+    var vaultCommands: (any WorkspaceVaultProviding)? { service as? any WorkspaceVaultProviding }
+    var teachCommands: (any WorkspaceTeachProviding)? { service as? any WorkspaceTeachProviding }
+    var googleCommands: (any WorkspaceGoogleProviding)? { service as? any WorkspaceGoogleProviding }
+    var passwordCommands: (any WorkspacePasswordProviding)? { service as? any WorkspacePasswordProviding }
+    var collaborationCommands: (any WorkspaceCollaborationProviding)? { service as? any WorkspaceCollaborationProviding }
+    var messagingCommands: (any WorkspaceMessagingProviding)? { service as? any WorkspaceMessagingProviding }
+    var releaseCommands: (any WorkspaceReleaseProviding)? { service as? any WorkspaceReleaseProviding }
+    var billingCommands: (any WorkspaceBillingProviding)? { service as? any WorkspaceBillingProviding }
+    var pageCommands: (any WorkspacePageProviding)? { service as? any WorkspacePageProviding }
+    private(set) var billingOverview: WorkspaceBillingOverview?
+    private(set) var billingLoadFailed = false
+    @ObservationIgnored private var billingRequestID: UUID?
+
+    // Обновляет работу `WorkspaceStore`.
+    func refreshBilling() async {
+        guard let owner = snapshot.ownerID, let commands = billingCommands else { return }
+        let requestID = UUID()
+        billingRequestID = requestID
+        do {
+            let overview = try await commands.billingClient().overview(includePayments: false)
+            guard snapshot.ownerID == owner, billingRequestID == requestID else { return }
+            billingOverview = overview
+            billingLoadFailed = false
+        } catch {
+            guard snapshot.ownerID == owner, billingRequestID == requestID, !_Concurrency.Task.isCancelled else { return }
+            billingLoadFailed = true
+        }
+    }
+
+    var selectedPageID: UUID?
+    // Обновляет работу `WorkspaceStore`.
     func refreshMCP() async throws {
+        try await refreshContent()
+    }
+    // Обновляет содержимое.
+    func refreshContent() async throws {
         let generation = sessionGeneration
         guard let fresh = try await service.load(), generation == sessionGeneration else { throw CancellationError() }
         applyMutationSnapshot(fresh)
@@ -28,6 +73,7 @@ final class WorkspaceStore {
     }
     var deviceCommands: (any WorkspaceDeviceCommands)? { (service as? any WorkspaceDeviceProviding)?.workspaceDevices }
     var accountDeletion: (any WorkspaceAccountDeleting)? { service as? any WorkspaceAccountDeleting }
+    // Проверяет условие `delegateTask` для `goal`.
     func delegateTask(goal: String, deviceID: UUID, projectID: UUID? = nil) async -> Bool {
         guard !busy, let commands = deviceCommands, let conversationID = selectedConversationID,
               let agentID = currentConversation?.agentId else { return false }
@@ -41,6 +87,7 @@ final class WorkspaceStore {
             selectedRecordID = id; return true
         } catch { if generation == sessionGeneration { self.error = language == "ru" ? "Не удалось передать задачу. Проверьте доверие устройств и аккаунт." : "Could not delegate the task. Check device trust and account." }; return false }
     }
+    // Обновляет устройства.
     func refreshDevices() async throws {
         guard let commands = deviceCommands else { throw WorkspaceServiceError.unavailable }
         let generation = sessionGeneration
@@ -49,6 +96,7 @@ final class WorkspaceStore {
         applyMutationSnapshot(fresh)
     }
     var fileCommands: (any WorkspaceFileCommands)? { (service as? any WorkspaceFileProviding)?.workspaceFiles }
+    // Импортирует данные для `importWorkspaceFiles` с учётом `urls`.
     func importWorkspaceFiles(_ urls: [URL]) async {
         guard !busy, let files = fileCommands else { return }
         let generation = sessionGeneration
@@ -64,6 +112,7 @@ final class WorkspaceStore {
         if let fresh = try? await files.currentSnapshot(), generation == sessionGeneration { applyMutationSnapshot(fresh) }
     }
     var skillCommands: (any WorkspaceSkillCommands)? { (service as? any WorkspaceSkillProviding)?.workspaceSkills }
+    // Обновляет навыки.
     func refreshSkills(taskID: UUID? = nil) async throws {
         guard let commands = skillCommands else { throw WorkspaceServiceError.unavailable }
         let generation = sessionGeneration
@@ -83,12 +132,15 @@ final class WorkspaceStore {
     #if os(macOS)
     private var restoredUserProfile: WorkspaceUserProfile?
     #endif
-    @ObservationIgnored private let authenticationLog = Logger(subsystem: "dev.blot.authentication", category: "BrowserHandoff")
+    @ObservationIgnored private let authenticationLog = Logger(subsystem: "dev.ori.authentication", category: "BrowserHandoff")
     private(set) var snapshot = WorkspaceSnapshot() {
         didSet {
-            if snapshot.ownerID != oldValue.ownerID { guestBrowser.controller?.shutdown(); guestBrowser.controller = nil }
+            if snapshot.ownerID != oldValue.ownerID { billingOverview = nil; billingLoadFailed = false; billingRequestID = nil; voice.end(); guestBrowser.controller?.shutdown(); guestBrowser.controller = nil; panelNavigations.clear(); documentEdits.removeAll(); documentOpeningModes.removeAll() }
+            let previousActivityIDs = chatContent.activityMessageIDs
             chatContent.update(snapshot, previous: oldValue)
-            if snapshot.messages != oldValue.messages { messageIndex = WorkspaceMessageIndex(snapshot.messages) }
+            if snapshot.messages != oldValue.messages || previousActivityIDs != chatContent.activityMessageIDs {
+                messageIndex = WorkspaceMessageIndex(snapshot.messages, activityMessageIDs: chatContent.activityMessageIDs)
+            }
             if mode == .live {
                 if let selectedConversationID, !snapshot.conversations.contains(where: { $0.metadata.id == selectedConversationID }),
                    let previous = oldValue.conversations.first(where: { $0.metadata.id == selectedConversationID }), previous.kind != .group {
@@ -108,10 +160,14 @@ final class WorkspaceStore {
     }
     private var messageIndex = WorkspaceMessageIndex()
     let chatContent = WorkspaceChatPresentation()
+    let browserSignIn = WorkspaceBrowserSignIn()
     private(set) var busy = false
     private(set) var isRestoringSession: Bool
+    #if os(macOS)
+    private(set) var sessionRestoreFailed = false
+    #endif
     private(set) var history: [WorkspaceRoute] = []
-    var route: WorkspaceRoute
+    var route: WorkspaceRoute { didSet { if route != oldValue { voice.end() } } }
     var rootRoute: WorkspaceRoute
     var settingsRoute: WorkspaceRoute?
     var tab: WorkspaceRoute = .chats
@@ -137,14 +193,55 @@ final class WorkspaceStore {
         }
         didSet {
             if oldValue != selectedConversationID {
+                #if os(iOS)
+                // Выбор задачи относится к предыдущему чату и сбрасывается вместе с переходом.
+                focusedTaskID = nil
+                taskPageID = nil
+                #endif
+                voice.end()
                 restoringComposer = true
                 form.composer = selectedConversationID.flatMap { conversationDrafts[$0] } ?? WorkspaceComposerForm()
                 restoringComposer = false
+                updateBrowserSession()
             }
         }
     }
-    var selectedAgentID: UUID?
+    var selectedAgentID: UUID? {
+        didSet { if currentConversation == nil { updateBrowserSession() } }
+    }
     var selectedRecordID: UUID?
+    #if os(iOS)
+    private var focusedTaskID: UUID?
+    private var taskPageID: UUID?
+    var focusedTask: OriV3.Task? { taskInCurrentConversation(focusedTaskID) }
+    var taskPage: OriV3.Task? { taskInCurrentConversation(taskPageID) }
+
+    // Открывает данные для `openTaskDetails` с учётом `task`.
+    func openTaskDetails(_ task: OriV3.Task) {
+        openConversation(task.conversationId)
+        focusedTaskID = task.metadata.id
+        navigate(.running)
+    }
+
+    // Открывает работу `WorkspaceStore`.
+    func openConversationTasks() {
+        focusedTaskID = nil
+        navigate(.running)
+    }
+
+    // Открывает данные для `openTaskPage` с учётом `destination`.
+    func openTaskPage(_ destination: WorkspaceRoute, task: OriV3.Task) {
+        guard [.approval, .result].contains(destination), taskInCurrentConversation(task.metadata.id) != nil else { return }
+        taskPageID = task.metadata.id
+        navigate(destination)
+    }
+
+    // Находит задачу внутри открытого чата, чтобы действие не затронуло другой разговор.
+    private func taskInCurrentConversation(_ id: UUID?) -> OriV3.Task? {
+        guard let id, let selectedConversationID else { return nil }
+        return WorkspaceSnapshot.task(in: snapshot.tasks ?? [], id: id, conversationID: selectedConversationID)
+    }
+    #endif
     var inspectorVisible = false
     var sidebarVisible = true
     var catalogVisible = false
@@ -155,9 +252,9 @@ final class WorkspaceStore {
     var messageNavigationTarget: UUID?
     private var previewTaskPaused = false
     var taskPaused: Bool { mode == .preview ? previewTaskPaused : currentTask?.state == .paused }
-    var currentTask: BlotV3.Task? {
-        if let selected = (snapshot.tasks ?? []).first(where: { $0.metadata.id == selectedRecordID }) { return selected }
+    var currentTask: OriV3.Task? {
         let tasks = (snapshot.tasks ?? []).filter { $0.conversationId == selectedConversationID }.sorted { $0.metadata.createdAt < $1.metadata.createdAt }
+        if let selected = tasks.first(where: { $0.metadata.id == selectedRecordID }) { return selected }
         return tasks.last { ![.completed, .failed, .canceled].contains($0.state) } ?? tasks.last
     }
     let chatActivity = WorkspaceChatActivity()
@@ -168,6 +265,7 @@ final class WorkspaceStore {
     }
     var pendingChatDeletionID: UUID?
     var pendingChatRenameID: UUID?
+    var pendingBranchMessageID: UUID?
     var chatTitleDraft = ""
     private(set) var replyFocusRequest = UUID()
     private var conversationDrafts: [UUID: WorkspaceComposerForm] = [:]
@@ -199,7 +297,7 @@ final class WorkspaceStore {
         (snapshot.modelSteps ?? []).compactMap { step in
             guard let input = step.inputTokens, let output = step.outputTokens else { return nil }
             let agentID = snapshot.configurations?.first { $0.metadata.id == step.configurationId }?.agentId
-            let name = snapshot.agents.first { $0.metadata.id == agentID }?.name ?? "Blot Agent"
+            let name = snapshot.agents.first { $0.metadata.id == agentID }?.name ?? "Ori"
             return .init(id: step.metadata.id, date: step.metadata.createdAt, modelID: step.modelId,
                 agentName: name, inputTokens: input, outputTokens: output)
         }
@@ -227,7 +325,11 @@ final class WorkspaceStore {
     }
     var isPreview: Bool { mode != .live }
 
-    init(mode: Mode = .live, route: WorkspaceRoute? = nil, service: (any WorkspaceService)? = nil) {
+    // Создаёт `WorkspaceStore` с переданными зависимостями для выполнения его операций.
+    init(mode: Mode = .live, route: WorkspaceRoute? = nil, service: (any WorkspaceService)? = nil, voice: VoiceConversationSession? = nil, voicePreferences: WorkspaceVoicePreferences? = nil, previewSnapshot: WorkspaceSnapshot? = nil) {
+        precondition(previewSnapshot == nil || mode == .preview)
+        self.voice = voice ?? VoiceConversationSession()
+        self.voicePreferences = voicePreferences ?? WorkspaceVoicePreferences(defaults: mode == .live ? .standard : nil)
         self.mode = mode
         self.isRestoringSession = mode == .live
         self.inspectorVisible = mode == .preview
@@ -250,7 +352,7 @@ final class WorkspaceStore {
         if mode != .live {
             do {
                 let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
-                snapshot = try decoder.decode(WorkspaceSnapshot.self, from: WorkspacePreviewData.data)
+                snapshot = try previewSnapshot ?? decoder.decode(WorkspaceSnapshot.self, from: WorkspacePreviewData.data)
                 #if os(iOS)
                 snapshot = try WorkspaceChatOperations.migratePins(in: snapshot, agentIDs: Set(snapshot.agents.prefix(3).map(\.metadata.id)))
                 chatInteractions.pinnedOrder = snapshot.agents.prefix(3).compactMap { agent in
@@ -265,7 +367,7 @@ final class WorkspaceStore {
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = TimeZone(identifier: "Asia/Yekaterinburg")!
                 form.schedule.time = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 8, minute: 30))!
-                if mode == .preview { form.account.email = "preview@blot.local" }
+                if mode == .preview { form.account.email = "preview@ori.local" }
                 form.agent.instructions = "Help with interfaces: research references, propose options and check usability."
                 form.schedule.goal = "Build a morning digest: today's meetings, priority tasks and key emails."
             } catch { self.error = "Preview data could not be decoded: \(error.localizedDescription)" }
@@ -278,17 +380,19 @@ final class WorkspaceStore {
         }
         #endif
         chatContent.update(snapshot, previous: WorkspaceSnapshot())
-        messageIndex = WorkspaceMessageIndex(snapshot.messages)
+        messageIndex = WorkspaceMessageIndex(snapshot.messages, activityMessageIDs: chatContent.activityMessageIDs)
     }
-    var currentPinnedMessages: [BlotV3.Message] {
+    var currentPinnedMessages: [OriV3.Message] {
         selectedConversationID.flatMap { chatContent.pinnedMessages[$0] } ?? []
     }
 
+    // Проверяет условие `isMessagePinned` для `id`.
     func isMessagePinned(_ id: UUID) -> Bool {
         if let state = chatContent.messagePins[id] { return state }
         return selectedConversationID.flatMap { chatContent.pinnedPlans[$0] } == id
     }
 
+    // Переключает данные для `toggleMessagePin` с учётом `id`.
     func toggleMessagePin(_ id: UUID) {
         guard let provider = commands as? any WorkspaceMessagePinProviding,
               currentMessages.contains(where: { $0.metadata.id == id }), pendingMessagePins.insert(id).inserted else { return }
@@ -307,14 +411,18 @@ final class WorkspaceStore {
         }
     }
 
-    var currentConversation: BlotV3.Conversation? { selectedConversationID.flatMap { chatContent.conversations[$0] } }
-    var currentMessages: [BlotV3.Message] {
+    var currentConversation: OriV3.Conversation? { selectedConversationID.flatMap { chatContent.conversations[$0] } }
+    var currentMessages: [OriV3.Message] {
         messageIndex.messages(in: selectedConversationID)
     }
-    var currentVisibleMessages: [BlotV3.Message] { messageIndex.visibleMessages(in: selectedConversationID) }
+    var currentVisibleMessages: [OriV3.Message] { messageIndex.visibleMessages(in: selectedConversationID) }
+    // Определяет результат `latestVisibleMessage` по `conversationID`.
+    func latestVisibleMessage(in conversationID: UUID?) -> OriV3.Message? { messageIndex.visibleMessages(in: conversationID).last }
     var currentMessageIDs: [UUID] { messageIndex.ids(in: selectedConversationID) }
-    func message(_ id: UUID) -> BlotV3.Message? { messageIndex.message(id) }
+    // Возвращает сообщение при наличии данных.
+    func message(_ id: UUID) -> OriV3.Message? { messageIndex.message(id) }
 
+    // Загружает рабочее пространство.
     func loadWorkspace() async {
         if let loadingWorkspace { await loadingWorkspace.value; return }
         guard mode == .live, !loadedWorkspace else { return }
@@ -328,9 +436,14 @@ final class WorkspaceStore {
         loadingWorkspace = nil
     }
 
+    // Восстанавливает результат операции `restoreInitialWorkspace`.
     private func restoreInitialWorkspace() async {
         guard mode == .live, !loadedWorkspace else { return }
         defer { isRestoringSession = false }
+        #if os(macOS)
+        if sessionRestoreFailed { error = nil }
+        sessionRestoreFailed = false
+        #endif
         loadedWorkspace = true
         do {
             if let saved = try await service.load() {
@@ -342,10 +455,15 @@ final class WorkspaceStore {
             }
         } catch {
             loadedWorkspace = false
+            #if os(macOS)
+            sessionRestoreFailed = true
+            #else
             self.error = WorkspaceFailureCopy.message(error)
+            #endif
         }
     }
 
+    // Выполняет действие `enterWorkspace` в `WorkspaceStore`.
     private func enterWorkspace() async {
         restoringPresentation = true
         defer { restoringPresentation = false }
@@ -381,6 +499,7 @@ final class WorkspaceStore {
     }
 
     #if os(macOS)
+    // Открывает работу `WorkspaceStore`.
     private func openFirstSidebarChat() async throws {
         guard let agent = snapshot.agents.first else {
             if let group = snapshot.conversations.first(where: { $0.kind == .group && !$0.archived }) {
@@ -400,6 +519,7 @@ final class WorkspaceStore {
     }
     #endif
 
+    // Синхронизирует аккаунт.
     func synchronizeAccount() async {
         guard mode == .live, let synchronizer = service as? any WorkspaceAccountSynchronizing,
               let commands else { return }
@@ -420,6 +540,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Наблюдает за `observeWorkspace`.
     private func observeWorkspace() {
         observation?.cancel()
         guard let commands else { return }
@@ -439,6 +560,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Открывает данные для `openAuthenticationURL` с учётом `url`.
     func openAuthenticationURL(_ url: URL) {
         #if os(macOS)
         let scheme = "blot-agent-macos"
@@ -456,11 +578,34 @@ final class WorkspaceStore {
                 return
             }
             authenticationLog.info("Starting browser sign-in")
-            form.account.browserRegistering = false
-            await perform(.oauth)
+            signInWithBrowser()
         }
     }
 
+    var branchSourceName: String? {
+        guard let id = currentConversation?.parentMessageId else { return nil }
+        return message(id).map(messageAuthor) ?? "Agent"
+    }
+
+    // Проверяет условие `branchConversation` для `messageID`.
+    func branchConversation(from messageID: UUID, to agentID: UUID) async -> Bool {
+        guard !busy, let commands else { return false }
+        let generation = sessionGeneration, id = UUID()
+        busy = true; error = nil
+        defer { if generation == sessionGeneration { busy = false } }
+        do {
+            let result = try await commands.branchConversation(commandID: id, messageID: messageID, agentID: agentID)
+            guard generation == sessionGeneration else { return false }
+            applyMutationSnapshot(result); pendingBranchMessageID = nil
+            openConversation(id); replyFocusRequest = UUID()
+            return true
+        } catch {
+            if generation == sessionGeneration { self.error = WorkspaceFailureCopy.message(error) }
+            return false
+        }
+    }
+
+    // Открывает разговор.
     func openConversation(_ id: UUID) {
         #if os(macOS)
         if desktopContent.prefersWideLayout(id) { inspectorVisible = false }
@@ -470,14 +615,17 @@ final class WorkspaceStore {
         selectedAgentID = currentConversation?.agentId
         navigate(.chat)
     }
+    // Открывает данные для `openAgentChat` с учётом `id`.
     func openAgentChat(_ id: UUID?) async {
         selectedAgentID = id
         if let id, let conversation = snapshot.conversations.filter({ $0.agentId == id && $0.kind != .group && !$0.archived }).max(by: { $0.metadata.updatedAt < $1.metadata.updatedAt }) { openConversation(conversation.metadata.id) }
         else { await perform(.createConversation, next: .chat) }
     }
     #if os(macOS)
+    // Отправляет результат операции `sendDesktopMessage`.
     func sendDesktopMessage() async {
         guard !busy, !form.composer.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !form.composer.attachments.isEmpty else { return }
+        form.composer.inferenceProfile = MacComposerModelPreferences.profile
         if [.home, .newChat].contains(route) || selectedConversationID == nil {
             let composer = form.composer
             if selectedAgentID == nil { selectedAgentID = snapshot.agents.first?.metadata.id }
@@ -488,6 +636,7 @@ final class WorkspaceStore {
         await perform(.send, next: .chat)
     }
 
+    // Создаёт результат операции `createDesktopAgentAndStartChat`.
     func createDesktopAgentAndStartChat() async {
         guard !busy else { return }
         if form.agent.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -503,6 +652,7 @@ final class WorkspaceStore {
         selectTab(.chat)
     }
 
+    // Отправляет данные для `sendDesktopAnswer` с учётом `text`.
     func sendDesktopAnswer(_ text: String, questionID: UUID) async {
         guard !busy, desktopContent.answers[questionID] == nil else { return }
         let original = form.composer
@@ -513,14 +663,22 @@ final class WorkspaceStore {
         if selectedConversationID == conversationID { form.composer = original }
     }
     #endif
+    // Определяет результат `t` по `english`.
     func t(_ english: String) -> String { WorkspaceCopy.text(english, language: language) }
+    // Подписывает данные для `signInWithBrowser` с учётом `registering`.
+    private func signInWithBrowser(registering: Bool = false) {
+        guard !busy, !isRestoringSession, !browserSignIn.isActive else { return }
+        form.account.browserRegistering = registering
+        browserSignIn.start { [weak self] in await self?.perform(.oauth) }
+    }
+
+    // Открывает данные для `navigate` с учётом `destination`.
     func navigate(_ destination: WorkspaceRoute) {
         #if os(iOS)
         if rootRoute == .firstAgent, snapshot.agents.isEmpty, destination != .firstAgent { return }
         #endif
         if mode == .live, [.signIn, .createAccount].contains(destination) {
-            form.account.browserRegistering = destination == .createAccount
-            _Concurrency.Task { await perform(.oauth) }
+            signInWithBrowser(registering: destination == .createAccount)
             return
         }
         guard mode != .live || commands != nil || destination.isAuthentication else { return }
@@ -568,6 +726,7 @@ final class WorkspaceStore {
             history.append(destination); route = destination
         }
     }
+    // Выполняет действие `back` в `WorkspaceStore`.
     func back() {
         updateChatVisibility(nil, atLatest: false)
         #if os(iOS)
@@ -575,12 +734,14 @@ final class WorkspaceStore {
         #endif
         error = nil; _ = history.popLast(); route = history.last ?? rootRoute
     }
+    // Восстанавливает переход между экранами.
     func restoreNavigation(_ path: [WorkspaceRoute]) {
         #if os(iOS)
         if path != history { PhoneKeyboard.dismiss() }
         #endif
         history = path; route = path.last ?? rootRoute
     }
+    // Выбирает вкладку.
     func selectTab(_ destination: WorkspaceRoute) {
         #if os(iOS)
         if rootRoute == .firstAgent, snapshot.agents.isEmpty, destination != .firstAgent { return }
@@ -595,7 +756,8 @@ final class WorkspaceStore {
         tab = destination; rootRoute = destination; route = destination; history = []
         error = nil
     }
-    func selectAgent(_ id: UUID, destination: WorkspaceRoute = .agentProfile) {
+    // Выбирает агента.
+    func selectAgent(_ id: UUID, destination: WorkspaceRoute = .agentProfile, navigating: Bool = true) {
         selectedAgentID = id
         if let agent = snapshot.agents.first(where: { $0.metadata.id == id }) {
             form.agent.name = agent.name; form.agent.instructions = agent.instructions
@@ -603,14 +765,19 @@ final class WorkspaceStore {
             form.agent.modelID = agent.modelId
             form.agent.toolIDs = snapshot.configurations?.filter { $0.agentId == id }.max(by: { $0.revision < $1.revision })?.toolIds ?? []
         }
-        navigate(destination)
+        if navigating { navigate(destination) }
     }
-    func perform(_ action: WorkspaceAction, next: WorkspaceRoute? = nil) async {
+    // Передаёт действие экрана сервису и обновляет состояние для текущего разговора.
+    func perform(_ action: WorkspaceAction, next: WorkspaceRoute? = nil, task: OriV3.Task? = nil) async {
         guard !busy else { return }
+        #if os(iOS)
+        if let task, task.conversationId != selectedConversationID { return }
+        #endif
         if mode == .live, action == .send, let id = selectedConversationID, liveResponses[id] != nil {
             error = "Дождитесь ответа или остановите его перед новым сообщением."
             return
         }
+        if action == .send { voice.end() }
         error = nil; notice = nil; invalidField = nil
         guard validate(action) else { return }
         busy = true
@@ -631,8 +798,10 @@ final class WorkspaceStore {
             #endif
         }
         do {
+            // Для управления задачей передаём её явный ID. ID другой открытой записи может относиться к файлу или карточке.
+            let recordID = [.start, .pause, .stop].contains(action) ? task?.metadata.id : selectedRecordID
             var request = WorkspaceRequest(action: action, form: input, selectedAgentID: selectedAgentID,
-                selectedConversationID: selectedConversationID, selectedRecordID: selectedRecordID)
+                selectedConversationID: task?.conversationId ?? selectedConversationID, selectedRecordID: recordID)
             if mode == .live, action == .send, let id = submittedConversationID {
                 // Повтор неизменённого черновика использует ту же команду, чтобы не создать второе сообщение.
                 if let pending = pendingSendCommands[id], pending.1 == input.composer.draft { request.commandID = pending.0 }
@@ -671,7 +840,7 @@ final class WorkspaceStore {
                 chatInteractions.messages[sent.metadata.id, default: WorkspaceMessageMetadata()].replyToMessageID = submittedComposer.replyToMessageID
                 failedSends[sent.conversationId] = nil
                 if mode != .live { touchConversation(sent.conversationId) }
-                if mode == .live { enqueueLiveResponse(to: sent) }
+                if mode == .live { enqueueLiveResponse(to: sent, profile: submittedComposer.inferenceProfile) }
             }
             persistChatState()
             if mode == .preview, action == .pause { previewTaskPaused.toggle() }
@@ -685,6 +854,7 @@ final class WorkspaceStore {
                 #endif
             }
         } catch {
+            if action == .oauth, error is CancellationError || _Concurrency.Task.isCancelled { return }
             if action == .send, let submittedConversationID { failedSends[submittedConversationID] = submittedComposer }
             guard sessionGeneration == generation else { return }
             self.error = WorkspaceFailureCopy.message(error)
@@ -694,7 +864,7 @@ final class WorkspaceStore {
         Set(snapshot.conversations.filter { $0.pinned && !$0.archived }.map(\.metadata.id))
     }
 
-    var pinnedConversations: [BlotV3.Conversation] {
+    var pinnedConversations: [OriV3.Conversation] {
         let order = chatInteractions.pinnedOrder
         return snapshot.conversations.filter { $0.pinned && !$0.archived }.sorted {
             let lhs = order.firstIndex(of: $0.metadata.id) ?? Int.max
@@ -703,7 +873,7 @@ final class WorkspaceStore {
         }
     }
 
-    var currentReplyTarget: BlotV3.Message? {
+    var currentReplyTarget: OriV3.Message? {
         guard let id = form.composer.replyToMessageID else { return nil }
         return message(id)
     }
@@ -724,18 +894,21 @@ final class WorkspaceStore {
         return context
     }
 
-    func messageAuthor(_ message: BlotV3.Message) -> String {
+    // Определяет результат `messageAuthor` по `message`.
+    func messageAuthor(_ message: OriV3.Message) -> String {
         if message.role == .user { return accountDisplayName }
         let agentID = message.authorAgentId ?? snapshot.conversations.first { $0.metadata.id == message.conversationId }?.agentId
-        return snapshot.agents.first { $0.metadata.id == agentID }?.name ?? "Blot Agent"
+        return snapshot.agents.first { $0.metadata.id == agentID }?.name ?? "Ori"
     }
 
+    // Начинает ответ.
     func beginReply(to messageID: UUID) {
         guard currentMessages.contains(where: { $0.metadata.id == messageID }) else { return }
         form.composer.replyToMessageID = messageID
         replyFocusRequest = UUID()
     }
 
+    // Переключает данные для `toggleReaction` с учётом `reaction`.
     func toggleReaction(_ reaction: String, to messageID: UUID) {
         guard WorkspaceChatInteractions.reactions.contains(reaction), currentMessages.contains(where: { $0.metadata.id == messageID }) else { return }
         if mode == .live, let service = commands {
@@ -752,6 +925,7 @@ final class WorkspaceStore {
         chatInteractions.messages[messageID] = metadata
     }
 
+    // Переключает данные для `toggleChatPin` с учётом `id`.
     func toggleChatPin(_ id: UUID) {
         guard !busy, let index = snapshot.conversations.firstIndex(where: { $0.metadata.id == id }) else { return }
         if mode == .live { updateLocalConversation(id, pinned: !snapshot.conversations[index].pinned, archived: false); return }
@@ -764,6 +938,7 @@ final class WorkspaceStore {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Задаёт данные для `setChatArchived` с учётом `id`.
     func setChatArchived(_ id: UUID, archived: Bool) {
         guard !busy, let index = snapshot.conversations.firstIndex(where: { $0.metadata.id == id }) else { return }
         if mode == .live { updateLocalConversation(id, pinned: false, archived: archived); return }
@@ -775,6 +950,7 @@ final class WorkspaceStore {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Удаляет чат по переданному идентификатору.
     func deleteChat(_ id: UUID) {
         guard !busy else { return }
         if mode == .live {
@@ -802,6 +978,7 @@ final class WorkspaceStore {
         persistChatState(immediately: true)
     }
 
+    // Обрабатывает `leaveChatIfVisible` с данными `id`.
     private func leaveChatIfVisible(_ id: UUID) {
         guard route == .chat, selectedConversationID == id else { return }
         selectedConversationID = nil; selectedAgentID = nil
@@ -813,13 +990,14 @@ final class WorkspaceStore {
         #endif
     }
 
-    var selectedFile: BlotV3.Artifact? {
+    var selectedFile: OriV3.Artifact? {
         snapshot.artifacts.first { $0.metadata.id == selectedRecordID }
     }
 
     var isReplying: Bool {
         selectedConversationID.map { liveResponses[$0] != nil || chatActivity.isResponding(in: $0) || hasRunningTask(in: $0) } ?? false
     }
+    // Проверяет, есть ли идентификатор разговора.
     private func hasRunningTask(in conversationID: UUID) -> Bool {
         mode == .live && chatContent.runningTaskConversationIDs.contains(conversationID)
     }
@@ -829,6 +1007,8 @@ final class WorkspaceStore {
         if let draft = chatActivity.drafts[id] { return draft }
         guard mode == .live,
               let source = messageIndex.lastUser(in: id) else { return nil }
+        if let latest = currentVisibleMessages.last, latest.commandId == source.commandId,
+           chatContent.activities(for: latest).contains(where: { $0.state == .running || $0.state == .approval }) { return nil }
         let responses = messageIndex.activeResponses(in: id)
         guard isReplying || !responses.isEmpty else { return nil }
         let activeIDs = Set(responses.compactMap(\.authorAgentId))
@@ -836,6 +1016,7 @@ final class WorkspaceStore {
         return .init(messageID: source.metadata.id, agentIDs: agentIDs)
     }
 
+    // Останавливает ответ.
     func stopReply(in id: UUID? = nil) {
         guard let conversationID = id ?? selectedConversationID else { return }
         if liveResponses[conversationID] != nil || hasRunningTask(in: conversationID), let service = commands {
@@ -849,20 +1030,27 @@ final class WorkspaceStore {
         chatActivity.cancel(in: conversationID)
     }
 
-    private func enqueueLiveResponse(to message: BlotV3.Message) {
+    // Ставит в очередь данные для `enqueueLiveResponse` с учётом `message`.
+    private func enqueueLiveResponse(to message: OriV3.Message, profile: OriInferenceProfile? = nil) {
         guard let service = commands, liveResponses[message.conversationId] == nil else { return }
         let generation = sessionGeneration
         liveResponses[message.conversationId] = _Concurrency.Task { [weak self] in
             guard let self else { return }
             defer { if self.sessionGeneration == generation { self.liveResponses[message.conversationId] = nil } }
             do {
-                for try await _ in try await service.responses(to: message) {
+                var openedArtifacts = Set<UUID>()
+                for try await response in try await service.responses(to: message, profile: profile) {
                     guard self.sessionGeneration == generation else { return }
                     self.snapshot = try await service.currentSnapshot()
+                    if self.selectedConversationID == message.conversationId, self.route == .chat {
+                        for id in response.artifactIds where openedArtifacts.insert(id).inserted {
+                            self.showGeneratedFile(id)
+                        }
+                    }
                 }
             } catch {
                 guard self.sessionGeneration == generation else { return }
-                let log = Logger(subsystem: "dev.blot.model", category: "Response")
+                let log = Logger(subsystem: "dev.ori.model", category: "Response")
                 if let modelError = error as? ChatModelError {
                     log.error("Model response failed: \(String(describing: modelError), privacy: .public)")
                 } else {
@@ -877,14 +1065,69 @@ final class WorkspaceStore {
         }
     }
 
+    // Начинает работу `WorkspaceStore`.
+    func beginVoiceConversation() {
+        guard mode == .live, !busy, !isReplying, let id = selectedConversationID, route == .chat else { return }
+        let generation = sessionGeneration
+        voice.begin(conversationID: id, locale: Locale(identifier: language == "ru" ? "ru-RU" : "en-US"),
+            recognitionLocale: voicePreferences.recognitionLocale(interfaceLanguage: language)) { [weak self] text in
+            guard let self, self.sessionGeneration == generation else { throw CancellationError() }
+            return try await self.sendVoiceTurn(text, in: id)
+        }
+    }
+
+    /// Uses the normal durable send and tool loop without replacing the user's typed draft.
+    /// Отправляет данные для `sendVoiceTurn` с учётом `text`.
+    private func sendVoiceTurn(_ text: String, in conversationID: UUID) async throws -> String {
+        guard !busy, selectedConversationID == conversationID, !isReplying, let commands else { throw VoiceFailure.emptyResponse }
+        try _Concurrency.Task.checkCancellation()
+        let generation = sessionGeneration
+        var input = WorkspaceForm()
+        input.composer.draft = text
+        input.composer.projectID = form.composer.projectID
+        input.messageContext = currentMessageContext
+        #if os(macOS)
+        input.messageContext.agentActivity = desktopContent.context(in: conversationID, snapshot: snapshot)
+        #endif
+        let request = WorkspaceRequest(action: .send, form: input, selectedAgentID: currentConversation?.agentId,
+            selectedConversationID: conversationID, selectedRecordID: nil)
+        busy = true
+        do {
+            let result = try await service.execute(request, snapshot: snapshot)
+            guard generation == sessionGeneration else { throw CancellationError() }
+            snapshot = result; busy = false
+        } catch { if generation == sessionGeneration { busy = false }; throw error }
+        try _Concurrency.Task.checkCancellation()
+        guard let sent = snapshot.messages.first(where: { $0.role == .user && $0.commandId == request.commandID }) else { throw VoiceFailure.emptyResponse }
+        #if os(macOS)
+        enqueueLiveResponse(to: sent, profile: MacComposerModelPreferences.profile)
+        #else
+        enqueueLiveResponse(to: sent)
+        #endif
+        await liveResponses[conversationID]?.value
+        try _Concurrency.Task.checkCancellation()
+        guard generation == sessionGeneration else { throw CancellationError() }
+        let fresh = try await commands.currentSnapshot()
+        snapshot = fresh
+        let replies = fresh.messages.filter { $0.role == .assistant && $0.commandId == request.commandID }
+        guard let reply = replies.max(by: { $0.metadata.createdAt < $1.metadata.createdAt }), reply.delivery == .completed else { throw VoiceFailure.emptyResponse }
+        return reply.content
+    }
+
+    // Повторяет ответ.
     func retryResponse(to messageID: UUID) {
         guard mode == .live, let message = snapshot.messages.first(where: { $0.metadata.id == messageID }),
               message.role == .user, liveResponses[message.conversationId] == nil else { return }
         error = nil
+        #if os(macOS)
+        enqueueLiveResponse(to: message, profile: MacComposerModelPreferences.profile)
+        #else
         enqueueLiveResponse(to: message)
+        #endif
     }
 
-    func deliveryTitle(_ delivery: BlotV3.DeliveryState) -> String {
+    // Определяет результат `deliveryTitle` по `delivery`.
+    func deliveryTitle(_ delivery: OriV3.DeliveryState) -> String {
         switch delivery {
         case .saved: t("Saved locally")
         case .waiting_connection: t("Waiting for connection")
@@ -898,6 +1141,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Повторяет результат операции `retryFailedSend`.
     func retryFailedSend() async {
         guard let id = selectedConversationID, let failed = failedSends[id], !busy else { return }
         let current = form.composer
@@ -916,6 +1160,7 @@ final class WorkspaceStore {
         #endif
     }
 
+    // Проверяет условие `isAgentOnline` для `agentID`.
     func isAgentOnline(_ agentID: UUID?, in conversationID: UUID?) -> Bool {
         if let agentID {
             return snapshot.conversations.contains { $0.agentId == agentID && chatActivity.onlineConversationIDs.contains($0.metadata.id) }
@@ -923,14 +1168,17 @@ final class WorkspaceStore {
         return conversationID.map { chatActivity.onlineConversationIDs.contains($0) } ?? false
     }
 
+    // Обновляет данные для `updateChatVisibility` с учётом `id`.
     func updateChatVisibility(_ id: UUID?, atLatest: Bool) {
         let visible = route == .chat && settingsRoute == nil ? id : nil
         readingConversationID = visible; readingLatest = visible != nil && atLatest
         if let visible, atLatest { markChatRead(visible) }
     }
+    // Очищает данные для `clearChatVisibility` с учётом `id`.
     func clearChatVisibility(_ id: UUID?) {
         if readingConversationID == id { readingConversationID = nil; readingLatest = false }
     }
+    // Отмечает данные для `markChatRead` с учётом `id`.
     func markChatRead(_ id: UUID) {
         if mode == .live, let service = commands {
             let messages = messageIndex.messages(in: id)
@@ -949,11 +1197,13 @@ final class WorkspaceStore {
         chatInteractions.markRead(id)
     }
 
+    // Применяет данные для `applyMutationSnapshot` с учётом `result`.
     private func applyMutationSnapshot(_ result: WorkspaceSnapshot) {
         guard commands != nil, let ownerID = snapshot.ownerID, result.ownerID == ownerID, result != snapshot else { return }
         snapshot = result
     }
 
+    // Обновляет работу `WorkspaceStore`.
     private func refreshLocalChatState() {
         guard let ownerID = snapshot.ownerID else { return }
         var interactions = chatInteractions
@@ -965,7 +1215,7 @@ final class WorkspaceStore {
             interactions.messages[reaction.messageId, default: .init()].reactedAt = reaction.metadata.updatedAt
         }
         interactions.unreadMessageIDs = [:]
-        var readPositions: [UUID: BlotV3.ConversationReadPosition] = [:]
+        var readPositions: [UUID: OriV3.ConversationReadPosition] = [:]
         for read in snapshot.readPositions ?? [] where read.participantId == ownerID && readPositions[read.conversationId] == nil {
             readPositions[read.conversationId] = read
         }
@@ -979,6 +1229,7 @@ final class WorkspaceStore {
         if let id = readingConversationID, readingLatest { markChatRead(id) }
     }
 
+    // Обрабатывает `rememberMessage` с данными `id`.
     func rememberMessage(_ id: UUID) {
         guard mode == .live, let message = snapshot.messages.first(where: { $0.metadata.id == id }) else { return }
         selectedRecordID = nil
@@ -986,12 +1237,14 @@ final class WorkspaceStore {
         _Concurrency.Task { await perform(.saveMemory) }
     }
 
+    // Получает результат `localFileURL` через сервис с параметрами `id`.
     func localFileURL(_ id: UUID) async throws -> URL {
         guard let service = commands else { throw WorkspaceServiceError.unavailable }
         return try await service.fileURL(id)
     }
 
     /// Installs a catalog agent without changing another window's unsaved agent form.
+    /// Проверяет условие `addCatalogAgent` для `draft`.
     func addCatalogAgent(_ draft: WorkspaceAgentForm, commandID: UUID) async -> Bool {
         guard !busy, mode != .live || commands != nil else { return false }
         busy = true; error = nil
@@ -1012,6 +1265,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Проверяет условие `createGroup` для `title`.
     func createGroup(title: String, agentIDs: [UUID], commandID: UUID = UUID()) async -> Bool {
         guard !busy, let service = commands else { return false }
         busy = true
@@ -1026,12 +1280,14 @@ final class WorkspaceStore {
         } catch { self.error = t("Couldn't save the group."); return false }
     }
 
+    // Редактирует группу.
     func editGroup(_ id: UUID) {
         guard snapshot.conversations.contains(where: { $0.metadata.id == id && $0.kind == .group }) else { return }
         groupEditingID = id
         groupCreationVisible = true
     }
 
+    // Проверяет условие `updateGroup` для `id`.
     func updateGroup(_ id: UUID, expectedVersion: Int, title: String, agentIDs: [UUID]) async -> Bool {
         guard !busy, let service = commands else { return false }
         busy = true; error = nil
@@ -1044,13 +1300,15 @@ final class WorkspaceStore {
         } catch { self.error = t("Couldn't save the group. Reopen it and try again."); return false }
     }
 
-    func searchLocalMessages(_ query: String) async throws -> [BlotV3.Message] {
+    // Ищет данные для `searchLocalMessages` с учётом `query`.
+    func searchLocalMessages(_ query: String) async throws -> [OriV3.Message] {
         guard let service = commands else { throw WorkspaceServiceError.unavailable }
         return try await service.searchMessages(query)
     }
 
-    var unresolvedConflicts: [BlotV3.ConflictingRevision] { (snapshot.conflicts ?? []).filter { !$0.resolved } }
+    var unresolvedConflicts: [OriV3.ConflictingRevision] { (snapshot.conflicts ?? []).filter { !$0.resolved } }
 
+    // Проверяет условие `resolveConflict` для `selectedID`.
     func resolveConflict(_ selectedID: UUID, displayedIDs: Set<UUID>) async -> Bool {
         guard !busy, let service = commands else { return false }
         busy = true
@@ -1061,12 +1319,14 @@ final class WorkspaceStore {
 
 
 
+    // Ставит в очередь результат операции `enqueueDueSchedules`.
     func enqueueDueSchedules() async {
         guard mode == .live, let service = commands else { return }
         do { applyMutationSnapshot(try await service.enqueueDueSchedules()) }
         catch { self.error = "Не удалось проверить запуски расписаний." }
     }
 
+    // Проверяет условие `createTask` для `goal`.
     func createTask(goal: String, projectID: UUID? = nil) async -> Bool {
         guard mode == .live, !busy, let conversationID = selectedConversationID,
               !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
@@ -1089,6 +1349,42 @@ final class WorkspaceStore {
         }
     }
 
+    // Проверяет условие `saveRoutine` для `draft`.
+    func saveRoutine(_ draft: WorkspaceScheduleForm) async -> Bool {
+        guard !busy, mode == .live else { return false }
+        let previous = form.schedule
+        form.schedule = draft
+        await perform(.createSchedule)
+        form.schedule = previous
+        return error == nil
+    }
+
+    // Проверяет условие `importMemories` для `facts`.
+    func importMemories(_ facts: [String]) async -> Bool {
+        guard !busy, mode == .live, let importer = (service as? any WorkspaceMemoryImportProviding)?.workspaceMemoryImport else { return false }
+        let generation = sessionGeneration
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let fresh = try await importer.importMemories(facts)
+            guard generation == sessionGeneration else { return false }
+            applyMutationSnapshot(fresh)
+            return true
+        } catch {
+            guard generation == sessionGeneration else { return false }
+            self.error = WorkspaceFailureCopy.message(error)
+            return false
+        }
+    }
+
+    // Обрабатывает `reviewMemory` с данными `id`, `accepting`.
+    func reviewMemory(_ id: UUID, accepting: Bool) {
+        guard !busy, mode == .live else { return }
+        selectedRecordID = id
+        _Concurrency.Task { await perform(accepting ? .acceptMemory : .rejectMemory) }
+    }
+
+    // Запускает данные для `runScheduleManually` с учётом `id`.
     func runScheduleManually(_ id: UUID) {
         guard !busy, let service = commands else { return }
         busy = true
@@ -1101,11 +1397,13 @@ final class WorkspaceStore {
         }
     }
 
+    // Получает результат `localFileText` через сервис с параметрами `id`.
     func localFileText(_ id: UUID) async throws -> String {
         guard let service = commands else { throw WorkspaceServiceError.unavailable }
         return try await service.fileText(id)
     }
 
+    // Выгружает сообщение.
     func exportMessage(_ id: UUID, format: WorkspaceExportFormat) {
         guard !busy, mode == .live, let service = commands,
               let message = snapshot.messages.first(where: { $0.metadata.id == id }) else { return }
@@ -1120,6 +1418,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Удаляет память по переданному идентификатору.
     func deleteMemory(_ id: UUID) {
         guard mode == .live, let service = commands,
               let memory = snapshot.memories.first(where: { $0.metadata.id == id }) else { return }
@@ -1128,12 +1427,15 @@ final class WorkspaceStore {
             catch { self.error = "Не удалось удалить память." }
         }
     }
+    // Отмечает данные для `markChatUnread` с учётом `id`.
     func markChatUnread(_ id: UUID) {
         leaveChatIfVisible(id)
         chatInteractions.markUnread(id)
     }
+    // Переключает данные для `toggleChatMute` с учётом `id`.
     func toggleChatMute(_ id: UUID) { chatInteractions.toggleMute(id) }
 
+    // Редактирует данные для `editChatAgent` с учётом `agentID`.
     func editChatAgent(_ agentID: UUID) {
         #if os(iOS)
         selectedAgentID = agentID
@@ -1148,10 +1450,12 @@ final class WorkspaceStore {
         #endif
     }
 
+    // Начинает данные для `beginChatRename` с учётом `id`.
     func beginChatRename(_ id: UUID) {
         guard let chat = snapshot.conversations.first(where: { $0.metadata.id == id }) else { return }
         chatTitleDraft = chat.title; pendingChatRenameID = id
     }
+    // Переименовывает чат.
     func renameChat(_ id: UUID) {
         let title = chatTitleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let index = snapshot.conversations.firstIndex(where: { $0.metadata.id == id }) else { return }
@@ -1163,6 +1467,7 @@ final class WorkspaceStore {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Обновляет данные для `updateLocalConversation` с учётом `id`.
     private func updateLocalConversation(_ id: UUID, title: String? = nil, pinned: Bool? = nil,
                                          archived: Bool? = nil, deleting: Bool = false) {
         guard !busy, let service = commands,
@@ -1177,6 +1482,7 @@ final class WorkspaceStore {
             } catch { self.error = "Изменение не сохранено. Обновите чат и повторите действие." }
         }
     }
+    // Обрабатывает `newChat` с данными `agentID`.
     func newChat(with agentID: UUID?) async {
         #if os(iOS)
         await startNewChat(with: agentID)
@@ -1188,8 +1494,10 @@ final class WorkspaceStore {
         #endif
     }
 
+    // Завершает текущую сессию входа.
     func signOut(deletingLocalData: Bool = false) {
         guard !busy else { return }
+        voice.end()
         persistChatState(immediately: true)
         busy = true
         sessionGeneration = UUID()
@@ -1226,6 +1534,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Сохраняет данные для `persistChatState` с учётом `immediately`.
     func persistChatState(immediately: Bool = false) {
         guard mode == .live, snapshot.ownerID != nil else { return }
         guard !restoringPresentation, let commands else { return }
@@ -1243,12 +1552,13 @@ final class WorkspaceStore {
         }
     }
 
+    // Обрабатывает `touchConversation` с данными `id`.
     private func touchConversation(_ id: UUID) {
         guard let index = snapshot.conversations.firstIndex(where: { $0.metadata.id == id }) else { return }
         do {
             let conversation = snapshot.conversations[index]
             let old = conversation.metadata
-            let metadata = try BlotV3.RecordMetadata(id: old.id, ownerId: old.ownerId, workspaceId: old.workspaceId,
+            let metadata = try OriV3.RecordMetadata(id: old.id, ownerId: old.ownerId, workspaceId: old.workspaceId,
                 version: old.version + 1, createdAt: old.createdAt, updatedAt: Date())
             let userMessages = snapshot.messages.filter { $0.conversationId == id && $0.role == .user }
             let agentName = snapshot.agents.first { $0.metadata.id == conversation.agentId }?.name
@@ -1262,6 +1572,7 @@ final class WorkspaceStore {
 
 
     #if os(iOS)
+    // Закрывает аутентификацию.
     func dismissAuthentication() {
         authenticationRoute = nil
         error = nil
@@ -1274,6 +1585,7 @@ final class WorkspaceStore {
               profile.avatar == nil || profile.providerAvatarURL != url else { return nil }
         return .init(ownerID: account.id, url: url)
     }
+    // Импортирует данные для `importProviderAvatar` с учётом `request`.
     func importProviderAvatar(_ request: PhoneProviderAvatarRequest) async {
         do {
             let data = try await PhoneProviderAvatar().load(request.url)
@@ -1283,6 +1595,7 @@ final class WorkspaceStore {
             persistWorkspace(immediately: true)
         } catch { /* Provider availability must not block sign-in or replace a saved custom photo. */ }
     }
+    // Проверяет условие `saveProfile` для `value`.
     func saveProfile(_ value: PhoneProfileRecord) async -> Bool {
         let ownerID = snapshot.ownerID
         guard mode == .preview || ownerID != nil && commands != nil else {
@@ -1300,6 +1613,7 @@ final class WorkspaceStore {
             return false
         }
     }
+    // Начинает работу `WorkspaceStore`.
     func beginAgentCreation() {
         error = nil; invalidField = nil; notice = nil
         form.agent = WorkspaceAgentForm(
@@ -1308,6 +1622,7 @@ final class WorkspaceStore {
             shape: "cloud", color: "orange")
         agentCreationVisible = true
     }
+    // Создаёт результат операции `createAgentAndStartChat`.
     func createAgentAndStartChat() async {
         let previousCount = snapshot.agents.count
         await perform(.createAgent)
@@ -1324,12 +1639,14 @@ final class WorkspaceStore {
         return name.isEmpty ? t("Your profile") : name
     }
 
+    // Запускает работу `WorkspaceStore`.
     func startNewChat() async {
         if prefersGeneralChat { await startNewChat(with: nil); return }
         let id = preferredAgentID.flatMap { preferred in snapshot.agents.first { $0.metadata.id == preferred }?.metadata.id }
         await startNewChat(with: id ?? snapshot.agents.first?.metadata.id)
     }
 
+    // Запускает данные для `startNewChat` с учётом `agentID`.
     func startNewChat(with agentID: UUID?) async {
         guard !busy else { return }
         selectedAgentID = agentID
@@ -1341,6 +1658,7 @@ final class WorkspaceStore {
         persistWorkspace()
     }
 
+    // Выбирает данные для `chooseChatAgent` с учётом `agentID`.
     func chooseChatAgent(_ agentID: UUID?) async {
         guard !busy else { return }
         if mode == .live {
@@ -1365,6 +1683,7 @@ final class WorkspaceStore {
         }
     }
 
+    // Подготавливает расписание.
     func prepareSchedule() {
         guard route != .createSchedule else { return }
         form.schedule = WorkspaceScheduleForm()
@@ -1374,6 +1693,7 @@ final class WorkspaceStore {
         form.schedule.name = currentConversation?.title ?? ""
     }
 
+    // Сохраняет расписание.
     func saveSchedule() async {
         let count = snapshot.schedules.count
         await perform(.createSchedule)
@@ -1383,13 +1703,16 @@ final class WorkspaceStore {
         route = .schedules
     }
 
+    // Удаляет результат операции `deleteLocalAccount`.
     func deleteLocalAccount() { signOut(deletingLocalData: true) }
 
     var signInEmail: String { (service as? any WorkspaceAccountService)?.profile?.email ?? form.account.email }
 
+    // Проверяет условие `requestPasswordChangeCode`.
     func requestPasswordChangeCode() async -> Bool {
         await performProfileSecurity { try await $0.requestPasswordChangeCode() }
     }
+    // Проверяет условие `changeAccountPassword` для `code`.
     func changeAccountPassword(code: String, password: String) async -> Bool {
         guard password.count >= 8 else { error = t("Use at least 8 characters for your password."); return false }
         guard code.utf8.count == 6, code.utf8.allSatisfy({ (48...57).contains($0) }) else {
@@ -1400,6 +1723,7 @@ final class WorkspaceStore {
         notice = settingsText("Your password was changed. Sign in again.")
         return true
     }
+    // Проверяет условие `performProfileSecurity` для `action`.
     private func performProfileSecurity(_ action: (any WorkspaceAccountPasswordChanging) async throws -> Void) async -> Bool {
         guard !busy, let ownerID = snapshot.ownerID,
               let account = service as? any WorkspaceAccountPasswordChanging else {
@@ -1416,9 +1740,12 @@ final class WorkspaceStore {
         }
     }
 
+    // Сохраняет рабочее пространство.
     func persistWorkspace(immediately: Bool = false) { persistChatState(immediately: immediately) }
     #endif
+    // Проверяет входные данные по `action` и отклоняет неподходящие значения.
     private func validate(_ action: WorkspaceAction) -> Bool {
+        // Проверяет условие `fail` для `text`.
         func fail(_ text: String, field: String) -> Bool { invalidField = field; error = t(text); return false }
         switch action {
         case .signIn, .register, .recover, .resetPassword:
@@ -1461,14 +1788,16 @@ final class WorkspaceStore {
 extension WorkspaceStore {
     var appleService: (any WorkspaceAppleIntegrationProviding)? { commands as? any WorkspaceAppleIntegrationProviding }
     var appleIntegrations: AppleIntegrationController? { appleService?.appleIntegrations }
-    func connectApple(_ plugin: ApplePluginID, resources: [String], agentIDs: [UUID]) async {
+    // Подключает данные для `connectApple` с учётом `plugin`.
+    func connectApple(_ plugin: ApplePluginID, resources: [String]) async {
         guard let service = appleService, !busy else { return }
         busy = true; error = nil
         defer { busy = false }
-        do { snapshot = try await service.connectApple(plugin, resources: resources, agentIDs: agentIDs) }
+        do { snapshot = try await service.connectApple(plugin, resources: resources) }
         catch { self.error = error.localizedDescription }
     }
-    func disconnectApple(_ connection: BlotV3.Connection) async {
+    // Отключает данные для `disconnectApple` с учётом `connection`.
+    func disconnectApple(_ connection: OriV3.Connection) async {
         guard let service = appleService, !busy else { return }
         busy = true; error = nil
         defer { busy = false }
@@ -1479,6 +1808,7 @@ extension WorkspaceStore {
 
 @MainActor
 extension WorkspaceStore {
+    // Определяет данные для `resolveAppleInvocation` из `id`.
     func resolveAppleInvocation(_ id: UUID, succeeded: Bool) async {
         guard let service = appleService, !busy else { return }
         busy = true; error = nil

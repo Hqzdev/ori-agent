@@ -4,6 +4,7 @@ import Foundation
 
 @main
 struct VerifyMacPressActivation {
+    // Запускает сценарий `VerifyMacPressActivation` из точки входа.
     @MainActor static func main() {
         let interaction = MacTeamPressState()
         var selections = 0

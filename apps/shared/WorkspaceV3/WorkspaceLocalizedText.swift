@@ -7,6 +7,7 @@ struct WorkspaceLocalizedText: View {
     private let source: String
     @Environment(\.locale) private var locale
 
+    // Создаёт `WorkspaceLocalizedText` из `source`.
     init(_ source: String) { self.source = source }
 
     var body: some View {

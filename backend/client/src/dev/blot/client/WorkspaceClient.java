@@ -19,6 +19,7 @@ public final class WorkspaceClient {
       List<AgentProfile> agents,
       List<Conversation> conversations,
       List<Message> messages) {
+    // Собирает исходные данные для `State`, включая `sequence`, `agents`, `conversations`.
     public State {
       agents = List.copyOf(agents);
       conversations = List.copyOf(conversations);
@@ -32,16 +33,19 @@ public final class WorkspaceClient {
     private final int status;
     private final String code;
 
+    // Создаёт `Failure` с указанными значениями `status`, `code`, `message`.
     public Failure(int status, String code, String message) {
       super(message);
       this.status = status;
       this.code = code;
     }
 
+    // Возвращает статус.
     public int status() {
       return status;
     }
 
+    // Возвращает код.
     public String code() {
       return code;
     }
@@ -54,6 +58,7 @@ public final class WorkspaceClient {
   private UUID workspaceId;
   private final Map<UUID, String> commandBodies = new LinkedHashMap<>();
 
+  // Создаёт `WorkspaceClient` с указанными значениями `base`, `token`.
   public WorkspaceClient(URI base, String token) {
     String host = base.getHost();
     boolean loopback =
@@ -80,6 +85,7 @@ public final class WorkspaceClient {
     this.token = token;
   }
 
+  // Подключает результат операции `connect`.
   public synchronized State connect() throws IOException {
     var info = request("GET", "/v3/compatibility", null);
     boolean version = false;
@@ -94,6 +100,7 @@ public final class WorkspaceClient {
     return refresh();
   }
 
+  // Обновляет работу `WorkspaceClient`.
   public synchronized State refresh() throws IOException {
     if (ownerId == null) throw new IllegalStateException("Сначала подключитесь к серверу");
     var agents = new ArrayList<AgentProfile>();
@@ -132,6 +139,7 @@ public final class WorkspaceClient {
     return new State(sequence, agents, conversations, messages);
   }
 
+  // Читает данные для `read` с учётом `array`.
   private <T> void read(JsonNode array, Class<T> type, List<T> destination) throws IOException {
     if (array.isMissingNode()) return;
     if (!array.isArray()) throw new Failure(502, "invalid_snapshot", "Неверный список записей");
@@ -143,6 +151,7 @@ public final class WorkspaceClient {
     }
   }
 
+  // Сохраняет агента.
   public synchronized Receipt saveAgent(String name, String instructions, String model)
       throws IOException {
     requireConnected();
@@ -163,6 +172,7 @@ public final class WorkspaceClient {
     return command("agent.save", Map.of("profile", profile), null);
   }
 
+  // Создаёт разговор.
   public synchronized Receipt createConversation(AgentProfile agent, String title)
       throws IOException {
     return command(
@@ -171,6 +181,7 @@ public final class WorkspaceClient {
         null);
   }
 
+  // Отправляет разговор.
   public synchronized Receipt send(Conversation conversation, String content, UUID commandId)
       throws IOException {
     return command(
@@ -186,10 +197,12 @@ public final class WorkspaceClient {
         commandId);
   }
 
+  // Возвращает команду по `type`.
   private Receipt command(String type, Map<String, ?> payload, Long version) throws IOException {
     return command(type, payload, version, UUID.randomUUID());
   }
 
+  // Возвращает команду по `type`.
   private Receipt command(String type, Map<String, ?> payload, Long version, UUID id)
       throws IOException {
     requireConnected();
@@ -223,10 +236,12 @@ public final class WorkspaceClient {
     }
   }
 
+  // Возвращает квитанцию команды по `commandId`.
   public synchronized Receipt receipt(UUID commandId) throws IOException {
     return validatedReceipt(request("GET", "/v3/commands/" + commandId, null), commandId);
   }
 
+  // Сверяет данные для `reconcile` с учётом `id`.
   private Receipt reconcile(UUID id) throws IOException {
     try {
       return receipt(id);
@@ -238,6 +253,7 @@ public final class WorkspaceClient {
     }
   }
 
+  // Проверяет входные данные по `value` и отклоняет неподходящие значения.
   private Receipt validatedReceipt(JsonNode value, UUID id) throws IOException {
     var receipt = json.convert(value, Receipt.class);
     if (receipt.schemaVersion() != 3
@@ -248,10 +264,12 @@ public final class WorkspaceClient {
     return receipt;
   }
 
+  // Возвращает обязательное значение `requireConnected` или сообщает об ошибке.
   private void requireConnected() {
     if (ownerId == null) throw new IllegalStateException("Сначала подключитесь к серверу");
   }
 
+  // Запрашивает данные для `request` с учётом `method`.
   private JsonNode request(String method, String path, String body) throws IOException {
     var connection = (HttpURLConnection) base.resolve(path).toURL().openConnection();
     connection.setInstanceFollowRedirects(false);

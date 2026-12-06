@@ -12,6 +12,7 @@ nonisolated struct WorkspacePairingLink: Equatable, Sendable {
     private let invitationDigest: Data
     let expiresAt: Date
 
+    // Создаёт `WorkspacePairingLink` с указанными значениями `invitation`, `now`.
     init(invitation: String, now: Date = Date()) {
         id = UUID()
         secret = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
@@ -19,6 +20,8 @@ nonisolated struct WorkspacePairingLink: Equatable, Sendable {
         expiresAt = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970) + 600)
     }
 
+    // Собирает исходные данные для `WorkspacePairingLink`, включая `id`, `secret`,
+    // `invitationDigest`.
     private init(id: UUID, secret: Data, invitationDigest: Data, expiresAt: Date) {
         self.id = id; self.secret = secret
         self.invitationDigest = invitationDigest; self.expiresAt = expiresAt
@@ -37,11 +40,13 @@ nonisolated struct WorkspacePairingLink: Equatable, Sendable {
             .replacingOccurrences(of: "=", with: "")
     }
 
+    // Проверяет условие `verifies` для `invitation`.
     func verifies(_ invitation: String) -> Bool {
         invitation.hasPrefix("blot-pair:") && invitation.utf8.count <= 3000
             && Data(SHA256.hash(data: Data(invitation.utf8))) == invitationDigest
     }
 
+    // Декодирует значение.
     static func decode(_ value: String, now: Date = Date()) throws -> Self {
         guard value.hasPrefix(prefix), value.utf8.count == prefix.utf8.count + 118 else {
             throw WorkspacePairingFailure.invalidQR

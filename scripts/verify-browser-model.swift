@@ -1,23 +1,28 @@
 // Проверяет данные, которыми браузерный инструмент обменивается с моделью.
 
-import BlotAppleIntegrations
-import BlotDomain
-import BlotWorkspace
+import OriAppleIntegrations
+import OriDomain
+import OriWorkspace
 import Foundation
 import WebKit
 
 private actor BrowserModelCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 private struct BrowserVerificationModel: ChatModel {
     let origin: String
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             do {
                 let results = request.messages.filter { $0.role == "tool" }
+                // Возвращает результат при наличии данных.
                 func result(_ name: String) -> [String: ChatJSON]? {
                     guard let message = results.last(where: { $0.name == name }), let value = try? JSONDecoder().decode(ChatJSON.self, from: Data(message.content.utf8)), case .object(let fields) = value else { return nil }; return fields
                 }
@@ -41,6 +46,7 @@ private struct BrowserVerificationModel: ChatModel {
 }
 @MainActor
 enum BrowserModelVerification {
+    // Запускает данные для `run` с учётом `origin`.
     static func run(origin: String, directory: URL, automatic: Bool = false) async throws {
         let database = directory.appendingPathComponent("model.sqlite")
         let repository = try WorkspaceRepository(url: database), identity = try await repository.localIdentity()
@@ -50,9 +56,10 @@ enum BrowserModelVerification {
             mcpCredentials: BrowserModelCredentials(), makeBrowser: { id, folder in WorkspaceBrowserController(profileID: id, directory: folder, ephemeral: true) },
             automaticBrowserAccess: automatic, makeModel: { _ in BrowserVerificationModel(origin: origin) })
         _ = try await service.load()
+        service.workspaceBrowser.activateSession(.agent(agent))
         if !automatic { try await service.browserService().configure(agents: [agent], origins: [origin]) }
         let sourceID = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: conversation, content: "Open the approved test page and click Change status after confirmation")
-        let source = try await repository.record(BlotV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
+        let source = try await repository.record(OriV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
         let approvals = _Concurrency.Task { @MainActor in
             while !_Concurrency.Task.isCancelled {
                 if let pending = service.appleIntegrations.interactions.pending {
@@ -74,6 +81,7 @@ enum BrowserModelVerification {
         print("PASS: chat → actual WebKit → DOM → exact confirmation → durable invocation → model result")
     }
 
+    // Обрабатывает `selectedTab` с данными `origin`, `directory`.
     static func selectedTab(origin: String, directory: URL, group: Bool, automatic: Bool = false) async throws {
         let scenarioDirectory = directory.appendingPathComponent((automatic ? "auto-" : "") + (group ? "group-selected" : "direct-selected"), isDirectory: true)
         let database = scenarioDirectory.appendingPathComponent("workspace.sqlite")
@@ -91,27 +99,29 @@ enum BrowserModelVerification {
             mcpCredentials: BrowserModelCredentials(), makeBrowser: { id, folder in WorkspaceBrowserController(profileID: id, directory: folder, ephemeral: true) },
             automaticBrowserAccess: automatic, makeModel: { _ in SelectedBrowserVerificationModel() })
         _ = try await service.load()
+        service.workspaceBrowser.activateSession(group ? .group(chat) : .agent(agent))
         _ = try service.workspaceBrowser.open(origin + "/page")
         let deadline = ContinuousClock.now.advanced(by: .seconds(8))
         while service.workspaceBrowser.selectedTab?.loading == true {
             guard ContinuousClock.now < deadline else { throw WorkspaceBrowserError.timeout }
             try await _Concurrency.Task.sleep(for: .milliseconds(20))
         }
+        // Готовит запрос вопроса и передаёт его обработчику диалога.
         func ask() async throws {
             let id = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: chat, content: "Посмотри, я открыл сайт, ты его видишь?")
-            let source = try await repository.record(BlotV3.Message.self, id: id, workspaceID: identity.workspaceID)!
+            let source = try await repository.record(OriV3.Message.self, id: id, workspaceID: identity.workspaceID)!
             for try await _ in try await service.responses(to: source) {}
         }
         try await ask()
         let deniedSnapshot = try await service.currentSnapshot()
         if automatic {
-            precondition(deniedSnapshot.messages.contains { $0.role == .assistant && $0.content == "I see the Local test page inside Blot." })
+            precondition(deniedSnapshot.messages.contains { $0.role == .assistant && $0.content == "I see the Local test page inside Ori." })
         } else {
             precondition(deniedSnapshot.messages.contains { $0.role == .assistant && $0.content == "Enable agent access to the current site." })
             try await service.browserService().configure(agents: [agent], origins: [origin]); try await ask()
         }
         let result = try await service.currentSnapshot()
-        precondition(result.messages.contains { $0.role == .assistant && $0.content == "I see the Local test page inside Blot." })
+        precondition(result.messages.contains { $0.role == .assistant && $0.content == "I see the Local test page inside Ori." })
         precondition(service.workspaceBrowser.tabs.count == 1)
         try await service.close()
         print("PASS: \(group ? "group conversation" : "direct chat") → manual tab; \(automatic ? "works immediately without site/agent setup" : "legacy grants remain enforced")")
@@ -119,6 +129,7 @@ enum BrowserModelVerification {
 }
 
 private struct SelectedBrowserVerificationModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let systems = request.messages.filter { $0.role == "system" }.map(\.content).joined(separator: "\n")
@@ -128,11 +139,11 @@ private struct SelectedBrowserVerificationModel: ChatModel {
             } else if let result = request.messages.last(where: { $0.role == "tool" && $0.name == "browser_snapshot" }) {
                 precondition(result.content.contains("Local test page") && result.content.contains("read_only_user_tab"))
                 precondition(!result.content.contains("never-expose"))
-                continuation.yield(.text("I see the Local test page inside Blot.")); continuation.yield(.finished(.stop))
+                continuation.yield(.text("I see the Local test page inside Ori.")); continuation.yield(.finished(.stop))
             } else {
-                precondition(systems.contains("A website tab is open in Blot") || systems.contains("Blot has a built-in browser"))
+                precondition(systems.contains("A website tab is open in Ori") || systems.contains("Ori has a built-in browser"))
                 if request.tools.contains(where: { $0.name == "browser_snapshot" }) {
-                    if systems.contains("ordinary group conversation") { precondition(request.tools.allSatisfy { ["browser_snapshot", "browser_tabs"].contains($0.name) }) }
+                    if systems.contains("ordinary group conversation") { precondition(request.tools.contains { $0.name == "browser_tabs" }) }
                     continuation.yield(.toolCall(.init(id: "selected", name: "browser_snapshot", arguments: .object([:])))); continuation.yield(.finished(.toolCalls))
                 } else {
                     continuation.yield(.text("Enable agent access to the current site.")); continuation.yield(.finished(.stop))

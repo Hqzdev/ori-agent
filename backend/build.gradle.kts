@@ -1,3 +1,5 @@
+// Настраивает общие правила для всех Java-модулей: toolchain, репозитории, проверку зависимостей, форматирование и тесты.
+
 plugins {
     alias(libs.plugins.spring.boot) apply false
     alias(libs.plugins.spotless) apply false
@@ -11,6 +13,7 @@ subprojects {
         named("main") {
             java.setSrcDirs(listOf("src"))
             java.exclude("main/resources/**", "test/resources/**")
+            resources.exclude("README.md")
         }
         named("test") { java.setSrcDirs(listOf("test")) }
     }
@@ -24,8 +27,8 @@ subprojects {
         if (project.name in listOf("infrastructure", "api", "cloud")) {
             jvmArgs("--enable-native-access=ALL-UNNAMED")
         }
-        systemProperty("blot.httpFixtures", rootProject.file("../.build/http-fixtures").absolutePath)
-        systemProperty("blot.fixtures", rootProject.file("../fixtures/contracts").absolutePath)
+        systemProperty("ori.httpFixtures", rootProject.file("../.build/http-fixtures").absolutePath)
+        systemProperty("ori.fixtures", rootProject.file("../fixtures/contracts").absolutePath)
     }
     configure<com.diffplug.gradle.spotless.SpotlessExtension> {
         java {

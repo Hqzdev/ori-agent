@@ -1,3 +1,5 @@
+// Подключает Spring Boot и общие Java-адаптеры для облака. Создаёт отдельный артефакт ori-cloud.jar.
+
 plugins { alias(libs.plugins.spring.boot) }
 dependencies {
     implementation(project(":application"))
@@ -7,6 +9,6 @@ dependencies {
     implementation(libs.jackson)
 }
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
-    archiveFileName.set("blot-cloud.jar")
+    archiveFileName.set("ori-cloud.jar")
 }
 tasks.withType<JavaExec>().configureEach { jvmArgs("--enable-native-access=ALL-UNNAMED") }

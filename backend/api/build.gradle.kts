@@ -1,3 +1,5 @@
+// Подключает Spring Boot, прикладной модуль и инфраструктуру локального сервера. Настраивает bootRun и создаёт ori-backend.jar.
+
 plugins { alias(libs.plugins.spring.boot) }
 dependencies {
     implementation(project(":application"))
@@ -18,5 +20,5 @@ tasks.named<JavaExec>("bootRun") {
 }
 
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
-    archiveFileName.set("blot-backend.jar")
+    archiveFileName.set("ori-backend.jar")
 }

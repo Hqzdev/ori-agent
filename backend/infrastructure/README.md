@@ -1,5 +1,7 @@
 # SQLite storage
 
+Реализации интерфейсов бэкенда для SQLite, Git, почты и внешних провайдеров. Прикладные сценарии подключают их через порты.
+
 SqliteUnitOfWork initializes schema 1 with PRAGMA user_version. Higher versions
 are rejected. The parent directory must exist. Each operation opens and closes
 its connection, enables foreign keys, sets a 5-second busy timeout and executes

@@ -1,5 +1,7 @@
 # Group participants and roles
 
+Снимки и материалы проверки mac-group-participants. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Removed role labels from group-message author headers. Avatars and colored names
 remain. The group inspector's Overview now has a Participants section containing
 the group's actual members, avatars, names, roles and member count.
@@ -10,6 +12,6 @@ agent-profile and new-agent behavior retain their existing navigation.
 
 Validation: app build and whitespace checks passed without warnings/errors.
 `participants.jpg` shows the two-member Editorial group, role-free message headers
-and the new section. Opened Blot's profile although it is the group's second
+and the new section. Opened Ori's profile although it is the group's second
 member, verified its role/instructions, saved without changes and confirmed the
 Editorial group remained selected.

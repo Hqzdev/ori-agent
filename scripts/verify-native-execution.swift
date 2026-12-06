@@ -1,26 +1,32 @@
 // Проверяет результат команды, которую рабочее пространство передаёт локальному исполнителю.
 
-import BlotAppleIntegrations
-import BlotDomain
-import BlotWorkspace
+import OriAppleIntegrations
+import OriDomain
+import OriWorkspace
 import Foundation
 
 private actor NativeVerificationCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
 private actor NativeVerificationModel: ChatModel {
     private var polls = 0
+    // Возвращает события по `request`.
     private func events(_ request: ChatModelRequest) throws -> [ChatModelEvent] {
         let tools = request.messages.filter { $0.role == "tool" }
         let queued = request.messages.last(where: { $0.role == "user" })?.content.contains("Second native task") == true
         let content = queued ? "after queued\n" : "after\n"
+        // Возвращает результат при наличии данных.
         func result(_ name: String) -> ChatJSON? {
             tools.last(where: { $0.name == name }).flatMap { try? JSONDecoder().decode(ChatJSON.self, from: Data($0.content.utf8)) }
         }
+        // Определяет результат `fields` по `value`.
         func fields(_ value: ChatJSON?) -> [String: ChatJSON] { if case .object(let fields) = value { fields } else { [:] } }
         let call: ChatToolCall
         if result("project_read_file") == nil {
@@ -46,6 +52,7 @@ private actor NativeVerificationModel: ChatModel {
         guard request.tools.contains(where: { $0.name == call.name }) else { throw NativeExecutionError.accessDenied }
         return [.toolCall(call), .finished(.toolCalls)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task {
@@ -60,12 +67,15 @@ private actor NativeVerificationModel: ChatModel {
 }
 
 @main struct VerifyNativeExecution {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String = "Native verification failed") { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(20))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(20)) }
         require(try await condition(), "Native verification timed out")
     }
+    // Запускает сценарий `VerifyNativeExecution` из точки входа.
     @MainActor static func main() async throws {
         setbuf(stdout, nil)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -93,7 +103,7 @@ private actor NativeVerificationModel: ChatModel {
         let project = try await native.connect(name: "Native test", root: code, bookmark: nil, agents: [agent], trustedCLI: true)
         try await native.select(projectID: project, conversationID: conversation)
         let sourceID = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: conversation, content: "Change a.txt, verify it and commit the exact change")
-        let source = try await repository.record(BlotV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
+        let source = try await repository.record(OriV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
         let approvals = _Concurrency.Task { @MainActor in
             while !_Concurrency.Task.isCancelled {
                 if let pending = service.appleIntegrations.interactions.pending {
@@ -127,6 +137,7 @@ private actor NativeVerificationModel: ChatModel {
         await reopened.stopAll()
         print("PASS: project identity and local authority persist across reopen; disconnect revokes access")
     }
+    // Обрабатывает `git` с данными `executor`, `root`.
     static func git(_ executor: NativeXPCClient, root: URL, args: [String]) async throws {
         let command = NativeCommand(projectID: UUID(), root: root.path, executable: "/usr/bin/git", arguments: args,
             environment: ["PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"])

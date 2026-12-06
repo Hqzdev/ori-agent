@@ -1,13 +1,15 @@
 // Проверяет запуск навыка с входными данными и выдачу результата.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 import Foundation
 
 private actor ServiceSkillModel: ChatModel {
     let skillID: UUID
     private(set) var requests: [ChatModelRequest] = []
+    // Создаёт `ServiceSkillModel` из `skillID`.
     init(skillID: UUID) { self.skillID = skillID }
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         requests.append(request)
         guard request.tools.contains(where: { $0.name == "skill_run" }) else { return [.text("Skill completed."), .finished(.stop)] }
@@ -19,6 +21,7 @@ private actor ServiceSkillModel: ChatModel {
         }
         return [.text("The skill is queued."), .finished(.stop)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task { for event in await self.events(request) { continuation.yield(event) }; continuation.finish() }
@@ -27,12 +30,15 @@ private actor ServiceSkillModel: ChatModel {
 }
 
 @main struct VerifySkillExecution {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String) { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(8))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out")
     }
+    // Запускает сценарий `VerifySkillExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -57,7 +63,7 @@ private actor ServiceSkillModel: ChatModel {
 
         let chat = state.tasks!.first!.conversationId
         let sourceID = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: chat, content: "Run the Brief skill for Sales")
-        let source = try await repository.record(BlotV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
+        let source = try await repository.record(OriV3.Message.self, id: sourceID, workspaceID: identity.workspaceID)!
         for try await _ in try await service.responses(to: source) {}
         try await wait { try await service.currentSnapshot().tasks?.filter { $0.state == .completed }.count == 2 }
         let after = try await service.currentSnapshot()

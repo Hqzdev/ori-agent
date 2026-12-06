@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 public final class WorkspaceJsonTest {
   private final WorkspaceJson records = new WorkspaceJson();
 
+  // Готовит тестовые данные `fixture` для вызова проверяемого кода.
   private String fixture(String name) throws Exception {
     try (var stream = getClass().getResourceAsStream("/" + name + ".json")) {
       assertNotNull(stream, name);
@@ -20,6 +21,7 @@ public final class WorkspaceJsonTest {
     }
   }
 
+  // Проверяет задачу в сценарии `preservesRichMessagesAndTaskExecutionFields`.
   @Test
   public void preservesRichMessagesAndTaskExecutionFields() throws Exception {
     var json = new ObjectMapper();
@@ -71,6 +73,7 @@ public final class WorkspaceJsonTest {
     }
   }
 
+  // Проверяет состояние в сценарии `matchesSharedStateCatalog`.
   @Test
   public void matchesSharedStateCatalog() throws Exception {
     var mapper = new ObjectMapper();
@@ -83,6 +86,7 @@ public final class WorkspaceJsonTest {
     }
   }
 
+  // Проверяет ожидаемое поведение в сценарии `readsLegacyMessagesWithMissingOptionalFields`.
   @Test
   public void readsLegacyMessagesWithMissingOptionalFields() throws Exception {
     var tree = new ObjectMapper().readTree(fixture("Message-rich"));
@@ -97,6 +101,8 @@ public final class WorkspaceJsonTest {
     assertEquals(tree.get("content").asText(), message.content());
   }
 
+  // Проверяет, что реализация отклоняет неподходящие данные в сценарии
+  // `rejectsInvalidRecordCounters`.
   @Test
   public void rejectsInvalidRecordCounters() throws Exception {
     var old =

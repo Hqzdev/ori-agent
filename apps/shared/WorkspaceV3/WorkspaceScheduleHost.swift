@@ -1,6 +1,6 @@
 // Подключает выполнение расписаний к жизненному циклу активного рабочего пространства.
 
-import BlotWorkspace
+import OriWorkspace
 import Foundation
 #if os(macOS)
 import AppKit
@@ -13,6 +13,7 @@ final class WorkspaceScheduleHost {
     private var wakeObserver: NSObjectProtocol?
     private var activity: NSObjectProtocol?
     #endif
+    // Запускает данные для `start` с учётом `engine`.
     func start(engine: WorkspaceScheduleEngine) {
         stop()
         #if os(macOS)
@@ -21,15 +22,17 @@ final class WorkspaceScheduleHost {
         }
         #endif
     }
+    // Задаёт данные для `setEnabled` с учётом `enabled`.
     func setEnabled(_ enabled: Bool) {
         #if os(macOS)
         if enabled && activity == nil {
-            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Blot scheduled tasks")
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Ori scheduled tasks")
         } else if !enabled, let current = activity {
             ProcessInfo.processInfo.endActivity(current); activity = nil
         }
         #endif
     }
+    // Останавливает работу `WorkspaceScheduleHost`.
     func stop() {
         setEnabled(false)
         #if os(macOS)

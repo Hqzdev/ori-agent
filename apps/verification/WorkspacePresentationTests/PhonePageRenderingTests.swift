@@ -6,6 +6,7 @@ import XCTest
 
 @MainActor
 final class PhonePageRenderingTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testRenderWorkspacePagesOnPhysicalDevice`.
     func testRenderWorkspacePagesOnPhysicalDevice() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)

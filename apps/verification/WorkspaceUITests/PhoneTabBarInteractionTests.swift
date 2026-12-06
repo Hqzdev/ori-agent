@@ -4,6 +4,7 @@ import XCTest
 
 @MainActor
 final class PhoneTabBarInteractionTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testTabsAndRepeatedTaps`.
     func testTabsAndRepeatedTaps() throws {
         continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier: "yaroslavstrelkov.blot-agent.ios")

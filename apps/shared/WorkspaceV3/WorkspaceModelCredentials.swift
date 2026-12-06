@@ -13,9 +13,11 @@ struct WorkspaceModelCredentials: Codable {
 struct WorkspaceModelCredentialStore {
     enum Failure: Error { case keychain(OSStatus), missing }
     private let accountNamespace: String
+    // Создаёт `WorkspaceModelCredentialStore` из `accountNamespace`.
     init(accountNamespace: String = "default") { self.accountNamespace = accountNamespace }
     private let service = "dev.blot.apple-v1.compatible-model"
 
+    // Загружает учётные данные.
     func load() throws -> WorkspaceModelCredentials {
         var query = identity
         query[kSecReturnData as String] = true
@@ -27,6 +29,7 @@ struct WorkspaceModelCredentialStore {
         return try JSONDecoder().decode(WorkspaceModelCredentials.self, from: data)
     }
 
+    // Сохраняет учётные данные.
     func save(_ credentials: WorkspaceModelCredentials) throws {
         let data = try JSONEncoder().encode(credentials)
         let attributes: [String: Any] = [kSecValueData as String: data]
@@ -40,6 +43,7 @@ struct WorkspaceModelCredentialStore {
         } else if updated != errSecSuccess { throw Failure.keychain(updated) }
     }
 
+    // Удаляет аккаунт.
     static func removeAccount(_ owner: UUID) throws {
         let namespace = WorkspaceModelCredentialStore(accountNamespace: "")
         var query = namespace.identity; query[kSecAttrAccount as String] = nil
@@ -55,6 +59,7 @@ struct WorkspaceModelCredentialStore {
         }
     }
 
+    // Удаляет учётные данные.
     func remove() throws {
         let status = SecItemDelete(identity as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure.keychain(status) }

@@ -1,5 +1,7 @@
 # Glass chat and message menus
 
+Снимки и материалы проверки mac-context-glass. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 `MacTeamPressMenu` now uses one rounded, interactive Liquid Glass surface with a
 clear presentation background instead of an opaque panel fill. Chat actions and
 message reactions/actions share this modifier, including own and agent messages.
