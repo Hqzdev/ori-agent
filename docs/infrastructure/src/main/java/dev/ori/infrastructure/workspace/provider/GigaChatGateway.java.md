@@ -2,7 +2,7 @@
 
 Реализует модельный порт для GigaChat. Получает токен доступа, формирует HTTP-запросы, читает поток текста и аргументов инструментов и возвращает статистику использования.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/provider/GigaChatGateway.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/provider/GigaChatGateway.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/provider/GigaChatGateway.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/provider/GigaChatGateway.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Модель и почта](index.md).
 

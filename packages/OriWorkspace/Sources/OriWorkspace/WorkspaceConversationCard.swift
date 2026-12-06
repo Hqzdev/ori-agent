@@ -1,3 +1,5 @@
+// Описывает содержимое карточек, которые видны в истории разговора.
+
 import Foundation
 
 /// Presentation data only. Credentials and browser cookie values never belong in a card.
@@ -10,6 +12,7 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
     public struct PageLink: Codable, Equatable, Sendable {
         public let id: UUID
         public let title: String
+        // Создаёт `PageLink` с указанными значениями `id`, `title`.
         public init(id: UUID, title: String) { self.id = id; self.title = title }
     }
     case command(Command)
@@ -23,6 +26,7 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
         public let name: String
         public let reason: String
         public let agentID: UUID
+        // Собирает исходные данные для `ConnectionRequest`, включая `pluginID`, `name`, `reason`.
         public init(pluginID: String, name: String, reason: String, agentID: UUID) {
             self.pluginID = pluginID; self.name = name; self.reason = reason; self.agentID = agentID
         }
@@ -33,32 +37,38 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
 
     public struct MailDraft: Codable, Equatable, Sendable {
         public var sender: String; public var recipient: String; public var subject: String; public var body: String
+        // Собирает исходные данные для `MailDraft`, включая `sender`, `recipient`, `subject`.
         public init(sender: String, recipient: String, subject: String, body: String) {
             self.sender = sender; self.recipient = recipient; self.subject = subject; self.body = body
         }
     }
     public struct Question: Codable, Equatable, Sendable {
         public let prompt: String; public let choices: [String]; public let allowsCustomAnswer: Bool
+        // Создаёт `Question` с указанными значениями `prompt`, `choices`, `allowsCustomAnswer`.
         public init(prompt: String, choices: [String], allowsCustomAnswer: Bool = true) {
             self.prompt = prompt; self.choices = choices; self.allowsCustomAnswer = allowsCustomAnswer
         }
     }
     public struct Subscription: Codable, Equatable, Sendable {
         public let checkoutURL: URL
+        // Создаёт `Subscription` из `checkoutURL`.
         public init(checkoutURL: URL) { self.checkoutURL = checkoutURL }
     }
     public struct Command: Codable, Equatable, Sendable {
         public let ruleScope: String?
         public let title: String; public let details: String; public let command: String
+        // Собирает исходные данные для `Command`, включая `title`, `details`, `command`.
         public init(title: String, details: String, command: String, ruleScope: String? = nil) { self.ruleScope = ruleScope; self.title = title; self.details = details; self.command = command }
     }
     public struct Takeover: Codable, Equatable, Sendable {
         public let reason: String; public let tabID: UUID
+        // Создаёт `Takeover` с указанными значениями `reason`, `tabID`.
         public init(reason: String, tabID: UUID) { self.reason = reason; self.tabID = tabID }
     }
     public struct TaskResult: Codable, Equatable, Sendable {
         public let state: String; public let title: String; public let branch: String?; public let files: [String]; public let pullRequestURL: URL?
         public let additions: Int?; public let deletions: Int?
+        // Собирает исходные данные для `TaskResult`, включая `title`, `branch`, `files`.
         public init(title: String, branch: String?, files: [String], pullRequestURL: URL?, state: String = "completed", additions: Int? = nil, deletions: Int? = nil) {
             self.state = state; self.title = title; self.branch = branch; self.files = files; self.pullRequestURL = pullRequestURL
             self.additions = additions; self.deletions = deletions
@@ -66,26 +76,32 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
     }
     public struct SlackDraft: Codable, Equatable, Sendable {
         public let workspace: String; public let channel: String; public let thread: String?; public var body: String
+        // Собирает исходные данные для `SlackDraft`, включая `workspace`, `channel`, `thread`.
         public init(workspace: String, channel: String, thread: String?, body: String) {
             self.workspace = workspace; self.channel = channel; self.thread = thread; self.body = body
         }
     }
     public struct Plugin: Codable, Equatable, Sendable {
         public let name: String; public let detail: String; public let connectionID: UUID
+        // Создаёт `Plugin` с указанными значениями `name`, `detail`, `connectionID`.
         public init(name: String, detail: String, connectionID: UUID) { self.name = name; self.detail = detail; self.connectionID = connectionID }
     }
     public struct Credential: Codable, Equatable, Sendable {
         public let name: String; public let purpose: String; public let reference: String
+        // Создаёт `Credential` с указанными значениями `name`, `purpose`, `reference`.
         public init(name: String, purpose: String, reference: String) { self.name = name; self.purpose = purpose; self.reference = reference }
     }
     public struct CookieTransfer: Codable, Equatable, Sendable {
         public let sourceProfileID: UUID; public let destinationProfileID: UUID; public let domains: [String]
+        // Создаёт `CookieTransfer` с указанными значениями `sourceProfileID`,
+        // `destinationProfileID`, `domains`.
         public init(sourceProfileID: UUID, destinationProfileID: UUID, domains: [String]) {
             self.sourceProfileID = sourceProfileID; self.destinationProfileID = destinationProfileID; self.domains = domains
         }
     }
     public struct MailFailure: Codable, Equatable, Sendable {
         public let draft: MailDraft; public let detail: String; public let outcomeUnknown: Bool
+        // Создаёт `MailFailure` с указанными значениями `draft`, `detail`, `outcomeUnknown`.
         public init(draft: MailDraft, detail: String, outcomeUnknown: Bool) { self.draft = draft; self.detail = detail; self.outcomeUnknown = outcomeUnknown }
     }
     public var kind: String {
@@ -114,6 +130,7 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
         case .mailFailure(let v): v.detail
         }
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     func validate() throws {
         guard try JSONEncoder().encode(self).count <= 48 * 1024, !fallback.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw WorkspaceStorageError.invalidParameters
@@ -142,5 +159,6 @@ public enum WorkspaceCardContent: Codable, Equatable, Sendable {
 public struct WorkspaceCardResponse: Codable, Equatable, Sendable {
     public let action: String
     public let value: String?
+    // Создаёт `WorkspaceCardResponse` с указанными значениями `action`, `value`.
     public init(action: String, value: String? = nil) { self.action = action; self.value = value }
 }

@@ -2,6 +2,6 @@
 
 Порт хеширования и проверки паролей. Сценарии аккаунта работают с его контрактом, конкретный алгоритм выбирает инфраструктура.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/PasswordHasher.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/PasswordHasher.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/PasswordHasher.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/PasswordHasher.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).

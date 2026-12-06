@@ -1,3 +1,5 @@
+// Проверяет, как запрос из личного разговора превращается в описанный план работы.
+
 import OriDomain
 import Foundation
 import Testing
@@ -7,6 +9,7 @@ private struct PlanningTools: WorkspaceToolExecuting {
     var definitions: [ChatToolDefinition] {
         ["inspect", "save_report"].map { .init(name: $0, description: $0, parameters: .object(["type": .string("object"), "properties": .object([:])])) }
     }
+    // Выполняет инструменты.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         Issue.record("Planning must never execute workspace tools")
         throw WorkspaceToolError.invalidArguments
@@ -15,6 +18,7 @@ private struct PlanningTools: WorkspaceToolExecuting {
 private struct PlanningModel: ChatModel {
     let agent: UUID
     var invalid = false
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { stream in
             stream.yield(.toolCall(.init(id: "plan", name: request.requiredTool!, arguments: .object([
@@ -28,6 +32,8 @@ private struct PlanningModel: ChatModel {
     }
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `directWorkPlanRecordsEveryStepAndRejectsUnavailableTools`.
 @Test func directWorkPlanRecordsEveryStepAndRejectsUnavailableTools() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -57,6 +63,8 @@ private struct PlanningModel: ChatModel {
     }
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `workPlanningDoesNotAddARoutingTurnToSimpleChat`.
 @Test func workPlanningDoesNotAddARoutingTurnToSimpleChat() {
     #expect(!WorkspaceDirectWorkPlanner.isMultiStep("Hello"))
     #expect(!WorkspaceDirectWorkPlanner.isMultiStep("Создай PDF"))

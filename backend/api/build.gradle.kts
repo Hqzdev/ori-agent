@@ -1,3 +1,5 @@
+// Подключает Spring Boot, прикладной модуль и инфраструктуру локального сервера. Настраивает bootRun и создаёт ori-backend.jar.
+
 plugins { alias(libs.plugins.spring.boot) }
 dependencies {
     implementation(project(":application"))

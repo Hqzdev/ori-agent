@@ -1,8 +1,12 @@
+// Скрывает секреты при выводе диагностических данных.
+
 import Foundation
 
 extension ChatJSON {
+    // Отбирает подходящие элементы для `redactingSecrets`.
     func redactingSecrets(_ secrets: [String]) -> ChatJSON {
         let secrets = secrets.filter { !$0.isEmpty }
+        // Возвращает текст по `value`.
         func text(_ value: String) -> String { secrets.reduce(value) { $0.replacingOccurrences(of: $1, with: "[redacted]") } }
         switch self {
         case .string(let value): return .string(text(value))

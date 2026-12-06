@@ -1,3 +1,5 @@
+// Читает локальные данные, которые можно открыть в предварительном просмотре.
+
 import OriDesign
 import Foundation
 
@@ -13,6 +15,7 @@ enum LocalPreviewError: LocalizedError {
 }
 
 enum LocalPreviewReader {
+    // Читает адрес.
     nonisolated static func read(_ url: URL, maxBytes: Int? = nil) throws -> Data {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }

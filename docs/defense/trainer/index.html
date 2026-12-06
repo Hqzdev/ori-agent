@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Тренировка устной защиты проекта Ori по исходному коду.">
+<title>Ori — тренажёр защиты</title>
+<link rel="stylesheet" href="../study.css">
+<script defer src="../lessons.js"></script>
+<script defer src="../study.js"></script>
+<script defer src="../trainer.js"></script>
+</head>
+<body class="trainer">
+<a class="skip-link" href="#main">К вопросу</a>
+<header class="trainer-header"><div class="trainer-wrap">
+  <a class="trainer-brand" href="#main"><span aria-hidden="true">✳</span> Ori</a>
+  <nav aria-label="Сайты подготовки"><a href="../index.html">Конспект</a><a href="./index.html" aria-current="page">Тренажёр</a></nav>
+</div></header>
+<main id="main" class="trainer-wrap">
+  <div class="trainer-intro">
+    <p class="trainer-label">Подготовка к защите Ori</p>
+    <h1>Объясни <em>код.</em></h1>
+    <p>Ответь вслух, затем сверься с разбором. В случайном режиме сайт выбирает файл или объявление из репозитория.</p>
+  </div>
+  <div class="practice-layout">
+    <aside class="practice-controls" aria-label="Настройки тренировки">
+      <label>Режим
+        <select id="mode">
+          <option value="prepared">Вопросы с ответами</option>
+          <option value="file">Случайный файл</option>
+          <option value="symbol">Случайная функция</option>
+        </select>
+      </label>
+      <label>Раздел<select id="area"><option value="">Все разделы</option></select></label>
+      <p id="availability" class="muted" role="status"></p>
+      <dl class="practice-stats"><div><dt>Разобрано</dt><dd id="solved">0</dd></div><div><dt>На повтор</dt><dd id="repeat-count">0</dd></div></dl>
+      <button type="button" id="repeat" class="study-button" disabled>Повторить отмеченное</button>
+    </aside>
+    <section class="practice-card" aria-labelledby="question">
+      <p class="trainer-label" id="topic"></p>
+      <h2 id="question" tabindex="-1"></h2>
+      <p class="question-path" id="path"></p>
+      <details id="code-panel">
+        <summary>Посмотреть код</summary>
+        <div id="source"></div>
+      </details>
+      <div class="practice-actions"><button type="button" id="reveal" class="study-button accent" aria-controls="answer-panel" aria-expanded="false">Показать разбор</button>
+      <button type="button" id="next-question" class="study-button">Следующий вопрос</button></div>
+      <div id="answer-panel" class="answer-panel" hidden>
+        <h3 id="answer-label">Разбор</h3>
+        <p id="answer"></p>
+        <details id="followup-panel"><summary id="followup"></summary><p id="check"></p></details>
+        <a id="note-link" href="../index.html#files">Открыть разбор файла в конспекте</a>
+        <div class="practice-actions"><button type="button" id="known" class="study-button">Я объяснил</button><button type="button" id="retry" class="study-button">Нужно повторить</button></div>
+      </div>
+      <p id="feedback" class="muted" role="status"></p>
+    </section>
+  </div>
+  <noscript>Для тренировки нужен JavaScript. Карту проекта можно прочитать в конспекте.</noscript>
+</main>
+</body>
+</html>

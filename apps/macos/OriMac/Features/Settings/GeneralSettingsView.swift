@@ -1,3 +1,5 @@
+// Собирает общие параметры поведения настольного приложения.
+
 import OriDesign
 import SwiftUI
 
@@ -57,6 +59,7 @@ struct SettingsEditSheet: View {
     let label: String
     @State private var value: String
     let save: (String) -> Void
+    // Собирает исходные данные для `SettingsEditSheet`, включая `title`, `label`, `initialValue`.
     init(title: String, label: String, initialValue: String = "", save: @escaping (String) -> Void) {
         self.title = title
         self.label = label

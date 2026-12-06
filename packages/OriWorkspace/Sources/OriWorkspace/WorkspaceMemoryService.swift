@@ -1,11 +1,15 @@
+// Управляет фактами памяти, доступными агентам при подготовке контекста.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceMemoryService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceMemoryService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт идентификатор команды.
     public func create(commandID: UUID, content: String, sourceID: UUID, agentID: UUID? = nil,
                        candidate: Bool = false, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let content: String; let sourceID: UUID; let agentID: UUID?; let candidate: Bool }
@@ -24,6 +28,7 @@ public struct WorkspaceMemoryService: Sendable {
         }
     }
 
+    // Обрабатывает `revise` с данными `commandID`, `memoryID`.
     public func revise(commandID: UUID, memoryID: UUID, expectedVersion: Int, content: String? = nil,
                        accepting: Bool = false, deleting: Bool = false, now: Date = Date()) async throws {
         struct Input: Encodable { let memoryID: UUID; let expectedVersion: Int; let content: String?; let accepting: Bool; let deleting: Bool }
@@ -50,6 +55,7 @@ public struct WorkspaceMemoryService: Sendable {
     }
 
     /// Dismissing a suggestion does not forget its source message or invalidate conversation history.
+    /// Обрабатывает `reject` с данными `commandID`, `memoryID`.
     public func reject(commandID: UUID, memoryID: UUID, expectedVersion: Int) async throws {
         struct Input: Encodable { let memoryID: UUID; let expectedVersion: Int }
         let command = try WorkspaceCommand(type: "memory.reject", workspaceID: identity.workspaceID, payload: Input(memoryID: memoryID, expectedVersion: expectedVersion)).data()
@@ -61,6 +67,7 @@ public struct WorkspaceMemoryService: Sendable {
         }
     }
 
+    // Сохраняет сводку.
     public func saveSummary(commandID: UUID, conversationID: UUID, content: String, sourceIDs: [UUID], now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let conversationID: UUID; let content: String; let sourceIDs: [UUID] }
         let command = try WorkspaceCommand(type: "context.summary.save", workspaceID: identity.workspaceID,

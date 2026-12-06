@@ -1,11 +1,15 @@
+// Управляет сохранёнными задачами и их состоянием в рабочем пространстве.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceTaskService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceTaskService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт идентификатор команды.
     public func create(commandID: UUID, conversationID: UUID, agentID: UUID, goal: String, executorDeviceID: UUID,
                        projectID: UUID? = nil, parentTaskID: UUID? = nil, skillRevisionID: UUID? = nil, budgetTokenLimit: Int = 20_000, runnable: Bool = true, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable {
@@ -23,6 +27,7 @@ public struct WorkspaceTaskService: Sendable {
         }
     }
 
+    // Отбирает подходящие элементы для `insert`.
     static func insert(_ tx: WorkspaceTransaction, taskID: UUID, conversationID: UUID, agentID: UUID, goal: String,
                        executorDeviceID: UUID, parentTaskID: UUID?, skillRevisionID: UUID?, budgetTokenLimit: Int, projectID: UUID? = nil, runnable: Bool = true, authorizationJSON: String? = nil, now: Date) throws -> UUID {
             guard budgetTokenLimit > 0 else { throw WorkspaceStorageError.invalidParameters }
@@ -73,6 +78,7 @@ public struct WorkspaceTaskService: Sendable {
     }
 
     /// Completes a local action task only when its recorded invocations have a known successful outcome.
+    /// Завершает данные для `completeActionTask` с учётом `taskID`.
     public func completeActionTask(taskID: UUID) async throws {
         struct Input: Encodable { let taskID: UUID }
         let command = try WorkspaceCommand(type: "task.complete-action", workspaceID: identity.workspaceID, payload: Input(taskID: taskID)).data()
@@ -98,6 +104,7 @@ public struct WorkspaceTaskService: Sendable {
         }
     }
 
+    // Отменяет идентификатор команды.
     public func cancel(commandID: UUID, taskID: UUID, now: Date = Date()) async throws {
         struct Input: Encodable { let taskID: UUID }
         let command = try WorkspaceCommand(type: "task.cancel", workspaceID: identity.workspaceID, payload: Input(taskID: taskID)).data()
@@ -117,5 +124,6 @@ public struct WorkspaceTaskService: Sendable {
         }
     }
 
+    // Проверяет условие `terminal` для `state`.
     static func terminal(_ state: OriV3.TaskState) -> Bool { [.completed, .failed, .canceled].contains(state) }
 }

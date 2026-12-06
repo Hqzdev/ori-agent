@@ -1,3 +1,5 @@
+// Удерживает состояние вкладки при работе со страницами внутри Ori.
+
 import OriWorkspace
 import Foundation
 import Observation
@@ -27,6 +29,7 @@ public final class BrowserTab: Identifiable {
     @ObservationIgnored var allowedOrigins: Set<String> = []
     @ObservationIgnored var lastUsed = Date()
     @ObservationIgnored var stopped = false
+    // Собирает исходные данные для `BrowserTab`, включая `id`, `url`, `scope`.
     init(id: UUID = UUID(), url: URL? = nil, scope: WorkspaceBrowserScope? = nil, origins: Set<String> = [], sessionKey: WorkspaceBrowserSessionKey = .workspace, localPage: String? = nil) {
         self.id = id; self.url = url; initialURL = url; self.scope = scope; allowedOrigins = origins; self.sessionKey = sessionKey; self.localPage = localPage
     }
@@ -42,5 +45,6 @@ public final class BrowserDownload: Identifiable {
     public internal(set) var error: String?
     @ObservationIgnored let download: WKDownload
     @ObservationIgnored let tabID: UUID
+    // Создаёт `BrowserDownload` с указанными значениями `download`, `tabID`, `sessionKey`.
     init(_ download: WKDownload, tabID: UUID, sessionKey: WorkspaceBrowserSessionKey) { self.download = download; self.tabID = tabID; self.sessionKey = sessionKey }
 }

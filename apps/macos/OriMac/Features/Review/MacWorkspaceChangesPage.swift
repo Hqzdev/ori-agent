@@ -1,3 +1,5 @@
+// Открывает изменения рабочих файлов и переход к сравнению на Mac.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -10,11 +12,13 @@ nonisolated struct WorkspaceChangesSource: Hashable, Sendable {
     let id: UUID
     var identifier: String { "changes:" + kind.rawValue + ":" + id.uuidString }
 
+    // Создаёт `WorkspaceChangesSource` с указанными значениями `kind`, `id`.
     init(kind: Kind, id: UUID) {
         self.kind = kind
         self.id = id
     }
 
+    // Создаёт `WorkspaceChangesSource` из `identifier`.
     init?(identifier: String) {
         let parts = identifier.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0] == "changes",
@@ -78,6 +82,7 @@ struct MacWorkspaceChangesPage: View {
         }
     }
 
+    // Показывает панель инструментов в нужной части интерфейса.
     private func toolbar(canShowFiles: Bool) -> some View {
         HStack(spacing: 10) {
             OriIcon(.pullRequest, size: OriIconSize.control).foregroundStyle(WorkspaceStyle.secondary)
@@ -94,6 +99,7 @@ struct MacWorkspaceChangesPage: View {
         }.padding(.horizontal, 14).frame(height: 42)
     }
 
+    // Формирует страницу для показа на экране.
     private func fileHeader(_ comparison: Comparison) -> some View {
         HStack(spacing: 10) {
             OriIcon(.document, size: OriIconSize.control).foregroundStyle(WorkspaceStyle.secondary)
@@ -104,6 +110,7 @@ struct MacWorkspaceChangesPage: View {
         }.padding(.horizontal, 14).frame(height: 40)
     }
 
+    // Формирует страницу для показа на экране.
     private func fileList(_ comparison: Comparison, jumpToFile: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(ru ? "Файлы изменений" : "Changed files")
@@ -124,6 +131,7 @@ struct MacWorkspaceChangesPage: View {
         }.padding(12).frame(width: 164, alignment: .leading).background(OriColor.sidebar)
     }
 
+    // Формирует страницу для показа на экране.
     @ViewBuilder private func diffContent(_ diff: MacWorkspaceTextDiff) -> some View {
         if diff.rows.isEmpty && diff.hasBaseline {
             message(source.kind == .draft
@@ -153,6 +161,7 @@ struct MacWorkspaceChangesPage: View {
         }
     }
 
+    // Формирует страницу для показа на экране.
     @ViewBuilder private func unchangedRows(_ lines: [DiffLine], id: Int) -> some View {
         let expanded = expandedGroups.contains(id)
         Button {
@@ -170,6 +179,7 @@ struct MacWorkspaceChangesPage: View {
         if expanded { ForEach(lines) { lineRow($0) } }
     }
 
+    // Формирует страницу для показа на экране.
     private func lineRow(_ line: DiffLine) -> some View {
         let tint: Color = switch line.tone {
         case .added: .green
@@ -190,11 +200,13 @@ struct MacWorkspaceChangesPage: View {
         .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 2).accessibilityHidden(true) }
     }
 
+    // Формирует страницу для показа на экране.
     private func number(_ value: Int?) -> some View {
         Text(value.map { String($0) } ?? "")
             .foregroundStyle(WorkspaceStyle.secondary).frame(width: 34, alignment: .trailing)
     }
 
+    // Формирует страницу для показа на экране.
     @ViewBuilder private func counts(_ diff: MacWorkspaceTextDiff) -> some View {
         if diff.hasBaseline {
             HStack(spacing: 6) {
@@ -206,6 +218,7 @@ struct MacWorkspaceChangesPage: View {
         }
     }
 
+    // Показывает сообщение в нужной части интерфейса.
     private func message(_ title: String, glyph: OriGlyph) -> some View {
         VStack(spacing: 10) {
             OriIcon(glyph, size: 28)
@@ -213,11 +226,13 @@ struct MacWorkspaceChangesPage: View {
         }.foregroundStyle(WorkspaceStyle.secondary).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    // Формирует страницу для показа на экране.
     private func note(_ text: String) -> some View {
         Text(text).font(.caption).foregroundStyle(WorkspaceStyle.secondary).padding(12)
             .frame(maxWidth: .infinity, alignment: .leading).background(OriColor.fill)
     }
 
+    // Загружает страницу.
     private func load() async {
         do {
             let input = try await comparisonInput()
@@ -233,6 +248,7 @@ struct MacWorkspaceChangesPage: View {
         }
     }
 
+    // Получает результат `comparisonInput` через сервис.
     private func comparisonInput() async throws -> (path: String, before: String?, after: String) {
         if source.kind == .fileWrite {
             guard let change = try await store.fileCommands?.workspaceFileChange(source.id) else {

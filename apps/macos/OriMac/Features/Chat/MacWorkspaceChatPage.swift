@@ -1,3 +1,5 @@
+// Связывает выбранный разговор с лентой и редактором сообщения в окне Mac.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -134,6 +136,7 @@ struct MacWorkspaceChatPage: View {
         }
     }
 
+    // Обновляет результат операции `updateVisibility`.
     private func updateVisibility() {
         store.updateChatVisibility(scenePhase == .active && !isHome ? store.selectedConversationID : nil, atLatest: followsLatest)
     }

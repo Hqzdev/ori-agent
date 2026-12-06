@@ -2,6 +2,6 @@
 
 Реализует репозитории раннего API на одном SQLite-соединении. Сохраняет проекты, запуски, спецификации, задачи и последовательные события outbox.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/database/SqliteTransaction.java`](../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/database/SqliteTransaction.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/database/SqliteTransaction.java`](../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/database/SqliteTransaction.java)
 
 Модуль: [infrastructure](../../../../../../../README.md). Раздел: [Ранняя SQLite-схема](index.md).

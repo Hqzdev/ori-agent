@@ -1,3 +1,5 @@
+// Собирает данные для смены пароля активного аккаунта.
+
 import OriDesign
 import SwiftUI
 
@@ -39,6 +41,7 @@ struct PhonePasswordEditor: View {
             .toolbar(.hidden, for: .navigationBar)
         }.interactiveDismissDisabled(submitting)
     }
+    // Запрашивает код.
     private func requestCode() {
         submitting = true
         Task {
@@ -46,6 +49,7 @@ struct PhonePasswordEditor: View {
             if await store.requestPasswordChangeCode() { codeSent = true }
         }
     }
+    // Передаёт на обработку пароль.
     private func submitPassword() {
         submitting = true
         Task {

@@ -1,4 +1,7 @@
 // swift-tools-version: 6.2
+
+// Собирает локальное Swift-ядро рабочего пространства и подключает системный SQLite.
+
 import PackageDescription
 
 let package = Package(
@@ -8,7 +11,7 @@ let package = Package(
     dependencies: [.package(path: "../OriDomain")],
     targets: [
         .systemLibrary(name: "CSQLite"),
-        .target(name: "OriWorkspace", dependencies: ["OriDomain", "CSQLite"]),
-        .testTarget(name: "OriWorkspaceTests", dependencies: ["OriWorkspace"]),
+        .target(name: "OriWorkspace", dependencies: ["OriDomain", "CSQLite"], exclude: ["README.md"]),
+        .testTarget(name: "OriWorkspaceTests", dependencies: ["OriWorkspace"], exclude: ["README.md"]),
     ]
 )

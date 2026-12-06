@@ -2,7 +2,7 @@
 
 Описание навыка v2 с именем, инструкцией, ролями и признаком активности.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/skills/SkillData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/skills/SkillData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/skills/SkillData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/skills/SkillData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель навыка v2](index.md).
 

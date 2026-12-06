@@ -1,5 +1,7 @@
 # Full-height settings sidebar
 
+Снимки и материалы проверки mac-settings-sidebar-full-height. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Removed the workspace-wide 64-point top spacer from settings. The sidebar now
 draws its background to the top edge and reserves only 44 points inside that
 background for native window controls. Its header, search and navigation move up

@@ -1,8 +1,12 @@
+// Проверяет решения о доступе и применение разрешений к операциям.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `changedPreparationInvalidatesGrantAndOnlyOneInvocationMayExecute`.
 @Test func changedPreparationInvalidatesGrantAndOnlyOneInvocationMayExecute() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -47,6 +51,8 @@ import Testing
     }
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `mixedPreparedFieldsCannotReuseAnOldApprovalDigest`.
 @Test func mixedPreparedFieldsCannotReuseAnOldApprovalDigest() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

@@ -1,3 +1,5 @@
+// Управляет файлами, которые принадлежат рабочему пространству.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -14,16 +16,19 @@ public actor WorkspaceFileService {
     private let maximumBytes: Int
     private let extractor: WorkspaceFileTextExtractor
 
+    // Создаёт `WorkspaceFileService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, directory: URL, maximumBytes: Int = 32 * 1024 * 1024,
                 recognizer: any WorkspaceTextRecognizing = WorkspaceVisionTextRecognizer()) {
         self.repository = repository; self.identity = identity; self.directory = directory; self.maximumBytes = max(0, maximumBytes)
         extractor = WorkspaceFileTextExtractor(recognizer: recognizer)
     }
 
+    // Определяет результат `attachmentCommandID` по `sendCommandID`, `index`.
     public nonisolated static func attachmentCommandID(sendCommandID: UUID, index: Int) -> UUID {
         WorkspaceLogicalID.make(kind: "MessageAttachment", workspaceID: sendCommandID, parts: [String(index)])
     }
 
+    // Импортирует файл.
     public func importFile(commandID: UUID, source: URL) async throws -> UUID {
         let data = try boundedData(at: source)
         let mediaType: String
@@ -36,6 +41,7 @@ public actor WorkspaceFileService {
         return try await store(commandID: commandID, name: source.lastPathComponent, mediaType: mediaType, data: data)
     }
 
+    // Сохраняет идентификатор команды.
     public func store(commandID: UUID, name: String, mediaType: String, data: Data, taskID: UUID? = nil, generation: ChatJSON? = nil) async throws -> UUID {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.utf8.count <= 800,
               !name.contains(where: { $0.isNewline || $0 == "/" || $0 == "\\" || $0 == "\0" }) else { throw WorkspaceStorageError.invalidParameters }
@@ -68,6 +74,7 @@ public actor WorkspaceFileService {
         let relativePath: String
         let byteCount: Int
     }
+    // Определяет результат `stage` по `data`, `mediaType`.
     func stage(_ data: Data, mediaType: String) throws -> StagedContent {
         guard data.count <= maximumBytes else { throw WorkspaceFileError.tooLarge }
         let hash = Self.digest(data)
@@ -80,10 +87,12 @@ public actor WorkspaceFileService {
         return .init(hash: hash, relativePath: path, byteCount: data.count)
     }
 
+    // Готовит предварительный просмотр данные.
     func preview(_ data: Data, mediaType: String) throws -> URL {
         try safeURL(stage(data, mediaType: mediaType).relativePath)
     }
 
+    // Возвращает адрес по `artifactID`.
     public func url(for artifactID: UUID) async throws -> URL {
         guard let artifact = try await repository.record(OriV3.Artifact.self, id: artifactID, workspaceID: identity.workspaceID), artifact.metadata.ownerId == identity.ownerID else {
             throw WorkspaceStorageError.missingRecord
@@ -95,11 +104,13 @@ public actor WorkspaceFileService {
         return url
     }
 
+    // Возвращает текст по `artifactID`.
     public func text(for artifactID: UUID, maximumCharacters: Int = 48_000) async throws -> String {
         let result = try await read(artifactID, maximumCharacters: maximumCharacters)
         return result.content + (result.truncated ? "\n[Truncated]" : "")
     }
 
+    // Читает файл.
     public func read(_ artifactID: UUID, startPage: Int = 1, pageCount: Int = 20, maximumCharacters: Int = 48_000) async throws -> WorkspaceExtractedText {
         guard (1...1_000).contains(startPage), (1...20).contains(pageCount), (1...48_000).contains(maximumCharacters) else { throw WorkspaceStorageError.invalidParameters }
         guard let artifact = try await repository.record(OriV3.Artifact.self, id: artifactID, workspaceID: identity.workspaceID),
@@ -123,6 +134,7 @@ public actor WorkspaceFileService {
         return try result.limited(to: maximumCharacters)
     }
 
+    // Возвращает данные по `artifactID`.
     public func data(for artifactID: UUID) async throws -> Data {
         guard let artifact = try await repository.record(OriV3.Artifact.self, id: artifactID, workspaceID: identity.workspaceID),
               artifact.metadata.ownerId == identity.ownerID else { throw WorkspaceStorageError.missingRecord }
@@ -131,6 +143,7 @@ public actor WorkspaceFileService {
         return data
     }
 
+    // Устанавливает данные для `installDownloaded` с учётом `data`.
     public func installDownloaded(_ data: Data, artifactID: UUID) async throws {
         guard let artifact = try await repository.record(OriV3.Artifact.self, id: artifactID, workspaceID: identity.workspaceID),
               artifact.metadata.ownerId == identity.ownerID else { throw WorkspaceStorageError.missingRecord }
@@ -140,6 +153,7 @@ public actor WorkspaceFileService {
         try data.write(to: destination, options: .atomic)
     }
 
+    // Привязывает данные для `bindEncryptionEpoch` с учётом `epoch`.
     public func bindEncryptionEpoch(_ epoch: Int64, artifactID: UUID) async throws -> OriV3.Artifact {
         guard epoch > 0, let value = Int(exactly: epoch) else { throw WorkspaceSyncError.unknownKeyEpoch }
         struct Input: Encodable { let artifactID: UUID; let epoch: Int64 }
@@ -157,6 +171,7 @@ public actor WorkspaceFileService {
         return artifact
     }
 
+    // Определяет результат `boundedData` по `url`, `limit`.
     private func boundedData(at url: URL, limit: Int? = nil) throws -> Data {
         guard FileManager.default.fileExists(atPath: url.path) else { throw WorkspaceFileError.missingFile }
         let handle = try FileHandle(forReadingFrom: url)
@@ -170,6 +185,7 @@ public actor WorkspaceFileService {
         return data
     }
 
+    // Определяет результат `safeURL` по `relativePath`.
     private func safeURL(_ relativePath: String) throws -> URL {
         let root = directory.standardizedFileURL.resolvingSymlinksInPath()
         let candidate = root.appendingPathComponent(relativePath).standardizedFileURL.resolvingSymlinksInPath()
@@ -179,5 +195,6 @@ public actor WorkspaceFileService {
         return candidate
     }
 
+    // Вычисляет отпечаток данные.
     private static func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 }

@@ -1,3 +1,5 @@
+// Удерживает редактируемый черновик отдельно от сохранённого документа.
+
 import OriWorkspace
 import Foundation
 import Observation
@@ -15,11 +17,15 @@ final class WorkspaceDocumentEditSession {
     var slide = 0
     var tablePage = 0
     var dirty: Bool { draft != saved }
+    // Создаёт `WorkspaceDocumentEditSession` из `document`.
     init(_ document: WorkspaceEditableDocument) { saved = document; draft = document }
+    // Выполняет действие `revert` в `WorkspaceDocumentEditSession`.
     func revert() { draft = saved; failure = nil; conflict = false }
+    // Обновляет документ.
     func refresh(_ document: WorkspaceEditableDocument) {
         guard !dirty else { return }; saved = document; draft = document
     }
+    // Перечитывает сеанс.
     func reload(using store: WorkspaceStore) async {
         guard !saving, let files = store.fileCommands else { return }
         do {
@@ -27,12 +33,14 @@ final class WorkspaceDocumentEditSession {
             recoveryDraft = draft; saved = current; draft = current; conflict = false; failure = nil
         } catch { failure = store.language == "ru" ? "Актуальная версия пока недоступна. Черновик сохранён в редакторе." : "The latest version is unavailable. Your draft is retained." }
     }
+    // Восстанавливает сеанс.
     func recover() {
         guard let recoveryDraft else { return }
         draft.title = recoveryDraft.title; draft.body = recoveryDraft.body; draft.columns = recoveryDraft.columns
         draft.rows = recoveryDraft.rows; draft.slides = recoveryDraft.slides
         self.recoveryDraft = nil
     }
+    // Сохраняет сеанс.
     func save(using store: WorkspaceStore) async {
         guard !saving, dirty, let files = store.fileCommands else { return }
         saving = true; failure = nil

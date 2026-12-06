@@ -1,3 +1,5 @@
+// Представляет состояние страницы, доступное браузерной части рабочего пространства.
+
 import OriWorkspace
 import Foundation
 import WebKit
@@ -18,6 +20,7 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var scripts: [UUID: CheckedContinuation<ChatJSON, Error>] = [:]
     private var images: [UUID: CheckedContinuation<Data, Error>] = [:]
     private var timers: [UUID: Task<Void, Never>] = [:]
+    // Создаёт `BrowserPage` с переданными зависимостями для выполнения его операций.
     init(tab: BrowserTab, owner: WorkspaceBrowserController, dataStore: WKWebsiteDataStore) {
         self.tab = tab; self.owner = owner
         let config = WKWebViewConfiguration(); config.websiteDataStore = dataStore
@@ -33,7 +36,9 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
                         view.observe(\.canGoBack, options: [.new]) { [weak self] _, _ in Task { @MainActor in self?.refresh() } },
                         view.observe(\.canGoForward, options: [.new]) { [weak self] _, _ in Task { @MainActor in self?.refresh() } }]
     }
+    // Загружает адрес.
     func load(_ url: URL) { tab.error = nil; tab.authenticationURL = nil; tab.loading = true; view.load(URLRequest(url: url)) }
+    // Обновляет страницу.
     func refresh() {
         if let url = view.url, (try? WorkspaceBrowserURL.validated(url.absoluteString)) != nil {
             owner?.revokeAttachmentIfLeaving(tab, url: url)
@@ -42,6 +47,7 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         tab.progress = view.estimatedProgress; tab.title = view.title?.isEmpty == false ? view.title! : tab.url?.host ?? "Новая вкладка"
         tab.canGoBack = view.canGoBack; tab.canGoForward = view.canGoForward
     }
+    // Возвращает снимок состояния.
     func snapshot() async throws -> Data {
         let id = UUID()
         return try await withCheckedThrowingContinuation { continuation in
@@ -65,6 +71,7 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             }
         }
     }
+    // Дожидается результат операции `waitForLoad`.
     func waitForLoad() async throws {
         guard tab.loading || view.isLoading else { if tab.error != nil { throw WorkspaceBrowserError.unavailable }; return }
         let id = UUID()
@@ -75,6 +82,7 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             }
         }
     }
+    // Получает результат `script` через сервис с параметрами `script`, `arguments`.
     func script(_ script: String, arguments: [String: Any] = [:]) async throws -> ChatJSON {
         let id = UUID()
         return try await withCheckedThrowingContinuation { continuation in
@@ -104,6 +112,7 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             }
         }
     }
+    // Останавливает страницу.
     func stop() {
         view.stopLoading(); tab.loading = false
         for timer in timers.values { timer.cancel() }; timers.removeAll()
@@ -111,39 +120,49 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         let running = scripts.values; scripts.removeAll(); for item in running { item.resume(throwing: WorkspaceBrowserError.canceled) }
         let snapshots = images.values; images.removeAll(); for item in snapshots { item.resume(throwing: WorkspaceBrowserError.canceled) }
     }
+    // Отсоединяет страницу.
     func detach() {
         stop(); observations.removeAll()
         view.configuration.userContentController.removeScriptMessageHandler(forName: "oriDirty", contentWorld: Self.world)
         view.navigationDelegate = nil; view.uiDelegate = nil
         view.loadHTMLString("", baseURL: nil)
     }
+    // Завершает данные для `finishLoad` с учётом `id`.
     private func finishLoad(_ id: UUID, error: Error? = nil) {
         timers.removeValue(forKey: id)?.cancel()
         guard let item = loads.removeValue(forKey: id) else { return }
         if let error { item.resume(throwing: error) } else { item.resume() }
     }
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `navigation`.
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         tab.documentID = UUID(); tab.loading = true; tab.error = nil; tab.agentPointer = nil
     }
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `navigation`.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if let url = webView.url { owner?.revokeAttachmentIfLeaving(tab, url: url) }
         tab.url = webView.url; tab.unsaved = false; tab.sensitiveInput = false; refresh()
     }
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `navigation`.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         tab.loading = false; refresh(); owner?.saveTabs()
         for id in Array(loads.keys) { finishLoad(id) }
     }
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `navigation`.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `navigation`.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
+    // Обрабатывает `failed` с данными `error`.
     private func failed(_ error: Error) {
         tab.loading = false
         if (error as NSError).code != NSURLErrorCancelled { tab.error = "Не удалось загрузить страницу." }
         for id in Array(loads.keys) { finishLoad(id, error: WorkspaceBrowserError.unavailable) }
     }
+    // Обрабатывает `webViewWebContentProcessDidTerminate` с данными `webView`.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         owner?.detachAgent(from: tab)
         stop(); tab.documentID = UUID(); tab.error = "Процесс сайта завершился. Обновите страницу вручную; действие агента не повторяется."
     }
+    // Обрабатывает запрос на переход на страницу.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
         if url.absoluteString == "about:blank" { decisionHandler(.allow); return }
@@ -161,9 +180,11 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
     }
+    // Обрабатывает ответ на запрос страницы.
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping @MainActor @Sendable (WKNavigationResponsePolicy) -> Void) {
         decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
     }
+    // Обрабатывает запрос на переход на страницу.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let url = navigationAction.request.url, let owner, owner.permits(url, tab: tab),
               owner.permitsAgentNavigation(url, tab: tab) else { return nil }
@@ -177,24 +198,31 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         } catch { tab.error = error.localizedDescription }
         return nil
     }
+    // Обрабатывает запрос на переход на страницу.
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { downloading(download) }
+    // Обрабатывает ответ на запрос страницы.
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { downloading(download) }
+    // Обрабатывает `downloading` с данными `download`.
     private func downloading(_ download: WKDownload) {
         tab.loading = false
         owner?.beginDownload(download, tabID: tab.id)
         for id in Array(loads.keys) { finishLoad(id) }
     }
+    // Обрабатывает системное событие `userContentController` с параметрами `userContentController`,
+    // `message`.
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "oriDirty", message.frameInfo.isMainFrame else { return }
         if let dirty = message.body as? Bool, dirty { tab.unsaved = true; tab.interactionRevision += 1 }
         if let fields = message.body as? [String: Bool], fields["sensitive"] == true { tab.sensitiveInput = true }
     }
     #if os(macOS)
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `parameters`.
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable ([URL]?) -> Void) {
         let panel = NSOpenPanel(); panel.allowsMultipleSelection = parameters.allowsMultipleSelection; panel.canChooseDirectories = parameters.allowsDirectories
         guard let window = webView.window else { completionHandler(nil); return }
         panel.beginSheetModal(for: window) { response in completionHandler(response == .OK ? panel.urls : nil) }
     }
     #endif
+    // Обрабатывает системное событие `webView` с параметрами `webView`, `origin`.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) { decisionHandler(.deny) }
 }

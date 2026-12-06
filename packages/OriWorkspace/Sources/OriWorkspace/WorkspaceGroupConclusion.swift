@@ -1,3 +1,5 @@
+// Представляет итог совместной работы, полученный из шагов группы.
+
 import Foundation
 
 /// The private control envelope must never become a chat message, even on parse failure.
@@ -6,6 +8,7 @@ public struct WorkspaceGroupConclusion: Decodable, Sendable {
     public let completed: Bool
     public enum Failure: Error { case invalidFormat }
 
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public static func decode(_ text: String) throws -> Self {
         guard let first = text.firstIndex(of: "{"), let last = text.lastIndex(of: "}"), first <= last,
               var value = try? JSONDecoder().decode(Self.self, from: Data(text[first...last].utf8)) else { throw Failure.invalidFormat }

@@ -1,3 +1,5 @@
+// Проверяет связь рабочих команд с локальными нативными возможностями.
+
 #if os(macOS)
 import OriDomain
 import Foundation
@@ -6,8 +8,11 @@ import Testing
 
 private actor NativeTestCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
@@ -21,6 +26,7 @@ private struct NativeWorkspaceFixture {
     let conversation: UUID
     let source: UUID
     let project: UUID
+    // Создаёт `NativeWorkspaceFixture` и подготавливает его начальное состояние.
     init() async throws {
         repository = try await workspaceTestRepository(url: folder.appendingPathComponent("workspace.sqlite")); identity = try await repository.localIdentity()
         let code = folder.appendingPathComponent("code")
@@ -35,11 +41,14 @@ private struct NativeWorkspaceFixture {
         try await service.select(projectID: project, conversationID: conversation)
     }
     var context: WorkspaceToolContext { .init(sourceMessageID: source, taskID: nil, allowedToolIDs: Set(WorkspaceNativeCatalog.toolIDs), agentID: agent) }
+    // Возвращает инструменты по `confirm`.
     func tools(_ confirm: @escaping @Sendable (String, String) async throws -> Bool = { _, _ in true }) -> WorkspaceNativeTools {
         .init(service: service, repository: repository, identity: identity, confirm: confirm)
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeWorkspaceWritesNeedApprovalAndRejectStaleContentWithoutOverwriting`.
 @Test func nativeWorkspaceWritesNeedApprovalAndRejectStaleContentWithoutOverwriting() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let read = try await f.tools().execute(.init(id: "read", name: "project_read_file", arguments: .object(["path": .string("a.txt")])), context: f.context)
@@ -54,6 +63,8 @@ private struct NativeWorkspaceFixture {
     await f.service.suspend()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `nativeProcessResultIsDurableReplayDoesNotExecuteAndLogsAreArtifacts`.
 @Test func nativeProcessResultIsDurableReplayDoesNotExecuteAndLogsAreArtifacts() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let tools = f.tools()
@@ -79,6 +90,8 @@ private struct NativeWorkspaceFixture {
     await f.service.suspend()
 }
 
+// Проверяет задачу в сценарии
+// `nativeTaskProjectIsInheritedAndPrivateBindingCannotBeReplicatedAsAuthority`.
 @Test func nativeTaskProjectIsInheritedAndPrivateBindingCannotBeReplicatedAsAuthority() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let tasks = WorkspaceTaskService(repository: f.repository, identity: f.identity)
@@ -95,6 +108,8 @@ private struct NativeWorkspaceFixture {
     await f.service.suspend(); await foreign.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeRevocationWhileConfirmingStopsTheActionAndRemovesConfiguration`.
 @Test func nativeRevocationWhileConfirmingStopsTheActionAndRemovesConfiguration() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let service = f.service, project = f.project
@@ -106,6 +121,8 @@ private struct NativeWorkspaceFixture {
     await service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeProjectDelegationBindsProjectAndAcceptsLegacyTasksWithoutProject`.
 @Test func nativeProjectDelegationBindsProjectAndAcceptsLegacyTasksWithoutProject() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let phone = try await workspaceTestRepository(url: f.folder.appendingPathComponent("phone.sqlite"))
@@ -132,6 +149,8 @@ private struct NativeWorkspaceFixture {
     await f.service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativePauseTerminatesTheBoundProcessAndFinishesItsInvocation`.
 @Test func nativePauseTerminatesTheBoundProcessAndFinishesItsInvocation() async throws {
     let f = try await NativeWorkspaceFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let taskID = try await WorkspaceTaskService(repository: f.repository, identity: f.identity).create(commandID: UUID(), conversationID: f.conversation,

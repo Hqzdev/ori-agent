@@ -1,0 +1,17 @@
+// Задаёт этапы задачи, включая ожидание подтверждения, паузу и завершение.
+
+package dev.ori.core.v3;
+
+public enum TaskState {
+  DRAFT,
+  PLANNING,
+  WAITING_APPROVAL,
+  QUEUED,
+  RUNNING,
+  WAITING_USER,
+  PAUSED,
+  COMPLETED,
+  FAILED,
+  CANCELED,
+  INTERRUPTED
+}

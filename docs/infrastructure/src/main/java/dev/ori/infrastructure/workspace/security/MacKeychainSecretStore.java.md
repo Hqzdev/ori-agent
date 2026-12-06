@@ -2,7 +2,7 @@
 
 Реализует чтение, запись и удаление секретов в macOS Keychain через `MacPlatformBridge`.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/security/MacKeychainSecretStore.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/security/MacKeychainSecretStore.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/security/MacKeychainSecretStore.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/security/MacKeychainSecretStore.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Хеши, ключи и секреты](index.md).
 

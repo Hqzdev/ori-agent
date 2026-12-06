@@ -2,7 +2,7 @@
 
 Неизменяемая нумерованная версия спецификации запуска. Связывает текст требований со временем создания и запуском.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/SpecificationRevision.java`](../../../../../../../../backend/core/src/main/java/dev/ori/core/SpecificationRevision.java)
+[Исходник: `backend/core/src/dev/ori/core/SpecificationRevision.java`](../../../../../../../../backend/core/src/dev/ori/core/SpecificationRevision.java)
 
 Модуль: [core](../../../../../../README.md). Раздел: [Ранние доменные типы](index.md).
 

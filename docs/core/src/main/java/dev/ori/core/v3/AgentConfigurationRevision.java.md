@@ -2,7 +2,7 @@
 
 Версионированная конфигурация агента. Хранит текст инструкций, инструменты и выбранную модель на момент конкретной редакции.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/AgentConfigurationRevision.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/AgentConfigurationRevision.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/AgentConfigurationRevision.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/AgentConfigurationRevision.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

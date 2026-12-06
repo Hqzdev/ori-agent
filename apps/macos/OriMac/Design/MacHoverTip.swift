@@ -1,10 +1,14 @@
+// Показывает короткую подсказку рядом с элементом под курсором.
+
 import SwiftUI
 
 extension View {
+    // Формирует `macHoverTip` для показа на экране.
     func macHoverTip(_ title: String) -> some View {
         modifier(MacHoverTipTarget(title: title))
     }
 
+    // Формирует `macHoverTipHost` для показа на экране.
     func macHoverTipHost() -> some View {
         environment(\.hasMacHoverTipHost, true)
             .overlayPreferenceValue(MacHoverTipPreference.self) { tip in
@@ -36,6 +40,7 @@ private struct MacHoverTipPreference: PreferenceKey {
         let anchor: Anchor<CGRect>
     }
     static var defaultValue: Tip? { nil }
+    // Сворачивает значение.
     static func reduce(value: inout Tip?, nextValue: () -> Tip?) {
         if let next = nextValue() { value = next }
     }
@@ -48,6 +53,7 @@ private struct MacHoverTipTarget: ViewModifier {
     @State private var hovered = false
     @State private var ready = false
 
+    // Добавляет к переданному представлению поведение модификатора `MacHoverTipTarget`.
     func body(content: Content) -> some View {
         if hasHost {
             content
@@ -75,10 +81,12 @@ private struct MacHoverTipTarget: ViewModifier {
 private struct MacHoverTipLayout: Layout {
     let target: CGRect
 
+    // Определяет результат `sizeThatFits` по `proposal`, `subviews`.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
     }
 
+    // Обрабатывает `placeSubviews` с данными `bounds`, `proposal`.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let bubble = subviews.first else { return }
         let margin: CGFloat = 6

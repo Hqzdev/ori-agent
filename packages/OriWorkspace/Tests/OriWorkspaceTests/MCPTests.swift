@@ -1,3 +1,5 @@
+// Проверяет обмен сообщениями с сервером MCP и доступность его инструментов для рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -5,8 +7,11 @@ import Testing
 
 private actor MCPCredentials: WorkspaceCredentialStore {
     var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
@@ -17,10 +22,15 @@ private actor MCPTestTransport: MCPTransport {
     var errorResult = false
     var returnedText: String?
     var schema: ChatJSON { .object(["type": .string("object"), "properties": .object(["text": .object(["type": .string("string"), "minLength": .number(changed ? 2 : 1)])]), "required": .array([.string("text")]), "additionalProperties": .bool(false)]) }
+    // Меняет транспорт.
     func change() { changed = true }
+    // Выполняет действие `loseResponse` в `MCPTestTransport`.
     func loseResponse() { unknown = true }
+    // Выполняет действие `businessError` в `MCPTestTransport`.
     func businessError() { errorResult = true }
+    // Выполняет действие `echoCredential` в `MCPTestTransport`.
     func echoCredential() { returnedText = "credential-value" }
+    // Обменивает сообщение.
     func exchange(_ message: ChatJSON) async throws -> ChatJSON? {
         let fields = message.mcpFields
         guard let id = fields["id"] else { return nil }
@@ -36,6 +46,7 @@ private actor MCPTestTransport: MCPTransport {
         }
         return .object(["jsonrpc": .string("2.0"), "id": id, "result": result])
     }
+    // Закрывает транспорт.
     func close() {}
 }
 
@@ -49,6 +60,7 @@ private struct MCPHarness {
     let agent: UUID
     let conversation: UUID
     let source: UUID
+    // Создаёт `MCPHarness` из `request`.
     init(request: String = "Use the MCP tool") async throws {
         repository = try await workspaceTestRepository(url: folder.appendingPathComponent("workspace.sqlite"))
         identity = try await repository.localIdentity()
@@ -58,13 +70,17 @@ private struct MCPHarness {
         conversation = try await WorkspaceChatService(repository: repository, identity: identity).createConversation(commandID: UUID(), title: "MCP", agentID: agent)
         source = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: conversation, content: request)
     }
+    // Подключает токен.
     func connect(token: String = "") async throws -> UUID {
         let inspection = try await service.inspect(name: "Test MCP", configuration: .init(endpoint: "https://example.test/mcp", bearerToken: token))
         return try await service.save(inspection, selectedTools: ["echo"])
     }
+    // Возвращает контекст по `definition`.
     func context(_ definition: ChatToolDefinition) -> WorkspaceToolContext { .init(sourceMessageID: source, taskID: nil, allowedToolIDs: [definition.name], agentID: agent) }
 }
 
+// Проверяет, что реализация выбирает нужную ветку обработки в сценарии
+// `mcpCallsRequireConfirmationAndReplayUsesDurableResult`.
 @Test func mcpCallsRequireConfirmationAndReplayUsesDurableResult() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     _ = try await h.connect()
@@ -82,6 +98,7 @@ private struct MCPHarness {
     #expect(!String(decoding: try JSONEncoder().encode(record), as: UTF8.self).contains("example.test"))
 }
 
+// Проверяет ожидаемое поведение в сценарии `mcpDenialChangedArgumentsAndSchemaNeverReachTool`.
 @Test func mcpDenialChangedArgumentsAndSchemaNeverReachTool() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     _ = try await h.connect()
@@ -99,6 +116,8 @@ private struct MCPHarness {
     #expect(schemaResult.mcpFields["state"] == .string("failed")); #expect(await h.transport.calls == 0)
 }
 
+// Проверяет, что реализация останавливает недопустимое действие в сценарии
+// `mcpUnknownOutcomeBlocksNewCallsUntilOwnerReconciles`.
 @Test func mcpUnknownOutcomeBlocksNewCallsUntilOwnerReconciles() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     let connectionID = try await h.connect()
@@ -119,6 +138,8 @@ private struct MCPHarness {
     #expect(try await provider.availableDefinitions(context: h.context(definition)).isEmpty)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `mcpRevocationDuringConfirmationAndForeignReplicaCannotAuthorizeCalls`.
 @Test func mcpRevocationDuringConfirmationAndForeignReplicaCannotAuthorizeCalls() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     let id = try await h.connect()
@@ -141,6 +162,7 @@ private struct MCPHarness {
     #expect(try await reopened.provider { _, _ in true }.definitions.count == 1)
 }
 
+// Проверяет инструмент в сценарии `mcpReadOnlyRequestsAndInvalidArgumentsCannotReachTool`.
 @Test func mcpReadOnlyRequestsAndInvalidArgumentsCannotReachTool() async throws {
     let h = try await MCPHarness(request: "Только чтение"); defer { cleanupWorkspaceTestStorage(h.folder) }
     _ = try await h.connect()
@@ -154,6 +176,8 @@ private struct MCPHarness {
     #expect(await h.transport.calls == 0)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `mcpSchemasAcceptUnionsReferencesAndAdditionalProperties`.
 @Test func mcpSchemasAcceptUnionsReferencesAndAdditionalProperties() throws {
     let schema: ChatJSON = .object(["type": .string("object"), "$defs": .object(["nullable": .object(["type": .array([.string("string"), .string("null")])])]),
         "properties": .object(["value": .object(["$ref": .string("#/$defs/nullable")])]), "additionalProperties": .object(["type": .string("integer")])])
@@ -161,6 +185,8 @@ private struct MCPHarness {
     #expect(throws: WorkspaceToolError.invalidArguments) { try MCPJSONSchema.validate(.object(["extra": .string("no")]), schema: schema) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `mcpToolErrorsStayFailedAndCredentialEchoIsRedactedBeforePersistence`.
 @Test func mcpToolErrorsStayFailedAndCredentialEchoIsRedactedBeforePersistence() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     _ = try await h.connect(token: "credential-value")
@@ -173,6 +199,8 @@ private struct MCPHarness {
     #expect(invocation.result?.contains("[redacted]") == true)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `mcpSchemaChangingWhileOwnerConfirmsCannotExecute`.
 @Test func mcpSchemaChangingWhileOwnerConfirmsCannotExecute() async throws {
     let h = try await MCPHarness(); defer { cleanupWorkspaceTestStorage(h.folder) }
     _ = try await h.connect()
@@ -184,6 +212,7 @@ private struct MCPHarness {
 }
 
 #if os(macOS)
+// Проверяет ожидаемое поведение в сценарии `mcpRealStdioInitializesDiscoversCallsAndCancels`.
 @Test func mcpRealStdioInitializesDiscoversCallsAndCancels() async throws {
     let script = #"""
 import json,sys,time,os
@@ -212,6 +241,7 @@ for line in sys.stdin:
     } catch { await client.close(); throw error }
 }
 
+// Проверяет ожидаемое поведение в сценарии `mcpStdioTimeoutClosesANonresponsiveServer`.
 @Test func mcpStdioTimeoutClosesANonresponsiveServer() async throws {
     let client = try MCPClient.connect(configuration: .init(transport: .stdio, endpoint: "/usr/bin/python3",
         arguments: ["-c", "import time; time.sleep(30)"], workingDirectory: "/private/tmp", timeout: 1, trustedLocalProcess: true))

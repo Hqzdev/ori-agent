@@ -1,3 +1,5 @@
+// Представляет расход и ограничения, относящиеся к использованию аккаунта.
+
 import OriDesign
 import OriDomain
 import SwiftUI

@@ -1,3 +1,5 @@
+// Определяет, какие навыки доступны для конкретного выполнения.
+
 import OriDomain
 import Foundation
 
@@ -16,6 +18,7 @@ public struct WorkspaceSkillAssignment: Codable, Equatable, Sendable, Identifiab
 
 public enum WorkspaceSkillAccess {
     public static let operation = "skill.use"
+    // Преобразует входные данные в результат `assignments`.
     public static func assignments(_ grants: [OriV3.ApprovalGrant], now: Date = Date()) -> [WorkspaceSkillAssignment] {
         grants.compactMap { grant in
             guard grant.kind == .rule, grant.operationClass == operation, grant.actionId == nil,
@@ -26,6 +29,7 @@ public enum WorkspaceSkillAccess {
                 assigned: !grant.revoked && (grant.expiresAt.map { $0 > now } ?? true))
         }
     }
+    // Возвращает обязательное значение `require` по `skillID` или сообщает об ошибке.
     public static func require(skillID: UUID, agentID: UUID, projection: WorkspaceProjection) throws {
         guard let skill = projection.skills.first(where: { $0.metadata.id == skillID }) else { throw WorkspaceStorageError.missingRecord }
         guard !skill.archived else { throw WorkspaceSkillError.archived }
@@ -36,21 +40,25 @@ public enum WorkspaceSkillAccess {
         }) else { throw WorkspaceStorageError.unresolvedConflict }
         guard matches.contains(where: \.assigned) else { throw WorkspaceSkillError.notAssigned }
     }
+    // Определяет результат `internalToolIDs` по `agentID`, `projection`.
     public static func internalToolIDs(agentID: UUID?, projection: WorkspaceProjection) -> Set<String> {
         guard let agentID, projection.agents.contains(where: { $0.metadata.id == agentID }) else { return [] }
         return ["skill_list", "skill_read", "skill_create", "skill_run"]
     }
+    // Возвращает обязательное значение `require` по `revision` или сообщает об ошибке.
     static func require(revision: OriV3.SkillRevision, agentID: UUID, configuration: OriV3.AgentConfigurationRevision,
                         projection: WorkspaceProjection) throws {
         try require(skillID: revision.skillId, agentID: agentID, projection: projection)
         guard Set(revision.toolIds).isSubset(of: Set(configuration.toolIds)) else { throw WorkspaceSkillError.toolsUnavailable }
     }
+    // Возвращает обязательное значение `require` по `revisionID` или сообщает об ошибке.
     static func require(revisionID: UUID, agentID: UUID, tx: WorkspaceTransaction) throws {
         let projection = try projection(tx)
         guard let configuration = try WorkspaceAgentConfigurationResolver().resolve(agentID: agentID, projection: projection) else { throw WorkspaceStorageError.missingRecord }
         let revision = try tx.require(OriV3.SkillRevision.self, id: revisionID)
         try require(revision: revision, agentID: agentID, configuration: configuration, projection: projection)
     }
+    // Определяет результат `projection` по `tx`.
     private static func projection(_ tx: WorkspaceTransaction) throws -> WorkspaceProjection {
         var result = WorkspaceProjection()
         result.agents = try tx.records(OriV3.AgentProfile.self)
@@ -65,7 +73,10 @@ public enum WorkspaceSkillAccess {
 public struct WorkspaceSkillAssignmentService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceSkillAssignmentService` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Задаёт идентификатор команды.
     public func set(commandID: UUID, skillID: UUID, agentID: UUID, assigned: Bool, expectedVersion: Int) async throws {
         struct Input: Encodable { let skillID: UUID; let agentID: UUID; let assigned: Bool; let expectedVersion: Int }
         let command = try WorkspaceCommand(type: "skill.assign", workspaceID: identity.workspaceID,

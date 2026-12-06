@@ -1,3 +1,5 @@
+// Проверяет выполнение запросов модели и обработку её шагов в рантайме.
+
 import OriDomain
 import Foundation
 import Testing
@@ -8,6 +10,7 @@ private actor ToolCounter: WorkspaceToolExecuting {
         .object(["type": .string("object"), "properties": .object(["value": .object(["type": .string("string")])]),
                  "required": .array([.string("value")])]))]
     private(set) var count = 0
+    // Выполняет данные для `execute` с учётом `call`.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         count += 1
         return .object(["saved": .bool(true)])
@@ -15,6 +18,7 @@ private actor ToolCounter: WorkspaceToolExecuting {
 }
 private actor LoopModel: ChatModel {
     private(set) var requests: [ChatModelRequest] = []
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -33,9 +37,12 @@ private actor LoopModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Записывает запрос.
     private func record(_ request: ChatModelRequest) -> Int { requests.append(request); return requests.count }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `typedToolLoopPersistsRequestsCallsResultsAndUsageBeforeNextTurn`.
 @Test func typedToolLoopPersistsRequestsCallsResultsAndUsageBeforeNextTurn() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -87,6 +94,7 @@ private actor LoopModel: ChatModel {
     #expect(await restrictedModel.requests.first?.tools.isEmpty == true)
 }
 
+// Проверяет инструмент в сценарии `toolValidationRejectsUnknownFieldsAndTypesBeforeExecution`.
 @Test func toolValidationRejectsUnknownFieldsAndTypesBeforeExecution() async throws {
     let counter = ToolCounter()
     let registry = try WorkspaceToolRegistry(providers: [counter])
@@ -99,6 +107,8 @@ private actor LoopModel: ChatModel {
     #expect(await counter.count == 0)
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `processLockRejectsAnotherOwnerAndReleasesOnClose`.
 @Test func processLockRejectsAnotherOwnerAndReleasesOnClose() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

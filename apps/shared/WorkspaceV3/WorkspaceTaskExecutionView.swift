@@ -1,3 +1,5 @@
+// Показывает задачи активного разговора и действия, доступные в текущем состоянии выполнения.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -9,6 +11,7 @@ struct WorkspaceTaskExecutionView: View {
     @State private var goal = ""
     @State private var executorID: UUID?
     @State private var projectID: UUID?
+    // Экран показывает либо задачи чата, либо одну выбранную задачу. Новые запуски находятся сверху.
     private var tasks: [OriV3.Task] {
         let tasks = (store.snapshot.tasks ?? []).filter { task in
             if let taskID { return task.metadata.id == taskID }
@@ -16,7 +19,9 @@ struct WorkspaceTaskExecutionView: View {
         }
             .sorted { $0.metadata.createdAt > $1.metadata.createdAt }
         #if os(iOS)
-        if let selected = tasks.first(where: { $0.metadata.id == store.selectedRecordID }) { return [selected] }
+        if let focusedTask = store.focusedTask, tasks.contains(where: { $0.metadata.id == focusedTask.metadata.id }) {
+            return [focusedTask]
+        }
         #endif
         return tasks
     }
@@ -35,8 +40,12 @@ struct WorkspaceTaskExecutionView: View {
             .onChange(of: executorID) { _, _ in projectID = nil }
             Button(store.t("Start")) {
                 let submitted = goal
+                let conversationID = store.selectedConversationID
                 _Concurrency.Task {
+                    // Пользователь мог переключить чат до начала асинхронной отправки.
+                    guard store.selectedConversationID == conversationID else { return }
                     let success = if let executorID { await store.delegateTask(goal: submitted, deviceID: executorID, projectID: projectID) } else { await store.createTask(goal: submitted, projectID: projectID) }
+                    // Пока задача создавалась, пользователь мог уже начать вводить новую цель.
                     if success, goal == submitted { goal = "" }
                 }
             }.buttonStyle(WorkspaceButtonStyle()).disabled(store.busy || goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -56,7 +65,15 @@ struct WorkspaceTaskExecutionView: View {
                     } else {
                         Text(task.goal).font(.headline).textSelection(.enabled)
                     }
-                    WorkspaceTaskStateLabel(state: task.state).font(.callout).foregroundStyle(.secondary)
+                    HStack {
+                        WorkspaceTaskStateLabel(state: task.state).font(.callout).foregroundStyle(.secondary)
+                        #if os(iOS)
+                        if store.focusedTask == nil {
+                            Spacer()
+                            PhoneTaskMenu(task: task)
+                        }
+                        #endif
+                    }
                     let local = task.execution.executorDeviceId == store.snapshot.localDeviceID && (task.executionMode == .local_owned || task.executionMode == .delegated)
                     if !local, task.executionMode == .delegated {
                         Text(store.language == "ru" ? "Ожидает выбранный Mac. Ori на Mac должен быть открыт; результат появится после синхронизации." : "Waiting for the selected Mac. Ori must be open there; results appear after sync.").font(.caption).foregroundStyle(.secondary)
@@ -83,6 +100,7 @@ struct WorkspaceTaskExecutionView: View {
             WorkspaceFeedback()
         }.frame(maxWidth: 780, alignment: .leading).frame(maxWidth: .infinity)
     }
+    // Определяет результат `operationTitle` по `task`.
     private func operationTitle(for task: OriV3.Task) -> String? {
         let ru = store.language == "ru"
         switch task.goal {
@@ -95,8 +113,8 @@ struct WorkspaceTaskExecutionView: View {
         default: return nil
         }
     }
+    // Обрабатывает системное событие `control` с параметрами `action`, `task`.
     private func control(_ action: WorkspaceAction, task: OriV3.Task) {
-        store.selectedRecordID = task.metadata.id
-        _Concurrency.Task { await store.perform(action) }
+        _Concurrency.Task { await store.perform(action, task: task) }
     }
 }

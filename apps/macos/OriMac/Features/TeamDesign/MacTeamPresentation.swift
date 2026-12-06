@@ -1,3 +1,5 @@
+// Готовит состояние, общее для экранов командного пространства.
+
 import Foundation
 import Observation
 
@@ -24,6 +26,7 @@ final class MacTeamPresentation {
     var selectedDocumentID = "sop"
     var selectedTemplateID = "builder"
 
+    // Создаёт `MacTeamPresentation` из `demo`.
     init(demo: MacDemoSession? = nil) { self.demo = demo ?? MacDemoSession() }
 
     var agents: [MacTeamAgent] { demo.state.agents }
@@ -80,6 +83,7 @@ final class MacTeamPresentation {
     }
     var pendingEmail: MacDemoEmail? { demo.state.emails.first { $0.id == selectedEmailID } }
     var canSendEmail: Bool { demo.canSendEmail(selectedEmailID) }
+    // Определяет результат `dateLabel` по `date`.
     func dateLabel(_ date: Date) -> String {
         date.formatted(
             .dateTime.day().month(.abbreviated).hour().minute().locale(
@@ -91,17 +95,22 @@ final class MacTeamPresentation {
     }
     var usageFraction: Double { min(1, Double(settings.usedActions) / Double(settings.weeklyLimit)) }
 
+    // Возвращает участников по `group`.
     func members(of group: MacDemoGroup) -> [MacTeamAgent] {
         group.agentIDs.compactMap { id in agents.first { $0.id == id } }
     }
 
+    // Возвращает агента по `id`.
     func agent(for id: String) -> MacTeamAgent { agents.first { $0.id == id } ?? agents[0] }
+    // Показывает настройки.
     func showSettings() {
         sheet = nil
         settingsVisible = true
     }
+    // Закрывает настройки.
     func closeSettings() { settingsVisible = false }
 
+    // Открывает данные для `open` с учётом `selection`.
     func open(_ selection: MacTeamSelection) {
         self.selection = selection
         if case .agent(let id) = selection { lastAgentID = id }
@@ -116,11 +125,13 @@ final class MacTeamPresentation {
             }
         }
     }
+    // Сохраняет агента.
     func saveAgent(_ agent: MacTeamAgent, openConversation: Bool = true) {
         demo.saveAgent(agent)
         if openConversation { open(.agent(agent.id)) }
         sheet = nil
     }
+    // Отправляет черновик.
     func sendDraft() {
         demo.send(
             draft, conversation: conversationKey, agentID: agent.id,
@@ -132,31 +143,38 @@ final class MacTeamPresentation {
         attachedDocumentIDs = []
         selectedSkill = false
     }
+    // Отправляет текст.
     func send(_ text: String) {
         draft = text
         sendDraft()
     }
+    // Показывает адрес электронной почты.
     func showEmail(_ id: String) {
         selectedEmailID = id
         sheet = .email
     }
+    // Показывает документ.
     func showDocument(_ id: String) {
         selectedDocumentID = id
         sheet = .document
     }
+    // Редактирует память.
     func editMemory(_ id: String? = nil) {
         editingMemoryID = id
         sheet = .memory
     }
+    // Редактирует навык.
     func editSkill(_ id: String? = nil) {
         editingSkillID = id
         sheet = .skill
     }
+    // Импортирует результат операции `importTemplate`.
     func importTemplate() {
         let id = demo.importTemplate(template)
         sheet = nil
         open(.agent(id))
     }
+    // Запускает регулярное действие.
     func runRoutine(_ id: String) {
         guard let routine = routines.first(where: { $0.id == id }) else { return }
         demo.runRoutine(id)

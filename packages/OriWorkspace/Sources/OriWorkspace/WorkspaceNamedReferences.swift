@@ -1,3 +1,5 @@
+// Разрешает имена из запроса в ссылки на записи, известные рабочему пространству.
+
 import Foundation
 
 /// Finds complete known names in display text, choosing longer names before overlapping ones.
@@ -9,6 +11,7 @@ public enum WorkspaceNamedReferences {
         public let lengthUTF16: Int
     }
     public typealias Reference = NamedReference<UUID>
+    // Ищет текст.
     public static func find<ID: Hashable & Sendable>(_ text: String, names: [ID: String]) throws -> [NamedReference<ID>] {
         let textRange = NSRange(location: 0, length: text.utf16.count)
         var references: [NamedReference<ID>] = []
@@ -28,7 +31,9 @@ public enum WorkspaceNamedReferences {
     /// NSCache is thread-safe; each immutable expression can serve concurrent model/UI readers.
     private final class ExpressionCache: @unchecked Sendable {
         private let cache = NSCache<NSString, NSRegularExpression>()
+        // Создаёт `ExpressionCache` и подготавливает его начальное состояние.
         init() { cache.countLimit = 512; cache.totalCostLimit = 512 * 1024 }
+        // Определяет результат `expression` по `pattern`.
         func expression(_ pattern: String) throws -> NSRegularExpression {
             if let expression = cache.object(forKey: pattern as NSString) { return expression }
             let expression = try NSRegularExpression(pattern: pattern, options: [.caseInsensitive])

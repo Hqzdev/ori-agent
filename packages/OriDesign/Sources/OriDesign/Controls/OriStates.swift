@@ -1,3 +1,5 @@
+// Собирает компоненты для отображения отсутствия данных и других состояний.
+
 //
 //  OriStates.swift
 //  OriDesign
@@ -65,6 +67,7 @@ public struct OriStatusLabel: View {
     private let status: OriStatus
     private let role: OriTextRole
 
+    // Создаёт `OriStatusLabel` с указанными значениями `text`, `status`, `role`.
     public init(_ text: String, status: OriStatus, role: OriTextRole = .caption) {
         self.text = text
         self.status = status
@@ -91,6 +94,7 @@ public struct OriStatusPill: View {
     private let text: String
     private let status: OriStatus
 
+    // Создаёт `OriStatusPill` с указанными значениями `text`, `status`.
     public init(_ text: String, status: OriStatus) {
         self.text = text
         self.status = status
@@ -119,6 +123,7 @@ public struct OriEmptyState: View {
     private let actionTitle: String?
     private let action: (() -> Void)?
 
+    // Собирает исходные данные для `OriEmptyState`, включая `symbol`, `title`, `message`.
     public init(symbol: String, title: String, message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.symbol = symbol
         self.title = title
@@ -154,6 +159,7 @@ public struct OriEmptyState: View {
 public struct OriLoadingState: View {
     private let label: String
 
+    // Создаёт `OriLoadingState` из `label`.
     public init(_ label: String = "Loading…") { self.label = label }
 
     public var body: some View {
@@ -173,6 +179,7 @@ public struct OriErrorState: View {
     private let retryTitle: String
     private let retry: (() -> Void)?
 
+    // Создаёт `OriErrorState` с указанными значениями `message`, `retryTitle`, `retry`.
     public init(_ message: String, retryTitle: String = "Try again", retry: (() -> Void)? = nil) {
         self.message = message
         self.retryTitle = retryTitle

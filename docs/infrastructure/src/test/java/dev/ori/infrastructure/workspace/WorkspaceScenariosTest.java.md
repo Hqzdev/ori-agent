@@ -2,7 +2,7 @@
 
 Проверяет локальные сценарии аккаунта, транзакции команд, изоляцию владельцев, разрешения, курсоры, изменения контекста и восстановление планирования.
 
-[Исходник: `backend/infrastructure/src/test/java/dev/ori/infrastructure/workspace/WorkspaceScenariosTest.java`](../../../../../../../../../backend/infrastructure/src/test/java/dev/ori/infrastructure/workspace/WorkspaceScenariosTest.java)
+[Исходник: `backend/infrastructure/test/dev/ori/infrastructure/workspace/WorkspaceScenariosTest.java`](../../../../../../../../../backend/infrastructure/test/dev/ori/infrastructure/workspace/WorkspaceScenariosTest.java)
 
 Модуль: [infrastructure](../../../../../../../README.md). Раздел: [Проверки адаптеров и сценариев](index.md).
 

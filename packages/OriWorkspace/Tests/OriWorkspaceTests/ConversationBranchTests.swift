@@ -1,8 +1,12 @@
+// Проверяет связь новой ветки чата с исходным сообщением и использование истории.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `branchesStaySeparateAndCopyOnlyTheSelectedDialoguePrefix`.
 @Test func branchesStaySeparateAndCopyOnlyTheSelectedDialoguePrefix() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

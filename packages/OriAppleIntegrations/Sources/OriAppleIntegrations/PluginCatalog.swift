@@ -1,3 +1,5 @@
+// Собирает сведения об интеграциях для экранов выбора и подключения.
+
 import Foundation
 
 public enum ApplePluginID: String, Codable, CaseIterable, Sendable {
@@ -124,6 +126,7 @@ public enum PluginCatalog {
         entry("loom", "Loom", "Видеозаписи и обновления команды.", "PluginLoom", "Общение", ["videos.read", "videos.create"])
     ]
     public static var all: [PluginCatalogEntry] { apple + external }
+    // Возвращает запись по `id`.
     private static func entry(_ id: String, _ name: String, _ summary: String, _ asset: String, _ category: String,
                               _ scopes: [String] = []) -> PluginCatalogEntry {
         .init(id: id, name: name, summary: summary, asset: asset, category: category, scopes: scopes)
@@ -133,6 +136,7 @@ public enum PluginCatalog {
 public struct AppleResource: Identifiable, Codable, Equatable, Sendable {
     public let id: String
     public let name: String
+    // Создаёт `AppleResource` с указанными значениями `id`, `name`.
     public init(id: String, name: String) { self.id = id; self.name = name }
 }
 

@@ -1,3 +1,5 @@
+// Проверяет получение и вызов инструмента MCP из рабочего пространства.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -5,12 +7,16 @@ import Foundation
 
 private actor MCPVerificationCredentials: WorkspaceCredentialStore {
     var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
 private struct MCPVerificationModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             if request.messages.last?.role == "tool" {
@@ -30,18 +36,22 @@ private struct MCPVerificationModel: ChatModel {
 }
 
 @main struct VerifyMCPExecution {
+    // Получает обязательное значение `condition` или сообщает об ошибке.
     static func require(_ condition: Bool, _ message: String = "MCP verification failed") { precondition(condition, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(10))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "MCP verification timed out")
     }
+    // Подтверждает выполнение.
     @MainActor static func approve(_ service: LocalWorkspaceService) async throws {
         try await wait { service.appleIntegrations.interactions.pending != nil }
         let pending = service.appleIntegrations.interactions.pending!
         precondition(pending.title.contains("MCP") && pending.details.contains("request"))
         service.appleIntegrations.interactions.finish(pending.id, result: .success(.bool(true)))
     }
+    // Запускает сценарий `VerifyMCPExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

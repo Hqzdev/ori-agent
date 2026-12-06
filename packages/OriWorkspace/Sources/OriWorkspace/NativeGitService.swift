@@ -1,3 +1,5 @@
+// Обслуживает Git-операции в проектах, доступных нативному исполнителю.
+
 #if os(macOS)
 import CryptoKit
 import Darwin
@@ -19,8 +21,10 @@ public actor NativeGitService {
     private let engine: NativeProcessEngine
     private var commits: [UUID: CommitPreparation] = [:]
     private var pushes: [UUID: PushPreparation] = [:]
+    // Создаёт `NativeGitService` из `engine`.
     public init(engine: NativeProcessEngine) { self.engine = engine }
 
+    // Выполняет операцию в текущем контексте.
     public func perform(_ operation: NativeRequest.Operation, command: NativeCommand, parameters p: [String: String]) async throws -> ChatJSON {
         let root = try await repository(command)
         switch operation {
@@ -178,22 +182,28 @@ public actor NativeGitService {
         default: throw NativeExecutionError.invalidRequest
         }
     }
+    // Возвращает хранилище по `c`.
     private func repository(_ c: NativeCommand) async throws -> String {
         let actual = try await git(c, ["rev-parse", "--show-toplevel"]).trimmingCharacters(in: .whitespacesAndNewlines)
         let root = URL(fileURLWithPath: c.root).resolvingSymlinksInPath().standardizedFileURL.path
         guard URL(fileURLWithPath: actual).resolvingSymlinksInPath().path == root else { throw NativeExecutionError.accessDenied }; return root
     }
+    // Получает результат `head` через сервис с параметрами `c`.
     private func head(_ c: NativeCommand) async throws -> String { try await git(c, ["rev-parse", "HEAD"]).trimmingCharacters(in: .whitespacesAndNewlines) }
+    // Возвращает ветку Git по `c`.
     private func branch(_ c: NativeCommand) async throws -> String { try await git(c, ["symbolic-ref", "--quiet", "--short", "HEAD"]).trimmingCharacters(in: .whitespacesAndNewlines) }
+    // Проверяет входные данные по `name` и отклоняет неподходящие значения.
     private func validateBranch(_ name: String) throws {
         guard name.range(of: #"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$"#, options: .regularExpression) != nil,
               !name.contains(".."), !name.contains("//"), !name.hasSuffix("/"), !name.hasSuffix(".lock"),
               !["main", "master"].contains(name), !name.hasSuffix("/main") else { throw NativeExecutionError.accessDenied }
     }
+    // Настраивает ограничение доступа для `c`.
     private func protect(_ c: NativeCommand, branch: String) async throws {
         try validateBranch(branch)
         if let value = try? await git(c, ["symbolic-ref", "refs/remotes/origin/HEAD"]), value.trimmingCharacters(in: .whitespacesAndNewlines) == "refs/remotes/origin/" + branch { throw NativeExecutionError.accessDenied }
     }
+    // Получает результат `gitIdentity` через сервис с параметрами `c`.
     private func gitIdentity(_ c: NativeCommand) async throws -> [String: String] {
         var result: [String: String] = [:]
         for (key, names) in [("user.name", ["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"]), ("user.email", ["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"])] {
@@ -203,6 +213,7 @@ public actor NativeGitService {
         }
         return result
     }
+    // Возвращает снимок состояния по `files`.
     private func snapshot(files: NativeProjectFiles, paths: [String]) throws -> [String: String] {
         var values: [String: String] = [:]
         for path in paths {
@@ -216,18 +227,23 @@ public actor NativeGitService {
         }
         return values
     }
+    // Определяет результат `fileHash` по `url`.
     private func fileHash(_ url: URL) throws -> String {
         guard FileManager.default.fileExists(atPath: url.path) else { return "missing" }
         return NativeProjectFiles.hash(try Data(contentsOf: url))
     }
+    // Возвращает обязательное значение `required` по `p` или сообщает об ошибке.
     private func required(_ p: [String: String], _ key: String) throws -> String {
         guard let value = p[key], !value.isEmpty, value.utf8.count <= 32 * 1024, !value.contains("\0") else { throw NativeExecutionError.invalidRequest }; return value
     }
+    // Определяет результат `preparationID` по `p`.
     private func preparationID(_ p: [String: String]) throws -> UUID { guard let id = UUID(uuidString: try required(p, "preparation_id")) else { throw NativeExecutionError.invalidRequest }; return id }
+    // Выполняет действие `prune` в `NativeGitService`.
     private func prune() {
         commits = commits.filter { $0.value.expires > Date() }; pushes = pushes.filter { $0.value.expires > Date() }
         if commits.count > 100 { commits.removeAll() }; if pushes.count > 100 { pushes.removeAll() }
     }
+    // Получает результат `git` через сервис с параметрами `c`, `args`.
     private func git(_ c: NativeCommand, _ args: [String], environment: [String: String] = [:]) async throws -> String {
         var env = ["HOME": NSHomeDirectory(), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "TMPDIR": FileManager.default.temporaryDirectory.path,
             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]

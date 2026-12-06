@@ -1,3 +1,5 @@
+// Показывает закрепления отдельно от обычной ленты сообщений.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -101,6 +103,7 @@ struct PhonePinnedMessagesList: View {
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
 
+    // Определяет результат `author` по `message`.
     private func author(of message: OriV3.Message) -> String {
         if message.role == .user { return store.t("You") }
         return store.snapshot.agents.first { $0.metadata.id == message.authorAgentId }?.name ?? "Ori"

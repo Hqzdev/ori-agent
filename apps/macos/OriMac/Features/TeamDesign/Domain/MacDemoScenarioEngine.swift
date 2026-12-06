@@ -1,6 +1,9 @@
+// Продвигает демонстрационный сценарий по ожидаемым действиям пользователя.
+
 import Foundation
 
 struct MacDemoScenarioEngine {
+    // Возвращает ответ запрос.
     func respond(
         to request: String, agentID: String, groupIDs: [String] = [], allowScheduling: Bool = true,
         isSkillRun: Bool = false,
@@ -11,6 +14,7 @@ struct MacDemoScenarioEngine {
         let draftableMailLabels = Set(
             state.connections.filter { $0.pluginID == "gmail" && $0.allowRead && $0.allowDraft }.map(\.label))
         let readableServices = Set(state.connections.filter(\.allowRead).map(\.pluginID))
+        // Отвечает текст.
         func reply(_ text: String, _ kind: MacDemoMessage.Kind = .text, _ reference: String? = nil) -> [MacDemoMessage]
         {
             [.init(authorID: author.id, text: text, kind: kind, referenceID: reference)]
@@ -298,6 +302,7 @@ struct MacDemoScenarioEngine {
             .suggestions)
     }
 
+    // Определяет результат `requestedBudget` по `text`.
     private func requestedBudget(_ text: String) -> Double {
         let expression = try? NSRegularExpression(pattern: #"(?:до|under|бюджет|<)\s*\$?\s*(\d+(?:[.,]\d+)?)"#)
         guard let match = expression?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
@@ -307,6 +312,7 @@ struct MacDemoScenarioEngine {
         return value
     }
 
+    // Определяет результат `requestedTime` по `text`.
     private func requestedTime(_ text: String) -> String {
         if let range = text.range(of: #"\b([01]?\d|2[0-3]):[0-5]\d\b"#, options: .regularExpression) {
             let value = String(text[range])
@@ -320,6 +326,7 @@ struct MacDemoScenarioEngine {
         return "09:00"
     }
 
+    // Определяет результат `quotedName` по `text`.
     private func quotedName(_ text: String) -> String? {
         guard let start = text.firstIndex(where: { "«\"".contains($0) }),
             let end = text[text.index(after: start)...].firstIndex(where: { "»\"".contains($0) })

@@ -2,7 +2,7 @@
 
 Состояния временного права выполнения. Отличает активную, освобождённую и просроченную аренду.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/LeaseState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/LeaseState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/LeaseState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/LeaseState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

@@ -1,3 +1,5 @@
+// Собирает параметры повторения и выполнения расписания перед сохранением.
+
 import OriDesign
 import OriDomain
 import Foundation
@@ -75,6 +77,7 @@ struct PhoneScheduleEditor: View {
         return values
     }
 
+    // Определяет результат `dayName` по `weekday`.
     private func dayName(_ weekday: Int) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: store.language == "ru" ? "ru_RU" : "en_GB")

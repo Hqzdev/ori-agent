@@ -1,3 +1,5 @@
+// Даёт рабочему пространству платформенную навигацию и общие элементы iPhone.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -9,6 +11,7 @@ struct PhoneWorkspaceView: View {
     @State private var confirmingDisconnect = false
     @AppStorage(ThemeStore.defaultsKey) private var theme: ThemePreference = .system
 
+    // Создаёт `PhoneWorkspaceView` с переданными зависимостями для выполнения его операций.
     init(client: BackendClient, disconnect: @escaping () -> Void) {
         self.client = client
         self.disconnect = disconnect

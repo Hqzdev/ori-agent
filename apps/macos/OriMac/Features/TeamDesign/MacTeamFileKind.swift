@@ -1,9 +1,12 @@
+// Классифицирует входные файлы для отображения в командном пространстве Mac.
+
 import OriDesign
 import Foundation
 
 nonisolated enum MacTeamFileKind {
     case document, spreadsheet, presentation, code
 
+    // Создаёт `MacTeamFileKind` из `filename`.
     init(filename: String) {
         let suffix = (filename.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).pathExtension.lowercased()
         switch suffix {

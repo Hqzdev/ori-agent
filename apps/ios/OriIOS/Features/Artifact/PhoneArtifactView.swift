@@ -1,3 +1,5 @@
+// Открывает результат работы из разговора для просмотра на iPhone.
+
 import OriAPI
 import OriDesign
 import SwiftUI

@@ -1,3 +1,5 @@
+// Выводит доступные фотографии внутри сценария вложения, сохраняя контекст разговора.
+
 import OriDesign
 import PhotosUI
 import SwiftUI

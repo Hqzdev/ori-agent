@@ -1,3 +1,5 @@
+// Обрабатывает файлы в контексте выбранного нативного проекта.
+
 #if os(macOS)
 import CryptoKit
 import Foundation
@@ -5,12 +7,14 @@ import Foundation
 /// Scoped file operations are separate from the explicitly trusted, unrestricted command runner.
 public struct NativeProjectFiles: Sendable {
     private let root: URL
+    // Создаёт `NativeProjectFiles` из `root`.
     public init(root: String) throws {
         let url = URL(fileURLWithPath: root).standardizedFileURL.resolvingSymlinksInPath()
         var directory: ObjCBool = false
         guard root.hasPrefix("/"), FileManager.default.fileExists(atPath: url.path, isDirectory: &directory), directory.boolValue else { throw NativeExecutionError.accessDenied }
         self.root = url
     }
+    // Возвращает адрес по `path`.
     func url(_ path: String, directory: Bool = false) throws -> URL {
         guard !path.hasPrefix("/"), !path.contains("\0"), path.utf8.count <= 4096 else { throw NativeExecutionError.accessDenied }
         let candidate = root.appendingPathComponent(path).standardizedFileURL.resolvingSymlinksInPath()
@@ -22,6 +26,7 @@ public struct NativeProjectFiles: Sendable {
         }
         return candidate
     }
+    // Читает путь.
     public func read(_ path: String) throws -> ChatJSON {
         let target = try url(path)
         let attributes = try FileManager.default.attributesOfItem(atPath: target.path)
@@ -30,6 +35,7 @@ public struct NativeProjectFiles: Sendable {
         guard String(data: data, encoding: .utf8) != nil else { throw NativeExecutionError.invalidRequest }
         return .object(["path": .string(path), "content": .string(String(decoding: data.prefix(48_000), as: UTF8.self)), "sha256": .string(Self.hash(data)), "truncated": .bool(data.count > 48_000)])
     }
+    // Записывает путь.
     public func write(_ path: String, content: String, expectedHash: String) throws -> ChatJSON {
         let target = try url(path)
         guard content.utf8.count <= 48 * 1024 else { throw NativeExecutionError.invalidRequest }
@@ -53,6 +59,7 @@ public struct NativeProjectFiles: Sendable {
         if let coordinationError { throw coordinationError }; if let failure { throw failure }
         return .object(["path": .string(path), "sha256": .string(Self.hash(Data(content.utf8))), "state": .string("succeeded")])
     }
+    // Ищет файлы проекта.
     public func search(_ query: String) throws -> ChatJSON {
         guard !query.isEmpty, query.utf8.count <= 1000 else { throw NativeExecutionError.invalidRequest }
         let excluded: Set<String> = [".git", ".build", "node_modules", ".gradle", "DerivedData"]
@@ -74,6 +81,7 @@ public struct NativeProjectFiles: Sendable {
         }
         return .object(["matches": .array(results), "truncated": .bool(inspected > 10_000 || results.count >= 100)])
     }
+    // Хеширует данные.
     static func hash(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 }
 #endif

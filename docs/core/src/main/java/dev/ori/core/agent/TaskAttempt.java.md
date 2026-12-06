@@ -2,7 +2,7 @@
 
 Отдельная ранняя попытка выполнения задачи. Связывает назначение и сессию с номером попытки, статусом и сведениями о результате.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/TaskAttempt.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/TaskAttempt.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/TaskAttempt.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/TaskAttempt.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

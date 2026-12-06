@@ -1,3 +1,5 @@
+// Хранит промежуточное состояние нажатия для различения действий указателем.
+
 import SwiftUI
 
 /// Read at activation time because a native button can queue its action before
@@ -5,9 +7,12 @@ import SwiftUI
 @MainActor final class MacTeamPressState {
     private var menuOpen = false
 
+    // Начинает меню.
     func beginMenu() { menuOpen = true }
+    // Завершает меню.
     func endMenu() { menuOpen = false }
 
+    // Активирует действие.
     func activate(_ action: () -> Void) {
         guard !menuOpen else { return }
         action()

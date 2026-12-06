@@ -1,3 +1,5 @@
+// Адаптирует распознавание речи на устройстве к голосовому вводу Ori.
+
 import AVFoundation
 import Foundation
 import Speech
@@ -11,8 +13,10 @@ import Speech
     private var analyzer: SpeechAnalyzer?
     private var results: Task<Void, Error>?
     private var transcript = VoiceTranscript()
+    // Создаёт `AppleVoiceInput` с исходными настройками.
     public init() {}
     /// Capability lookup only: no microphone permission or model downloads.
+    /// Преобразует входные данные в результат `supportedLocales`.
     public static func supportedLocales() async -> [Locale] {
         var identifiers = Set<String>()
         if SpeechTranscriber.isAvailable {
@@ -21,6 +25,7 @@ import Speech
         for locale in await DictationTranscriber.supportedLocales { identifiers.insert(locale.identifier.replacingOccurrences(of: "_", with: "-")) }
         return identifiers.sorted().map(Locale.init(identifier:))
     }
+    // Подготавливает входные данные.
     public func prepare(locale: Locale) async throws {
         self.locale = locale
         if SpeechTranscriber.isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
@@ -39,6 +44,7 @@ import Speech
         }
         guard allowed else { throw VoiceFailure.microphoneDenied }
     }
+    // Возвращает результат `module` для текущего состояния `AppleVoiceInput`.
     private func module() throws -> any SpeechModule {
         switch kind {
         case .speech: SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
@@ -46,6 +52,7 @@ import Speech
         case nil: throw VoiceFailure.languageUnavailable
         }
     }
+    // Запускает входные данные.
     public func start(update: @escaping @MainActor (String) -> Void, activity: @escaping @MainActor () -> Void,
                       failure: @escaping @MainActor (Error) -> Void) async throws {
         await stop()
@@ -90,13 +97,16 @@ import Speech
             engine.prepare(); try engine.start()
         } catch { await stop(); throw error }
     }
+    // Фиксирует получение текст.
     private func accept(_ text: String, start: Double, end: Double, update: (String) -> Void) {
         transcript.replace(start: start, end: end, text: text); update(transcript.text)
     }
+    // Останавливает работу `AppleVoiceInput`.
     private func stopCapture() {
         if let engine { engine.stop(); engine.inputNode.removeTap(onBus: 0) }
         engine = nil; capture?.finish(); capture = nil
     }
+    // Завершает входные данные.
     public func finish() async throws -> String {
         stopCapture()
         guard let analyzer else { return transcript.text }
@@ -111,6 +121,7 @@ import Speech
             return transcript.text
         } catch { await stop(); throw error }
     }
+    // Останавливает входные данные.
     public func stop() async {
         stopCapture()
         results?.cancel(); let old = analyzer; analyzer = nil
@@ -121,6 +132,7 @@ import Speech
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         #endif
     }
+    // Активирует звук.
     static func activateAudio() throws {
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()

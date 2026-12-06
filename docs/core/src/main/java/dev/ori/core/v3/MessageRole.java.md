@@ -2,7 +2,7 @@
 
 Роль сообщения при построении истории и модельного запроса: пользователь, ассистент, инструмент или система.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/MessageRole.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/MessageRole.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/MessageRole.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/MessageRole.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

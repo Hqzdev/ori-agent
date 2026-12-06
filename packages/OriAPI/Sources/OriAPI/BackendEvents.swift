@@ -1,9 +1,13 @@
+// Получает события сервера, чтобы клиент мог обновляться без повторного запроса после каждой правки.
+
 import Foundation
 
 public struct BackendEventStream: Sendable {
     private let session: URLSession
+    // Создаёт `BackendEventStream` из `session`.
     public init(session: URLSession = .shared) { self.session = session }
 
+    // Возвращает события по `baseURL`.
     public func events(baseURL: URL, token: String, after: Int64) -> AsyncThrowingStream<
         BackendEvent, any Error
     > {

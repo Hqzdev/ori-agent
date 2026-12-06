@@ -1,3 +1,5 @@
+// Управляет резервной копией рабочего пространства в облаке.
+
 import enum OriDomain.OriV3
 import CryptoKit
 import Foundation
@@ -12,41 +14,53 @@ public struct WorkspaceCloudBackupManifest: Codable, Equatable, Sendable {
 }
 
 public protocol WorkspaceCloudBackupTransport: Sendable {
+    // Возвращает `manifests` для `WorkspaceCloudBackupTransport`.
     func manifests() async throws -> [WorkspaceCloudBackupManifest]
+    // Начинает транспорт.
     func begin(_ manifest: WorkspaceCloudBackupManifest) async throws
+    // Отправляет транспорт.
     func upload(snapshotID: UUID, part: Int, data: Data) async throws
+    // Обрабатывает `commit` с данными `snapshotID`.
     func commit(snapshotID: UUID) async throws
+    // Загружает с сервера транспорт.
     func download(snapshotID: UUID, part: Int) async throws -> Data
 }
 
 public struct WorkspaceHTTPBackupTransport: WorkspaceCloudBackupTransport {
     private let http: WorkspaceCloudHTTP
     private let authorization: any WorkspaceCloudAuthorization
+    // Создаёт `WorkspaceHTTPBackupTransport` с указанными значениями `http`, `authorization`.
     public init(http: WorkspaceCloudHTTP, authorization: any WorkspaceCloudAuthorization) {
         self.http = http; self.authorization = authorization
     }
+    // Получает результат `manifests` через сервис.
     public func manifests() async throws -> [WorkspaceCloudBackupManifest] {
         try await http.request([WorkspaceCloudBackupManifest].self, method: "GET", path: ["v1", "workspace", "backups"],
             accessToken: authorization.accessToken())
     }
+    // Начинает транспорт.
     public func begin(_ manifest: WorkspaceCloudBackupManifest) async throws {
         try await http.empty(method: "POST", path: ["v1", "workspace", "backups"],
             body: JSONEncoder().encode(manifest), accessToken: authorization.accessToken())
     }
+    // Отправляет транспорт.
     public func upload(snapshotID: UUID, part: Int, data: Data) async throws {
         struct Part: Encodable { let data: Data }
         try await http.empty(method: "POST", path: path(snapshotID, part: part),
             body: JSONEncoder().encode(Part(data: data)), accessToken: authorization.accessToken())
     }
+    // Обрабатывает `commit` с данными `snapshotID`.
     public func commit(snapshotID: UUID) async throws {
         try await http.empty(method: "POST", path: ["v1", "workspace", "backups", snapshotID.uuidString, "commit"],
             accessToken: authorization.accessToken())
     }
+    // Загружает с сервера транспорт.
     public func download(snapshotID: UUID, part: Int) async throws -> Data {
         struct Part: Decodable, Sendable { let data: Data }
         return try await http.request(Part.self, method: "GET", path: path(snapshotID, part: part),
             accessToken: authorization.accessToken()).data
     }
+    // Возвращает путь по `id`.
     private func path(_ id: UUID, part: Int) -> [String] { ["v1", "workspace", "backups", id.uuidString, "parts", String(part)] }
 }
 
@@ -65,10 +79,12 @@ public actor WorkspaceCloudBackup {
     private static let chunkBytes = 524_288
     private static let maximumBytes = 32 * 1024 * 1024
 
+    // Создаёт `WorkspaceCloudBackup` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, transport: any WorkspaceCloudBackupTransport) {
         self.repository = repository; self.identity = identity; self.transport = transport
     }
 
+    // Запускает резервную копию.
     public func start() {
         guard observer == nil else { return }
         observer = Task { [weak self, repository] in
@@ -93,6 +109,7 @@ public actor WorkspaceCloudBackup {
         }
     }
 
+    // Останавливает резервную копию.
     public func stop() async {
         let workers = [observer, poller].compactMap { $0 }
         observer = nil; poller = nil
@@ -104,12 +121,14 @@ public actor WorkspaceCloudBackup {
     }
 
     /// Foreground refreshes are best-effort; failures are retained in diagnostics and retried.
+    /// Обновляет резервную копию.
     public func refresh() async {
         do { try await synchronize() }
         catch is CancellationError { return }
         catch { reportFailure(error) }
     }
 
+    // Синхронизирует резервную копию.
     public func synchronize() async throws {
         if let active { return try await active.value }
         let worker = Task { try await self.performSync() }
@@ -118,6 +137,7 @@ public actor WorkspaceCloudBackup {
         try await worker.value
     }
 
+    // Выполняет синхронизацию.
     private func performSync() async throws {
         // Receiving and sending are independent. A full upload quota or a failed local
         // snapshot must never prevent this device from receiving the account's chats.
@@ -132,6 +152,7 @@ public actor WorkspaceCloudBackup {
         if let failure { throw failure }
     }
 
+    // Отправляет результат операции `uploadLatestSnapshot`.
     private func uploadLatestSnapshot() async throws {
         // Finish an interrupted immutable upload before publishing newer local edits.
         if pending != nil { try await uploadPendingSnapshot() }
@@ -146,6 +167,7 @@ public actor WorkspaceCloudBackup {
         try await uploadPendingSnapshot()
     }
 
+    // Отправляет результат операции `uploadPendingSnapshot`.
     private func uploadPendingSnapshot() async throws {
         guard let pending else { return }
         try await transport.begin(pending.manifest)
@@ -160,6 +182,7 @@ public actor WorkspaceCloudBackup {
         self.pending = nil
     }
 
+    // Загружает с сервера снимки состояния.
     private func downloadSnapshots() async throws {
         try Task.checkCancellation()
         let manifests = try await transport.manifests()
@@ -176,6 +199,7 @@ public actor WorkspaceCloudBackup {
         if let failure { throw failure }
     }
 
+    // Загружает с сервера снимок состояния.
     private func downloadSnapshot(_ manifest: WorkspaceCloudBackupManifest) async throws {
         try Task.checkCancellation()
         guard manifest.byteCount > 0, manifest.byteCount <= Self.maximumBytes,
@@ -195,6 +219,7 @@ public actor WorkspaceCloudBackup {
         try await repository.installReplicaSnapshot(remote, identity: identity)
     }
 
+    // Передаёт сведения `reportFailure` с параметром `error`.
     private func reportFailure(_ error: any Error) {
         if case let WorkspaceCloudError.rejected(status, _) = error {
             logger.warning("Account synchronization will retry; HTTP status=\(status, privacy: .public)")
@@ -203,7 +228,9 @@ public actor WorkspaceCloudBackup {
             logger.warning("Account synchronization will retry; domain=\(failure.domain, privacy: .public) code=\(failure.code)")
         }
     }
+    // Вычисляет отпечаток байты.
     private static func digest(_ bytes: Data) -> String { SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() }
+    // Определяет результат `fingerprint` по `snapshot`.
     private static func fingerprint(_ snapshot: WorkspaceReplicaSnapshot) throws -> String {
         struct Content: Encodable {
             let watermark: WorkspaceVersionVector

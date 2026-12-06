@@ -1,3 +1,5 @@
+// Рисует составные части персонажа в рамках его геометрии.
+
 //
 //  OriDrawing.swift
 //  OriDesign
@@ -25,6 +27,7 @@ public struct OriDrawing: View {
     nonisolated public static let stageUnits: CGFloat = 170
     nonisolated public static let stageOrigin = CGPoint(x: 25, y: 58)
 
+    // Собирает исходные данные для `OriDrawing`, включая `role`, `pose`, `framing`.
     public init(role: OriRole = .ori, pose: OriPose = OriPose(), framing: OriFraming = .stage, elapsed: Double = 0) {
         self.role = role
         self.pose = pose
@@ -33,6 +36,7 @@ public struct OriDrawing: View {
     }
 
     /// Eye midpoint in the coordinate space of `frame`, used for pointer tracking.
+    /// Определяет результат `eyeCenter` по `frame`, `framing`.
     nonisolated public static func eyeCenter(in frame: CGRect, framing: OriFraming) -> CGPoint {
         let unit = OriGeometry.eyeMidpoint
         switch framing {
@@ -82,6 +86,7 @@ public struct OriDrawing: View {
         }
     }
 
+    // Обрабатывает `drawEye` с данными `index`, `pose`.
     nonisolated private static func drawEye(_ index: Int, pose: OriPose, in context: inout GraphicsContext, palette: OriInk) {
         let eye = palette.paper
         let x0 = OriGeometry.eyeX[index] + pose.gazeX * 1.5
@@ -141,6 +146,7 @@ public struct OriDrawing: View {
         context.fill(Path(notch), with: .color(palette.ink))
     }
 
+    // Обрабатывает `drawEffects` с данными `pose`, `elapsed`.
     nonisolated private static func drawEffects(pose: OriPose, elapsed: Double, in context: inout GraphicsContext, palette: OriInk) {
         if pose.sparks {
             for (cx, cy, r) in [(-8.0, 6.0, 9.0), (130.0, 22.0, 7.0)] {

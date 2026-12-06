@@ -1,3 +1,5 @@
+// Готовит фрагменты истории, из которых строится представление разговора.
+
 //
 //  ThreadBlocks.swift
 //  OriMac
@@ -164,6 +166,7 @@ struct TerminalBlock: View {
         .textSelection(.enabled)
     }
 
+    // Формирует `lineView` для показа на экране.
     @ViewBuilder
     private func lineView(_ line: TerminalLine) -> some View {
         switch line.tone {
@@ -206,6 +209,7 @@ struct PlanCard: View {
         .kCard(fill: .clear)
     }
 
+    // Формирует карточку для показа на экране.
     @ViewBuilder
     private func icon(for state: PlanState) -> some View {
         switch state {
@@ -219,6 +223,7 @@ struct PlanCard: View {
         }
     }
 
+    // Возвращает цвет по `state`.
     private func color(for state: PlanState) -> Color {
         switch state {
         case .done: K.text2
@@ -319,6 +324,7 @@ struct ChangesCard: View {
         .kCard()
     }
 
+    // Показывает шапку в нужной части интерфейса.
     private func header(compact: Bool) -> some View {
         HStack(spacing: 8) {
             KIcon("arrow.triangle.pull", size: 14, color: K.text3)

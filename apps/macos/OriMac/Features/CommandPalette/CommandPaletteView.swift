@@ -1,3 +1,5 @@
+// Показывает результат поиска по командам и передаёт выбранное действие приложению.
+
 import OriDesign
 import SwiftUI
 
@@ -93,6 +95,7 @@ struct CommandPaletteView: View {
             .onChange(of: selectedID) { _, id in if let id { reader.scrollTo(id, anchor: .center) } }
         }
     }
+    // Формирует `filePreview` для показа на экране.
     private func filePreview(_ entry: PaletteEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { preview = nil; searchFocused = true } label: {
@@ -112,21 +115,25 @@ struct CommandPaletteView: View {
             Spacer(minLength: 0)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
     }
+    // Формирует `hint` для показа на экране.
     private func hint(_ key: String, _ label: String) -> some View {
         HStack(spacing: 5) {
             Text(key).font(KFont.mono(11)).foregroundStyle(K.text2)
             Text(label).font(KFont.caption()).foregroundStyle(K.text3)
         }
     }
+    // Перемещает данные для `move` с учётом `offset`.
     private func move(_ offset: Int) {
         guard preview == nil, !results.isEmpty else { return }
         let index = results.firstIndex { $0.id == selectedID } ?? 0
         selectedID = results[(index + offset + results.count) % results.count].id
     }
+    // Активирует результат операции `activateSelected`.
     private func activateSelected() {
         guard preview == nil, let entry = results.first(where: { $0.id == selectedID }) else { return }
         activate(entry)
     }
+    // Активирует запись.
     private func activate(_ entry: PaletteEntry) {
         switch entry.action {
         case .file: preview = entry
@@ -138,8 +145,10 @@ struct CommandPaletteView: View {
         case .graph: dismiss(); app.showingSettings = false; app.openGraph()
         }
     }
+    // Открывает маршрут.
     private func navigate(_ route: CodeRoute) {
         dismiss(); app.showingSettings = false; app.product = .code; app.codeRoute = route
     }
+    // Закрывает результат операции `dismiss`.
     private func dismiss() { app.paletteVisible = false }
 }

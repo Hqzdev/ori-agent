@@ -1,3 +1,5 @@
+// Запускает вход через браузер из интерфейса iPhone.
+
 import OriDesign
 import SwiftUI
 

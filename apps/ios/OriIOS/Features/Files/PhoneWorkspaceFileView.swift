@@ -1,3 +1,5 @@
+// Даёт открыть файл рабочего пространства с учётом формата.
+
 import OriDesign
 import OriDomain
 import Foundation
@@ -42,6 +44,7 @@ struct PhoneWorkspaceFileView: View {
         .task(id: store.selectedFile?.metadata.id) { await load() }
     }
 
+    // Загружает файл.
     private func load() async {
         content = .loading; url = nil
         guard let file = store.selectedFile, let fileURL = PhoneWorkspaceFiles.url(for: file) else {
@@ -65,20 +68,26 @@ struct PhoneWorkspaceFileView: View {
 
 private struct PhoneQuickLookFile: UIViewControllerRepresentable {
     let url: URL
+    // Создаёт объект для передачи событий системного представления в SwiftUI.
     func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeUIViewController(context: Context) -> QLPreviewController {
         let controller = QLPreviewController()
         controller.dataSource = context.coordinator
         return controller
     }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateUIViewController(_ controller: QLPreviewController, context: Context) {
         if context.coordinator.url != url { context.coordinator.url = url; controller.reloadData() }
     }
 
     @MainActor final class Coordinator: NSObject, QLPreviewControllerDataSource {
         var url: URL
+        // Создаёт `Coordinator` из `url`.
         init(url: URL) { self.url = url }
+        // Определяет результат `numberOfPreviewItems` по `controller`.
         func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+        // Готовит предварительный просмотр данные для `previewController` с учётом `controller`.
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem { url as NSURL }
     }
 }

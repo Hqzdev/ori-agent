@@ -1,3 +1,5 @@
+// Связывает выбор папки в системном диалоге с локальным исполнителем сессии.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -9,6 +11,7 @@ import AppKit
 final class WorkspaceSessionDirectoryPicker {
     #if os(macOS)
     private var pending: NSOpenPanel?
+    // Выбирает данные для `choose` с учётом `purpose`.
     func choose(purpose: String, name: String?) async throws -> WorkspaceDirectoryChoice? {
         guard pending == nil else { throw NativeExecutionError.busy }
         let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true
@@ -40,15 +43,19 @@ final class WorkspaceSessionDirectoryPicker {
             }
         } onCancel: { _Concurrency.Task { @MainActor in panel.cancel(nil) } }
     }
+    // Останавливает работу `WorkspaceSessionDirectoryPicker`.
     func stop() { pending?.cancel(nil) }
     #else
+    // Выбирает данные для `choose` с учётом `purpose`.
     func choose(purpose: String, name: String?) async throws -> WorkspaceDirectoryChoice? { throw NativeExecutionError.unavailable }
+    // Останавливает работу `WorkspaceSessionDirectoryPicker`.
     func stop() {}
     #endif
 }
 
 @MainActor
 extension LocalWorkspaceService {
+    // Получает результат `sessionFileService` через сервис.
     func sessionFileService() async throws -> WorkspaceSessionFileService? {
         guard automaticSessionFiles else { return nil }
         if let sessionFiles { return sessionFiles }
@@ -57,9 +64,11 @@ extension LocalWorkspaceService {
             makeExecutor: makeNativeExecutor, choose: { purpose, name in try await picker.choose(purpose: purpose, name: name) })
         sessionFiles = value; return value
     }
+    // Получает результат `sessionFileTools` через сервис.
     func sessionFileTools() async throws -> WorkspaceSessionFileTools {
         try await WorkspaceSessionFileTools(service: sessionFileService(), repository: repository, identity: context())
     }
+    // Восстанавливает данные для `restoreBuiltInTools` с учётом `projection`.
     func restoreBuiltInTools(projection: WorkspaceProjection) async throws {
         var builtIn: Set<String> = []
         if automaticSessionFiles { builtIn.formUnion(WorkspaceSessionFileCatalog.toolIDs); builtIn.formUnion(["file_read", "document_create"]) }
@@ -76,6 +85,7 @@ extension LocalWorkspaceService {
                     modelID: revision.modelId, toolIDs: Set(revision.toolIds).union(tools).sorted(), accessMode: agent.accessMode))
         }
     }
+    // Запускает работу `LocalWorkspaceService`.
     func startSessionFiles() async {
         guard automaticSessionFiles else { return }
         do {
@@ -87,6 +97,7 @@ extension LocalWorkspaceService {
             await sessionMirror?.start(); sessionFilesFailure = nil
         } catch { sessionFilesFailure = (error as? NativeExecutionError)?.localizedDescription ?? "Не удалось подготовить рабочую папку Ori." }
     }
+    // Удаляет данные для `eraseSessionFiles` с учётом `ownerID`.
     static func eraseSessionFiles(ownerID: UUID) async throws {
         #if os(macOS)
         let executor = NativeXPCClient(); defer { _Concurrency.Task { await executor.stopAll() } }
@@ -94,6 +105,7 @@ extension LocalWorkspaceService {
             command: NativeCommand(projectID: UUID(), root: "/", executable: "/usr/bin/true"), parameters: ["owner_id": ownerID.uuidString]))
         #endif
     }
+    // Подготавливает результат операции `prepareDefaultWorkspaceRoot`.
     static func prepareDefaultWorkspaceRoot() async throws {
         #if os(macOS)
         let executor = NativeXPCClient()

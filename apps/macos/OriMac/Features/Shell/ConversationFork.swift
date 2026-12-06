@@ -1,7 +1,10 @@
+// Подготавливает переход в отдельную ветку, созданную из разговора.
+
 import OriDesign
 import Foundation
 
 extension AppState {
+    // Определяет результат `forkConversation` по `item`.
     @discardableResult func forkConversation(_ item: SidebarConversation) -> SidebarConversation? {
         let id = UUID().uuidString
         let title = "Fork · " + item.title
@@ -21,6 +24,7 @@ extension AppState {
         }
     }
 
+    // Создаёт данные для `createSideChat` с учётом `item`.
     func createSideChat(for item: SidebarConversation) -> WorkChatSession {
         let project = workChat.projects.contains { $0.id == item.project } ? item.project : nil
         let session = WorkChatSession(title: "Side chat · " + item.title, projectID: project,

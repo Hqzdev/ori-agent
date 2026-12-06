@@ -2,7 +2,7 @@
 
 Перечисляет состояния ранней попытки. Используется при хранении, проверке и завершении попытки.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/TaskAttemptStatus.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/TaskAttemptStatus.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/TaskAttemptStatus.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/TaskAttemptStatus.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

@@ -1,3 +1,5 @@
+// Обменивается сообщениями MCP с локальным процессом через стандартные потоки.
+
 #if os(macOS)
 import Foundation
 import Darwin
@@ -18,6 +20,7 @@ public actor MCPStdioTransport: MCPTransport {
     private let executableURL: URL
     private let directoryURL: URL
     private var scopes: [URL] = []
+    // Создаёт `MCPStdioTransport` из `configuration`.
     public init(configuration: MCPConfiguration) throws {
         try configuration.validate()
         guard configuration.transport == .stdio else { throw MCPError.configuration }
@@ -30,6 +33,7 @@ public actor MCPStdioTransport: MCPTransport {
         process.environment = configuration.environment
         process.standardInput = input; process.standardOutput = output; process.standardError = errors
     }
+    // Запускает транспорт.
     private func start() throws {
         guard !started else { return }; started = true
         for url in [executableURL, directoryURL] where url.startAccessingSecurityScopedResource() { scopes.append(url) }
@@ -57,6 +61,7 @@ public actor MCPStdioTransport: MCPTransport {
             } catch { await self?.fail(error) }
         }
     }
+    // Обменивает сообщение.
     public func exchange(_ message: ChatJSON) async throws -> ChatJSON? {
         try _Concurrency.Task.checkCancellation()
         guard !closed, waiting == nil else { throw MCPError.unavailable }
@@ -74,6 +79,7 @@ public actor MCPStdioTransport: MCPTransport {
             }
         } onCancel: { _Concurrency.Task { await self.fail(CancellationError()) } }
     }
+    // Записывает значение.
     private func write(_ value: ChatJSON) async throws {
         var data = try WorkspaceCoding.encode(value); data.append(10)
         guard data.count <= 64 * 1024 else { throw MCPError.responseTooLarge }
@@ -85,6 +91,7 @@ public actor MCPStdioTransport: MCPTransport {
             }
         }
     }
+    // Принимает значение.
     private func receive(_ value: ChatJSON) async throws {
         let fields = value.mcpFields
         guard fields["jsonrpc"] == .string("2.0") else { throw MCPError.protocolViolation }
@@ -97,11 +104,13 @@ public actor MCPStdioTransport: MCPTransport {
             waiting = nil; timer?.cancel(); timer = nil; pending.1.resume(returning: value)
         } else { throw MCPError.protocolViolation }
     }
+    // Фиксирует сбой пояснение ошибки.
     private func fail(_ error: Error) {
         let pending = waiting; waiting = nil; timer?.cancel(); timer = nil
         pending?.1.resume(throwing: error)
         close()
     }
+    // Закрывает транспорт.
     public func close() {
         guard !closed else { return }; closed = true
         reader?.cancel(); reader = nil; timer?.cancel(); timer = nil
@@ -118,6 +127,7 @@ public actor MCPStdioTransport: MCPTransport {
         for url in scopes { url.stopAccessingSecurityScopedResource() }; scopes = []
         let pending = waiting; waiting = nil; pending?.1.resume(throwing: MCPError.unavailable)
     }
+    // Определяет данные.
     private static func resolve(_ data: Data?, path: String) throws -> URL {
         guard let data else { return URL(fileURLWithPath: path) }
         var stale = false

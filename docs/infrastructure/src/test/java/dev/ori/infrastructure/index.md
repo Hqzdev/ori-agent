@@ -2,7 +2,7 @@
 
 Атомарность данных и outbox.
 
-[Папка исходников](../../../../../../../../backend/infrastructure/src/test/java/dev/ori/infrastructure) · [Оглавление модуля](../../../../../../README.md)
+[Папка исходников](../../../../../../../../backend/infrastructure/test/dev/ori/infrastructure) · [Оглавление модуля](../../../../../../README.md)
 
 ## Файлы
 

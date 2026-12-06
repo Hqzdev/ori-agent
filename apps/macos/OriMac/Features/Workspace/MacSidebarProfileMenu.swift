@@ -1,3 +1,5 @@
+// Даёт доступ к действиям аккаунта из боковой панели рабочего окна.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
@@ -115,12 +117,14 @@ struct MacSidebarProfileMenu: View {
         }
     }
 
+    // Посещает адрес.
     private func visit(_ url: URL) {
         openURL(url) { opened in
             if opened { close() } else { linkFailed = true }
         }
     }
 
+    // Показывает строку в нужной части интерфейса.
     private func row(_ title: String, glyph: OriGlyph, value: String? = nil, accessory: OriGlyph? = nil,
                      action: @escaping () -> Void) -> some View {
         Button(action: action) {

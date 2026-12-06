@@ -1,10 +1,14 @@
+// Сопоставляет запрошенные возможности агента с правилами рабочей области.
+
 import Foundation
 
 /// Required bootstrap steps for explicit skill/setup requests. The model still
 /// chooses arguments; only real tool results satisfy a step.
 public struct WorkspaceCapabilityPolicy: Sendable {
     private let text: String
+    // Создаёт `WorkspaceCapabilityPolicy` из `userRequest`.
     public init(userRequest: String) { text = userRequest.lowercased() }
+    // Сверяет текущее значение с `pattern`.
     private func matches(_ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
     private var informational: Bool { matches(#"^\s*(?:как\b|how\b|объясни\b|расскажи\b)"#) }
     public var createsSkill: Bool {
@@ -35,6 +39,7 @@ public struct WorkspaceCapabilityPolicy: Sendable {
         matches(#"не\s+(?:запускай|выполняй)\s+(?:его|навык|скилл)|do\s+not\s+run|don.t\s+run"#)
             || createsSkill && !matches(#"(?:и|затем)\s+(?:запусти|выполни)|(?:and|then)\s+(?:run|execute)"#)
     }
+    // Проверяет условие `mentions` для `id`.
     public func mentions(id: String, name: String) -> Bool {
         let names = [id, id.components(separatedBy: ".").last ?? id, name].map { $0.lowercased() }
         return names.contains { value in
@@ -43,6 +48,7 @@ public struct WorkspaceCapabilityPolicy: Sendable {
             return value.count >= 5 && value.range(of: #"^[а-яё]+$"#, options: .regularExpression) != nil && text.contains(String(value.dropLast()))
         }
     }
+    // Возвращает обязательное значение `requiredTool` по `initial` или сообщает об ошибке.
     public func requiredTool(initial: String?, results: [(name: String, value: ChatJSON)]) -> String? {
         guard let initial else { return nil }
         if initial == "document_create" {
@@ -85,6 +91,7 @@ public struct WorkspaceCapabilityPolicy: Sendable {
         }
         return nil
     }
+    // Определяет результат `fields` по `value`.
     private static func fields(_ value: ChatJSON) -> [String: ChatJSON] {
         if case .object(let fields) = value { return fields }; return [:]
     }

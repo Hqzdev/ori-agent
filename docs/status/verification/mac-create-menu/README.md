@@ -1,5 +1,7 @@
 # Toolbar creation menu
 
+Снимки и материалы проверки mac-create-menu. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 The plus control expands into a rounded rectangular Liquid Glass block with
 vertical Agent and Group rows, matching the chat actions menu. The surface grows
 from 32×32 to 192×128 points with its top-left corner fixed at the toolbar button.

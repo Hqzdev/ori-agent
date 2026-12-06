@@ -1,3 +1,5 @@
+// Предоставляет рабочему пространству операции, доступные через системные API Mac.
+
 import OriDesign
 import Foundation
 import OriAPI
@@ -8,6 +10,7 @@ final class MacPlatformBroker {
     private let input: FileHandle
     private let output: FileHandle
     private var buffer = Data()
+    // Создаёт `MacPlatformBroker` с указанными значениями `input`, `output`.
     init(input: FileHandle, output: FileHandle) {
         self.input = input; self.output = output
         output.readabilityHandler = { [weak self] handle in
@@ -15,7 +18,9 @@ final class MacPlatformBroker {
             Task { @MainActor [weak self] in self?.receive(bytes) }
         }
     }
+    // Останавливает работу `MacPlatformBroker`.
     func stop() { ProjectBookmarks.shared.close(); _Concurrency.Task { await VirtualMachineExecution.shared.shutdown() }; output.readabilityHandler = nil; try? input.close(); try? output.close() }
+    // Принимает байты.
     private func receive(_ bytes: Data) {
         guard !bytes.isEmpty else { stop(); return }
         buffer.append(bytes)
@@ -25,6 +30,7 @@ final class MacPlatformBroker {
             _Concurrency.Task { await respond(line) }
         }
     }
+    // Передаёт вызывающему коду результат обработки `line`.
     private func respond(_ line: Data) async {
         guard let request = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               let id = request["id"] as? String, let method = request["method"] as? String,

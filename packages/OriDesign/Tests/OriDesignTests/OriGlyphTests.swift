@@ -1,7 +1,10 @@
+// Проверяет наличие и пригодность графических знаков, используемых интерфейсом.
+
 import Testing
 @testable import OriDesign
 
 @Suite struct OriGlyphTests {
+    // Проверяет ожидаемое поведение в сценарии `filledAliasesUseTheSameOutline`.
     @Test(arguments: [
         ("house", "house.fill"), ("person", "person.crop.circle.fill"),
         ("person.2", "person.3.fill"), ("envelope", "envelope.fill"),
@@ -14,6 +17,7 @@ import Testing
         #expect(OriGlyph.resolve(symbol: pair.0) == OriGlyph.resolve(symbol: pair.1))
     }
 
+    // Проверяет ожидаемое поведение в сценарии `workspaceSymbolsHaveDedicatedGlyphs`.
     @Test(arguments: [
         "sidebar.right", "person.badge.plus", "brain", "shippingbox", "clock.arrow.circlepath",
         "creditcard", "chart.bar", "arrow.up.right", "arrow.up.left", "return",
@@ -28,12 +32,14 @@ import Testing
         #expect(glyph != .document)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `catalogNamesResolveToTheirOwnArtwork`.
     @Test func catalogNamesResolveToTheirOwnArtwork() {
         for glyph in OriGlyph.allCases {
             #expect(OriGlyph.resolve(symbol: glyph.rawValue) == glyph)
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии `legacyMacAndPhoneNamesResolveToRoundedArtwork`.
     @Test func legacyMacAndPhoneNamesResolveToRoundedArtwork() {
         #expect(OriGlyph.resolve(symbol: "square-pen") == .compose)
         #expect(OriGlyph.resolve(symbol: "panel-right") == .inspector)
@@ -42,6 +48,7 @@ import Testing
         #expect(OriGlyph.resolve(symbol: "photo.on.rectangle") == .image)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `unsupportedSymbolsCanBeDetected`.
     @Test func unsupportedSymbolsCanBeDetected() {
         #expect(OriGlyph.resolve(symbol: "unsupported.symbol") == nil)
     }

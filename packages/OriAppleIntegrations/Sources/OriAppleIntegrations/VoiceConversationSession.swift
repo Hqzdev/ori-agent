@@ -1,3 +1,5 @@
+// Координирует ввод и вывод речи в рамках одного голосового разговора.
+
 import Foundation
 import Observation
 
@@ -19,9 +21,11 @@ import Observation
     @ObservationIgnored private var listeningSince = Date()
     @ObservationIgnored private var send: (@MainActor (String) async throws -> String)?
     @ObservationIgnored private var locale = Locale(identifier: "ru-RU")
+    // Создаёт `VoiceConversationSession` с указанными значениями `input`, `output`.
     public init(input: any VoiceRecognizing = AppleVoiceInput(), output: any VoiceSpeaking = AppleVoiceOutput()) {
         self.input = input; self.output = output
     }
+    // Начинает идентификатор разговора.
     public func begin(conversationID: UUID, locale: Locale, recognitionLocale: Locale? = nil, send: @escaping @MainActor (String) async throws -> String) {
         guard !isActive else { return }
         let previous = operation
@@ -39,7 +43,9 @@ import Observation
             } catch { await self.fail(error, token: token) }
         }
     }
+    // Проверяет условие `valid` для `token`.
     private func valid(_ token: UUID) -> Bool { generation == token && !Task.isCancelled }
+    // Ожидает события токен.
     private func listen(_ token: UUID) async throws {
         guard valid(token) else { return }
         if microphoneMuted { phase = .muted; return }
@@ -70,6 +76,7 @@ import Observation
             }
         }
     }
+    // Передаёт на обработку сеанс.
     public func submit() {
         guard phase == .listening else { return }
         silence?.cancel(); silence = nil
@@ -95,6 +102,7 @@ import Observation
             } catch { await self.fail(error, token: token) }
         }
     }
+    // Переключает результат операции `toggleMute`.
     public func toggleMute() {
         guard isActive, phase != .preparing, phase != .finishing else { return }
         microphoneMuted.toggle()
@@ -111,6 +119,7 @@ import Observation
             }
         }
     }
+    // Прерывает сеанс.
     public func interrupt() {
         guard phase == .speaking else { return }
         let previous = operation; previous?.cancel(); output.stop()
@@ -121,16 +130,19 @@ import Observation
             do { try await Task.sleep(for: .milliseconds(300)); try await self.listen(token) } catch { await self.fail(error, token: token) }
         }
     }
+    // Завершает сеанс.
     public func end() {
         generation = UUID(); silence?.cancel(); silence = nil
         let previous = operation; previous?.cancel(); output.stop()
         send = nil; phase = .idle; conversationID = nil; transcript = ""; failureDescription = nil; microphoneMuted = false
         operation = Task { [input] in await input.stop(); await previous?.value }
     }
+    // Выполняет действие `audioInterrupted` в `VoiceConversationSession`.
     public func audioInterrupted() {
         guard isActive else { return }
         end(); failureDescription = VoiceFailure.interrupted.localizedDescription; phase = .failed
     }
+    // Фиксирует сбой пояснение ошибки.
     private func fail(_ error: Error, token: UUID) async {
         guard generation == token, !Task.isCancelled else { return }
         silence?.cancel(); silence = nil; output.stop(); await input.stop()

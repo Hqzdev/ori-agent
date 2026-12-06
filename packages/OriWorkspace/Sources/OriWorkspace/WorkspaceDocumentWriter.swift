@@ -1,17 +1,23 @@
+// Преобразует модель документа в данные для сохранения или выгрузки.
+
 import CoreGraphics
 import CoreText
 import Foundation
 
 public struct WorkspaceDocumentWriter: Sendable {
+    // Создаёт `WorkspaceDocumentWriter` с исходными настройками.
     public init() {}
 
+    // Определяет результат `markdown` по `title`, `body`.
     public func markdown(title: String, body: String) -> Data { Data(("# " + title + "\n\n" + body + "\n").utf8) }
 
+    // Преобразует входные данные в результат `csv`.
     public func csv(headers: [String], rows: [[String]]) throws -> Data {
         guard !headers.isEmpty, headers.count <= 100, rows.count <= 10_000,
               rows.allSatisfy({ $0.count == headers.count }) else { throw WorkspaceStorageError.invalidParameters }
         var size = 0
         for row in [headers] + rows { for cell in row { size += cell.utf8.count; guard size <= 2 * 1024 * 1024 else { throw WorkspaceFileError.tooLarge } } }
+        // Преобразует входные данные в результат `cell`.
         func cell(_ text: String) -> String {
             let first = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "\u{feff}"))).first
             let value = first.map { "=+-@".contains($0) } == true ? "'" + text : text
@@ -20,6 +26,7 @@ public struct WorkspaceDocumentWriter: Sendable {
         return Data(([headers] + rows).map { $0.map(cell).joined(separator: ",") }.joined(separator: "\r\n").appending("\r\n").utf8)
     }
 
+    // Определяет результат `pdf` по `title`, `body`.
     public func pdf(title: String, body: String) throws -> Data {
         guard title.count + body.count <= 500_000 else { throw WorkspaceFileError.tooLarge }
         let output = NSMutableData()

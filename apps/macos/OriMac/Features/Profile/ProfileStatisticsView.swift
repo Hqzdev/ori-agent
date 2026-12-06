@@ -1,3 +1,5 @@
+// Представляет показатели активности, относящиеся к выбранному профилю.
+
 import OriDesign
 import SwiftUI
 
@@ -22,6 +24,7 @@ struct ProfileStatisticsView: View {
 
     private var separator: some View { VDivider().frame(height: 36) }
 
+    // Формирует `metric` для показа на экране.
     private func metric(_ title: String, value: String?) -> some View {
         VStack(spacing: 5) {
             Text(value ?? "—").font(KFont.body()).foregroundStyle(K.text).monospacedDigit()
@@ -32,16 +35,19 @@ struct ProfileStatisticsView: View {
             .help(value == nil ? "Account statistics are not available yet." : title)
     }
 
+    // Возвращает токены при наличии данных.
     private func tokens(_ value: Int64?) -> String? {
         guard let value else { return nil }
         return value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
     }
+    // Определяет результат `duration` по `seconds`.
     private func duration(_ seconds: Int?) -> String? {
         guard let seconds else { return nil }
         let hours = seconds / 3600
         let minutes = seconds / 60 % 60
         return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
     }
+    // Преобразует входные данные в результат `days`.
     private func days(_ value: Int?) -> String? {
         value.map { "\($0) \($0 == 1 ? "day" : "days")" }
     }

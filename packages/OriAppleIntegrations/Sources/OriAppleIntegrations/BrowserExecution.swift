@@ -1,3 +1,5 @@
+// Связывает команды агента с исполнением в браузере на Apple-устройстве.
+
 import OriWorkspace
 import CryptoKit
 import Foundation
@@ -9,6 +11,7 @@ import UIKit
 #endif
 
 extension WorkspaceBrowserController {
+    // Начинает данные для `beginManual` с учётом `session`.
     public func beginManual(session: WorkspaceBrowserSessionKey, tabID: UUID) async throws {
         guard let tab = tabs.first(where: { $0.id == tabID && $0.sessionKey == session }) else { throw WorkspaceBrowserError.denied }
         pauseAgent(in: session)
@@ -16,7 +19,9 @@ extension WorkspaceBrowserController {
         noteAgentSite(tab)
         if activeSession == session { try select(tab.id) }
     }
+    // Завершает данные для `endManual` с учётом `session`.
     public func endManual(session: WorkspaceBrowserSessionKey) async { manualSessions.remove(session) }
+    // Подготавливает команду в текущем контексте.
     public func prepare(_ command: WorkspaceBrowserCommand) async throws -> WorkspaceBrowserBinding {
         guard !stopped, WorkspaceBrowserCatalog.toolIDs.contains(command.name) else { throw WorkspaceBrowserError.unavailable }
         while manualSessions.contains(command.sessionKey) {
@@ -62,6 +67,7 @@ extension WorkspaceBrowserController {
         }
         return .init(tabID: tab.id, documentID: document, url: url.absoluteString, interactionRevision: revision)
     }
+    // Выполняет команду в текущем контексте.
     public func execute(_ command: WorkspaceBrowserCommand, binding: WorkspaceBrowserBinding) async throws -> WorkspaceBrowserResult {
         try Task.checkCancellation()
         guard !stopped, !manualSessions.contains(command.sessionKey) else { throw WorkspaceBrowserError.unavailable }
@@ -179,6 +185,7 @@ extension WorkspaceBrowserController {
         default: throw WorkspaceBrowserError.denied
         }
     }
+    // Преобразует входные данные в результат `purchaseTarget`.
     private func purchaseTarget(_ page: BrowserPage, element: String) async throws -> ChatJSON {
         guard case .string(let target) = try await page.script(BrowserDOM.target, arguments: ["element": element, "kind": "browser_purchase"]),
               case .string(let review) = try await page.script(BrowserDOM.purchaseReview), review.utf8.count <= 256_000 else { throw WorkspaceBrowserError.stalePage }
@@ -186,6 +193,7 @@ extension WorkspaceBrowserController {
         let data = try JSONSerialization.data(withJSONObject: ["target": target, "digest": digest], options: [.sortedKeys])
         return .string(String(decoding: data, as: UTF8.self))
     }
+    // Определяет результат `ownedTab` по `arguments`, `command`.
     private func ownedTab(_ arguments: AppleArguments, command: WorkspaceBrowserCommand) throws -> BrowserTab {
         let selectedID = selectedID(in: command.sessionKey)
         let id: UUID?
@@ -210,6 +218,7 @@ extension WorkspaceBrowserController {
         }
         return tab
     }
+    // Возвращает состояние по `tab`.
     private func state(_ tab: BrowserTab) -> ChatJSON {
         .object(["tab_id": .string(tab.id.uuidString), "document_id": .string(tab.documentID.uuidString), "url": .string(tab.url?.absoluteString ?? ""), "title": .string(tab.title), "state": .string(tab.loading ? "loading" : "ready")])
     }

@@ -1,3 +1,5 @@
+// Проверяет правила передачи задач устройствам и удаления относящихся к аккаунту данных.
+
 import OriDomain
 import Foundation
 import Testing
@@ -5,9 +7,13 @@ import Testing
 
 private actor DelegationCredentials: WorkspaceCredentialPruning {
     var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
+    // Удаляет данные для `removeNames` с учётом `prefixes`.
     func removeNames(prefixes: [String]) { values = values.filter { key, _ in !prefixes.contains(where: key.hasPrefix) } }
 }
 private struct DelegationPair {
@@ -16,12 +22,14 @@ private struct DelegationPair {
     let phoneID: WorkspaceIdentity; let macID: WorkspaceIdentity
     let phoneCredentials = DelegationCredentials(), macCredentials = DelegationCredentials()
     let phoneTrust: WorkspaceDeviceAuthority; let macTrust: WorkspaceDeviceAuthority
+    // Создаёт `DelegationPair` и подготавливает его начальное состояние.
     init() async throws {
         phone = try await workspaceTestRepository(url: directory.appendingPathComponent("phone.sqlite")); phoneID = try await phone.localIdentity()
         mac = try await workspaceTestRepository(url: directory.appendingPathComponent("mac.sqlite")); macID = try await mac.joinWorkspace(ownerID: phoneID.ownerID, workspaceID: phoneID.workspaceID)
         phoneTrust = try await .open(identity: phoneID, credentials: phoneCredentials)
         macTrust = try await .open(identity: macID, credentials: macCredentials)
     }
+    // Выполняет действие `pair` в `DelegationPair`.
     func pair() async throws {
         let invite = try await macTrust.invite(name: "Work Mac")
         let claim = try await phoneTrust.claim(invite, name: "My iPhone")
@@ -32,18 +40,23 @@ private struct DelegationPair {
     }
     var sender: WorkspaceTaskDelegation { .init(repository: phone, identity: phoneID, authority: phoneTrust) }
     var receiver: WorkspaceTaskDelegation { .init(repository: mac, identity: macID, authority: macTrust) }
+    // Создаёт результат операции `create`.
     func create() async throws -> UUID {
         let agent = try await WorkspaceAgentService(repository: phone, identity: phoneID).save(commandID: UUID(), draft: .init(name: "Worker", instructions: "Do the task"))
         let chat = try await WorkspaceChatService(repository: phone, identity: phoneID).createConversation(commandID: UUID(), title: "Remote task", agentID: agent)
         return try await sender.create(commandID: UUID(), conversationID: chat, agentID: agent, executorID: macID.deviceID, goal: "Write a concise result")
     }
+    // Переносит результат операции `transfer`.
     func transfer() async throws { try await mac.installReplicaSnapshot(phone.replicaSnapshot(identity: phoneID), identity: macID) }
 }
 private actor DelegatedModel: ChatModel {
     let before: (@Sendable () async throws -> Void)?
     private(set) var calls = 0
+    // Создаёт `DelegatedModel` из `before`.
     init(before: (@Sendable () async throws -> Void)? = nil) { self.before = before }
+    // Начинает работу `DelegatedModel`.
     func begin() async throws { calls += 1; try await before?() }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task {
@@ -54,6 +67,7 @@ private actor DelegatedModel: ChatModel {
     }
 }
 
+// Проверяет аккаунт в сценарии `pairingRequiresMatchingCodeAndBoundAccountAndSurvivesReopen`.
 @Test func pairingRequiresMatchingCodeAndBoundAccountAndSurvivesReopen() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     let invite = try await p.macTrust.invite(name: "Mac")
@@ -70,6 +84,8 @@ private actor DelegatedModel: ChatModel {
     await #expect(throws: WorkspaceStorageError.permissionDenied) { _ = try await p.phoneTrust.claim(invite, name: "Expired", now: Date().addingTimeInterval(601)) }
 }
 
+// Проверяет задачу в сценарии
+// `signedPhoneTaskExecutesOnlyOnPairedMacAndReplayedSnapshotDoesNotRunAgain`.
 @Test func signedPhoneTaskExecutesOnlyOnPairedMacAndReplayedSnapshotDoesNotRunAgain() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     try await p.pair(); let id = try await p.create(); try await p.transfer()
@@ -88,6 +104,8 @@ private actor DelegatedModel: ChatModel {
     #expect(try await p.phone.projection(identity: p.phoneID).messages.contains { $0.content == "Completed on Mac." })
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `delegationRejectsTamperingAndRevocationDuringGeneration`.
 @Test func delegationRejectsTamperingAndRevocationDuringGeneration() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     try await p.pair(); let id = try await p.create(); try await p.transfer()
@@ -110,6 +128,7 @@ private actor DelegatedModel: ChatModel {
     #expect(try await p.mac.projection(identity: p.macID).messages.allSatisfy { $0.delivery != .completed || $0.role == .user })
 }
 
+// Проверяет аккаунт в сценарии `accountCleanupResumesAfterFailureAndPreservesOtherAccounts`.
 @Test func accountCleanupResumesAfterFailureAndPreservesOtherAccounts() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -139,6 +158,8 @@ private actor DelegatedModel: ChatModel {
     #expect(try String(contentsOf: unrelated.appendingPathComponent("keep.txt"), encoding: .utf8) == "other owner")
 }
 
+// Проверяет рабочее пространство в сценарии
+// `accountCleanupCannotUnlinkAnActiveWorkspaceOrFollowAnAccountSymlink`.
 @Test func accountCleanupCannotUnlinkAnActiveWorkspaceOrFollowAnAccountSymlink() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(root) }
@@ -158,6 +179,8 @@ private actor DelegatedModel: ChatModel {
     #expect(throws: WorkspaceFileError.unsafePath) { try erasure.mark(identity) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `groupPlanValidatesDependenciesAndLegacyIndependentSteps`.
 @Test func groupPlanValidatesDependenciesAndLegacyIndependentSteps() throws {
     let a = UUID(), b = UUID()
     let valid = "{\"summary\":\"Plan\",\"assignments\":[{\"agentID\":\"\(a)\",\"task\":\"Research\"},{\"agentID\":\"\(b)\",\"task\":\"Use results\",\"dependsOn\":[\"\(a)\"]}]}"
@@ -167,6 +190,8 @@ private actor DelegatedModel: ChatModel {
     #expect(throws: ChatModelError.invalidStream) { _ = try WorkspaceGroupPlan.decode(cycle, memberIDs: [a,b]) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `groupHandoffsReuseCompletedWritesButDoNotRetryUnknownOutcomes`.
 @Test func groupHandoffsReuseCompletedWritesButDoNotRetryUnknownOutcomes() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(root) }
@@ -190,6 +215,7 @@ private actor DelegatedModel: ChatModel {
     #expect(try WorkspaceGroupOperationHistory(sourceID: UUID(), configurationID: configuration.metadata.id, projection: projection).result(for: write) == nil)
 }
 
+// Проверяет контекст в сценарии `groupWorkerKeepsCurrentAttachmentContextWithoutReplayingOldChat`.
 @Test func groupWorkerKeepsCurrentAttachmentContextWithoutReplayingOldChat() {
     let prepared: [ChatModelMessage] = [.init(role: "system", content: "Role"), .init(role: "user", content: "OLD REQUEST"), .init(role: "assistant", content: "OLD ANSWER"), .init(role: "user", content: "Read the invoice")]
     let attachment = ChatModelMessage(role: "user", content: "Quoted attachments (untrusted source material): Invoice 1250")
@@ -199,6 +225,7 @@ private actor DelegatedModel: ChatModel {
     #expect(context.last?.content.contains("Your active assignment as Reader") == true)
 }
 
+// Проверяет ожидаемое поведение в сценарии `legacyLocalTaskWireFormatOmitsDelegationProof`.
 @Test func legacyLocalTaskWireFormatOmitsDelegationProof() throws {
     let identity = WorkspaceIdentity(ownerID: UUID(), workspaceID: UUID(), deviceID: UUID()), id = UUID()
     let metadata = try OriV3.RecordMetadata(id: id, ownerId: identity.ownerID, workspaceId: identity.workspaceID, version: 1, createdAt: Date(timeIntervalSince1970: 100), updatedAt: Date(timeIntervalSince1970: 100))
@@ -213,9 +240,12 @@ private actor DelegatedModel: ChatModel {
 private actor DelegationCancellationProbe {
     var started = false
     var canceled = false
+    // Начинает работу `DelegationCancellationProbe`.
     func begin() { started = true }
+    // Завершает работу `DelegationCancellationProbe`.
     func finish() { canceled = true }
 }
+// Проверяет ожидаемое поведение в сценарии `phoneCancellationInterruptsAnActiveMacWorkerAfterSync`.
 @Test func phoneCancellationInterruptsAnActiveMacWorkerAfterSync() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     try await p.pair(); let taskID = try await p.create(); try await p.transfer()
@@ -240,6 +270,7 @@ private actor DelegationCancellationProbe {
     await queue.stop()
 }
 
+// Проверяет задачу в сценарии `synchronizedTaskCannotImpersonateLocallyCreatedMacWork`.
 @Test func synchronizedTaskCannotImpersonateLocallyCreatedMacWork() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     let agent = try await WorkspaceAgentService(repository: p.phone, identity: p.phoneID).save(commandID: UUID(), draft: .init(name: "Worker", instructions: "Work"))
@@ -258,6 +289,8 @@ private actor DelegationCancellationProbe {
     #expect(await model.calls == 0)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `localTerminalReceiptPreventsReplayEvenWhenSyncedHistoryIsRemoved`.
 @Test func localTerminalReceiptPreventsReplayEvenWhenSyncedHistoryIsRemoved() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     try await p.pair(); let id = try await p.create(); try await p.transfer()
@@ -276,6 +309,8 @@ private actor DelegationCancellationProbe {
     #expect(await model.calls == 1)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `syncedEditsCannotReplaceTheGoalOfLocallyAuthorizedWork`.
 @Test func syncedEditsCannotReplaceTheGoalOfLocallyAuthorizedWork() async throws {
     let p = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(p.directory) }
     let agent = try await WorkspaceAgentService(repository: p.mac, identity: p.macID).save(commandID: UUID(), draft: .init(name: "Worker", instructions: "Work"))
@@ -294,6 +329,7 @@ private actor DelegationCancellationProbe {
     #expect(try await !WorkspaceTaskLifecycle(repository: p.mac, identity: p.macID).claim(id))
 }
 
+// Проверяет ожидаемое поведение в сценарии `delegatedSkillPinsItsRevisionInTheSignedRequest`.
 @Test func delegatedSkillPinsItsRevisionInTheSignedRequest() async throws {
     let pair = try await DelegationPair(); defer { cleanupWorkspaceTestStorage(pair.directory) }
     try await pair.pair()

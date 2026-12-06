@@ -1,3 +1,5 @@
+// Описывает системные инструменты и их параметры для каталога исполнителя.
+
 import OriWorkspace
 import Foundation
 
@@ -12,6 +14,7 @@ public struct AppleTool: Sendable {
 public enum AppleToolCatalog {
     public static let all: [AppleTool] = {
         var tools: [AppleTool] = []
+        // Добавляет плагин.
         func add(_ plugin: ApplePluginID, _ operation: String, _ description: String, _ fields: [String], required: [String]) {
             var properties: [String: ChatJSON] = [:]
             for field in fields { properties[field] = .object(["type": .string("string")]) }
@@ -60,20 +63,25 @@ public enum AppleToolCatalog {
         #endif
         return tools
     }()
+    // Возвращает инструменты по `plugin`.
     public static func tools(for plugin: ApplePluginID) -> [AppleTool] { all.filter { $0.plugin == plugin } }
 }
 
 struct AppleArguments {
     let fields: [String: ChatJSON]
+    // Создаёт `AppleArguments` из `json`.
     init(_ json: ChatJSON) throws {
         guard case .object(let fields) = json else { throw AppleIntegrationError.invalidArguments }
         self.fields = fields
     }
+    // Даёт доступ к элементу `AppleArguments` по ключу.
     subscript(_ key: String) -> String? { if case .string(let value) = fields[key] { value } else { nil } }
+    // Возвращает обязательное значение `required` по `key` или сообщает об ошибке.
     func required(_ key: String) throws -> String {
         guard let value = self[key], !value.isEmpty else { throw AppleIntegrationError.invalidArguments }
         return value
     }
+    // Возвращает дату по `key`.
     func date(_ key: String) throws -> Date {
         let value = try required(key), formatter = ISO8601DateFormatter()
         if let date = formatter.date(from: value) { return date }
@@ -83,4 +91,5 @@ struct AppleArguments {
     }
 }
 
+// Преобразует входные данные в результат `appleObject`.
 func appleObject(_ fields: [String: String]) -> ChatJSON { .object(fields.mapValues(ChatJSON.string)) }

@@ -1,3 +1,5 @@
+// Кодирует ссылку сопряжения для считывания камерой другого устройства.
+
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
@@ -14,6 +16,7 @@ struct WorkspacePairingQRCode: View {
         }
     }
 
+    // Возвращает изображение при наличии данных.
     static func image(for value: String, resourceBundle: Bundle = .main) -> CGImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(value.utf8)

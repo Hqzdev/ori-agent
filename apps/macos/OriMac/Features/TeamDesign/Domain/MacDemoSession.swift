@@ -1,3 +1,5 @@
+// Хранит состояние текущей демонстрации между действиями интерфейса.
+
 import Foundation
 import Observation
 
@@ -10,6 +12,7 @@ final class MacDemoSession {
     private let scheduler = MacDemoScheduler()
     private var persistenceEnabled = true
 
+    // Создаёт `MacDemoSession` с переданными зависимостями для выполнения его операций.
     init(repository: (any MacDemoRepository)? = nil) {
         let repository = repository ?? MacDemoFileRepository.applicationRepository()
         self.repository = repository
@@ -21,6 +24,7 @@ final class MacDemoSession {
         }
     }
 
+    // Обновляет изменение.
     func update(_ change: (inout MacDemoState) -> Void) {
         var next = state
         change(&next)
@@ -34,6 +38,7 @@ final class MacDemoSession {
         }
     }
 
+    // Отправляет текст.
     func send(
         _ text: String, conversation: String, agentID: String, groupIDs: [String] = [], attachments: [String] = [],
         replyToID: String? = nil, now: Date = Date()
@@ -65,6 +70,7 @@ final class MacDemoSession {
         }
     }
 
+    // Сохраняет агента.
     func saveAgent(_ agent: MacDemoAgent) {
         guard !agent.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         update { state in
@@ -83,6 +89,7 @@ final class MacDemoSession {
         }
     }
 
+    // Настраивает агента.
     func configureAgent(_ id: String, role: String) {
         update { state in
             guard let index = state.agents.firstIndex(where: { $0.id == id }) else { return }
@@ -100,6 +107,7 @@ final class MacDemoSession {
         }
     }
 
+    // Сохраняет группу.
     @discardableResult func saveGroup(id: String?, name: String, agentIDs: [String]) -> String? {
         let valid = Array(Set(agentIDs)).filter { id in state.agents.contains { $0.id == id } }.sorted()
         guard valid.count >= 2, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
@@ -122,6 +130,7 @@ final class MacDemoSession {
         return id
     }
 
+    // Импортирует данные для `importTemplate` с учётом `template`.
     func importTemplate(_ template: MacDemoTemplate) -> String {
         let id = UUID().uuidString
         update { state in
@@ -151,6 +160,7 @@ final class MacDemoSession {
         return id
     }
 
+    // Сохраняет регулярное действие.
     func saveRoutine(_ routine: MacDemoRoutine) {
         guard scheduler.validTime(routine.time), !routine.title.isEmpty, !routine.instructions.isEmpty else { return }
         update { state in
@@ -162,6 +172,7 @@ final class MacDemoSession {
         }
     }
 
+    // Запускает регулярное действие.
     func runRoutine(_ id: String, now: Date = Date()) {
         guard let routine = state.routines.first(where: { $0.id == id }) else { return }
         update { state in
@@ -198,6 +209,7 @@ final class MacDemoSession {
         }
     }
 
+    // Запускает данные для `runDueRoutines` с учётом `now`.
     func runDueRoutines(now: Date = Date()) {
         if now >= state.settings.usageResetAt {
             update {
@@ -210,6 +222,7 @@ final class MacDemoSession {
         for id in due { runRoutine(id, now: now) }
     }
 
+    // Сохраняет подключение.
     func saveConnection(_ connection: MacDemoConnection) {
         guard !connection.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         update { state in
@@ -227,6 +240,7 @@ final class MacDemoSession {
         }
     }
 
+    // Проверяет условие `sendEmail` для `id`.
     @discardableResult func sendEmail(_ id: String, subject: String, reply: String, conversation: String) -> Bool {
         guard !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             let email = state.emails.first(where: { $0.id == id }), !email.sent
@@ -248,6 +262,7 @@ final class MacDemoSession {
         return true
     }
 
+    // Сохраняет данные для `saveEmailDraft` с учётом `id`.
     func saveEmailDraft(_ id: String, subject: String, reply: String) {
         update { state in
             guard let index = state.emails.firstIndex(where: { $0.id == id }) else { return }
@@ -256,6 +271,7 @@ final class MacDemoSession {
         }
     }
 
+    // Определяет, доступно ли действие `canSendEmail` для `id`.
     func canSendEmail(_ id: String) -> Bool {
         guard let email = state.emails.first(where: { $0.id == id }) else { return false }
         let service = email.agentID == "support" ? "freshdesk" : "gmail"
@@ -264,6 +280,7 @@ final class MacDemoSession {
         }
     }
 
+    // Добавляет данные для `addToCart` с учётом `productID`.
     func addToCart(_ productID: String) {
         guard state.products.contains(where: { $0.id == productID }), !(state.cart ?? []).contains(productID) else {
             return
@@ -271,6 +288,7 @@ final class MacDemoSession {
         update { $0.cart = ($0.cart ?? []) + [productID] }
     }
 
+    // Отбирает подходящие элементы для `checkoutDemoOrder`.
     @discardableResult func checkoutDemoOrder(conversation: String, agentID: String) -> String? {
         let products = state.products.filter { (state.cart ?? []).contains($0.id) }
         guard !products.isEmpty else { return nil }

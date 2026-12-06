@@ -1,3 +1,5 @@
+// Организует выбор дня для списка запланированных запусков.
+
 import OriDesign
 import SwiftUI
 
@@ -29,6 +31,7 @@ struct PhoneScheduleCalendar: View {
         }
     }
 
+    // Формирует `day` для показа на экране.
     private func day(_ date: Date) -> some View {
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
         return Button { selectedDate = date } label: {
@@ -49,6 +52,7 @@ struct PhoneScheduleCalendar: View {
             .accessibilityIdentifier("workspace.schedule.day.\(calendar.component(.weekday, from: date))")
     }
 
+    // Формирует `weekButton` для показа на экране.
     private func weekButton(_ symbol: String, title: String, offset: Int) -> some View {
         Button {
             if let date = calendar.date(byAdding: .weekOfYear, value: offset, to: selectedDate) { selectedDate = date }

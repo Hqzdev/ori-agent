@@ -1,5 +1,7 @@
 # Ori website
 
+Сайт Ori на Next.js. Здесь находятся публичные страницы, веб-интерфейс, вход в аккаунт и серверные маршруты, которыми пользуются приложения.
+
 Next.js App Router website. The `/` route implements the approved Ori landing in `../agent.pen`, with interaction and motion references from `https://x.ai/bot`. Existing documentation, workspace, contact, privacy, beta, and changelog routes remain available.
 
 ```sh

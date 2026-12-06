@@ -1,3 +1,5 @@
+// Открывает команды профиля без перехода на отдельный экран.
+
 import OriDesign
 import SwiftUI
 
@@ -22,6 +24,7 @@ struct ProfileMenuButton: View {
         .sheet(item: $sheet) { ProfileSheetView(sheet: $0).environment(app) }
     }
 
+    // Переключает кнопку.
     private func toggle() {
         guard !isOpen, let view = anchor.view, let window = view.window else {
             KMenuController.shared.close(); return
@@ -33,6 +36,7 @@ struct ProfileMenuButton: View {
         KMenuController.shared.showProfile(menu, beside: rect, in: window) { isOpen = false }
     }
 
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: ProfileMenuAction) {
         KMenuController.shared.close()
         switch action {
@@ -54,6 +58,7 @@ struct ProfileMenuCard: View {
     let action: (ProfileMenuAction) -> Void
     @State private var showingHelp = false
 
+    // Создаёт `ProfileMenuCard` с указанными значениями `showingHelp`, `action`.
     init(showingHelp: Bool = false, action: @escaping (ProfileMenuAction) -> Void) {
         self.action = action
         _showingHelp = State(initialValue: showingHelp)
@@ -114,6 +119,7 @@ struct ProfileMenuCard: View {
 
     private var separator: some View { WorkspaceMenuGap() }
 
+    // Показывает строку в нужной части интерфейса.
     private func row(_ title: String, icon: String, detail: String? = nil, submenu: Bool = false,
                      perform: @escaping () -> Void) -> some View {
         Button(action: perform) {

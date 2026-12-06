@@ -2,7 +2,7 @@
 
 Статус учёта токенов. Позволяет отличить резерв, проведённый расход и случай без подтверждённого значения.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/BudgetState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/BudgetState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/BudgetState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/BudgetState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

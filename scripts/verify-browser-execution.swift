@@ -1,3 +1,5 @@
+// Проверяет путь браузерной команды от рабочего пространства до результата исполнения.
+
 import AppKit
 import OriAppleIntegrations
 import OriWorkspace
@@ -8,6 +10,7 @@ import SwiftUI
 @MainActor @main
 struct VerifyBrowserExecution {
     static var previewWindow: NSWindow?
+    // Запускает сценарий `VerifyBrowserExecution` из точки входа.
     static func main() {
         let app = NSApplication.shared
         let preview = CommandLine.arguments.contains("--resize-preview")
@@ -21,6 +24,7 @@ struct VerifyBrowserExecution {
         }
         app.run()
     }
+    // Показывает результат операции `showResizePreview`.
     static func showResizePreview() throws {
         let browser = WorkspaceBrowserController(profileID: UUID(), ephemeral: true)
         _ = try browser.open("http://127.0.0.1:" + CommandLine.arguments.last! + "/second")
@@ -29,9 +33,13 @@ struct VerifyBrowserExecution {
         window.contentView = NSHostingView(rootView: BrowserResizePreview(browser: browser)); previewWindow = window
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
     }
+    // Определяет результат `fields` по `value`.
     static func fields(_ value: ChatJSON) -> [String: ChatJSON] { if case .object(let fields) = value { fields } else { [:] } }
+    // Определяет результат `string` по `value`.
     static func string(_ value: ChatJSON?) -> String { if case .string(let text) = value { text } else { "" } }
+    // Возвращает значение по `result`.
     static func value(_ result: WorkspaceBrowserResult) -> ChatJSON { if case .value(let value) = result { value } else { .null } }
+    // Дожидается условие.
     static func wait(_ condition: @MainActor () -> Bool) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(8))
         while !condition() {
@@ -39,6 +47,7 @@ struct VerifyBrowserExecution {
             try await Task.sleep(for: .milliseconds(20))
         }
     }
+    // Проверяет сеансы.
     static func verifySessions(origin: String) async throws {
         let browser = WorkspaceBrowserController(profileID: UUID(), ephemeral: true)
         defer { browser.shutdown() }
@@ -64,6 +73,7 @@ struct VerifyBrowserExecution {
         precondition(tabs.count == 1 && string(fields(tabs[0])["tab_id"]) == b.uuidString)
         print("PASS: background agent reads/opens only its own session, does not select another agent's page, and shares the two-WebView budget")
     }
+    // Проверяет выполнение.
     static func verify() async throws {
         for window in [760.0, 900, 1280, 1920, 2560] {
             let layout = MacBrowserSplitLayout(width: window)
@@ -83,6 +93,7 @@ struct VerifyBrowserExecution {
         let browser = WorkspaceBrowserController(profileID: UUID(), directory: directory, ephemeral: true, chooseDownload: { _ in downloadURL })
         defer { browser.shutdown() }
         let scope = WorkspaceBrowserScope(sourceID: UUID(), taskID: nil, agentID: UUID())
+        // Возвращает команду по `name`.
         func command(_ name: String, _ args: [String: ChatJSON], id: UUID = UUID()) -> WorkspaceBrowserCommand {
             .init(id: id, name: name, arguments: .object(args), scope: scope, origins: [origin])
         }
@@ -94,12 +105,14 @@ struct VerifyBrowserExecution {
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 650), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "Ori — isolated browser verification"; window.contentView = browser.webView(for: id); window.orderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil }
+        // Возвращает снимок состояния.
         func snapshot() async throws -> ChatJSON {
             let request = command("browser_snapshot", ["tab_id": .string(tabID)])
             return value(try await browser.execute(request, binding: browser.prepare(request)))
         }
         let page = fields(try await snapshot())
         guard case .array(let elements) = page["elements"] else { throw WorkspaceBrowserError.unavailable }
+        // Преобразует входные данные в результат `element`.
         func element(_ label: String) -> String { elements.map(fields).first { string($0["label"]) == label }.map { string($0["id"]) } ?? "" }
         precondition(!element("Note").isEmpty && !element("Password").isEmpty)
         precondition(!string(page["text"]).contains("never-expose-this"))
@@ -218,6 +231,8 @@ private struct BrowserResizePreview: View {
 
 private struct BrowserVerificationSurface: NSViewRepresentable {
     let view: WKWebView
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> WKWebView { view }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }

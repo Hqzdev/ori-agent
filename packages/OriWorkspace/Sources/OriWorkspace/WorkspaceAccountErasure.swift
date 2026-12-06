@@ -1,3 +1,5 @@
+// Координирует удаление состояния аккаунта из локального рабочего пространства.
+
 import Foundation
 
 /// A durable local cleanup intent, written only after cloud deletion succeeds.
@@ -5,8 +7,10 @@ public struct WorkspaceAccountErasure: Sendable {
     private struct Intent: Codable { let ownerID: UUID; let workspaceIDs: [UUID]; let deviceID: UUID }
     private let root: URL
     private let credentials: any WorkspaceCredentialStore
+    // Создаёт `WorkspaceAccountErasure` с переданными зависимостями для выполнения его операций.
     public init(root: URL, credentials: any WorkspaceCredentialStore) { self.root = root; self.credentials = credentials }
     private var marker: URL { root.appendingPathComponent("pending-account-deletion.json") }
+    // Отмечает данные для `mark` с учётом `identity`.
     public func mark(_ identity: WorkspaceIdentity) throws {
         let folder = try accountFolder(identity.ownerID)
         let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
@@ -14,6 +18,7 @@ public struct WorkspaceAccountErasure: Sendable {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try WorkspaceCoding.encode(Intent(ownerID: identity.ownerID, workspaceIDs: ids.sorted { $0.uuidString < $1.uuidString }, deviceID: identity.deviceID)).write(to: marker, options: .atomic)
     }
+    // Возобновляет данные для `resume` с учётом `removeAdditionalCredentials`.
     public func resume(removeAdditionalCredentials: @Sendable (UUID) async throws -> Void = { _ in }) async throws {
         guard FileManager.default.fileExists(atPath: marker.path) else { return }
         let attributes = try FileManager.default.attributesOfItem(atPath: marker.path)
@@ -45,6 +50,7 @@ public struct WorkspaceAccountErasure: Sendable {
         }
         try FileManager.default.removeItem(at: marker)
     }
+    // Определяет результат `accountFolder` по `owner`.
     private func accountFolder(_ owner: UUID) throws -> URL {
         let base = root.standardizedFileURL.resolvingSymlinksInPath()
         let folder = base.appendingPathComponent(owner.uuidString).resolvingSymlinksInPath()

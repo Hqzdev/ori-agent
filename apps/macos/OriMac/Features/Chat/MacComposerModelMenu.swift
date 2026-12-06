@@ -1,3 +1,5 @@
+// Связывает выбор модели в редакторе сообщения с доступными провайдерами.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
@@ -44,6 +46,7 @@ struct MacComposerModelMenu: View {
         }
     }
 
+    // Формирует меню выбора модели для показа на экране.
     private func chip(_ title: String, highlighted: Bool = false) -> some View {
         Text(title)
             .font(.system(size: 13))
@@ -54,6 +57,7 @@ struct MacComposerModelMenu: View {
             .oriHover(in: RoundedRectangle(cornerRadius: 7))
     }
 
+    // Показывает вариант в нужной части интерфейса.
     private func option(_ title: String, glyph: OriGlyph, checked: Bool, accented: Bool = false) -> some View {
         HStack {
             Label {

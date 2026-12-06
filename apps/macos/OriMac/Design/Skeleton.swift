@@ -1,3 +1,5 @@
+// Занимает место будущих данных, пока экран ещё ждёт загрузку.
+
 import OriDesign
 import SwiftUI
 
@@ -78,12 +80,14 @@ private struct LoadingTransition: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     let isLoading: Bool
 
+    // Добавляет к переданному представлению поведение модификатора `LoadingTransition`.
     func body(content: Content) -> some View {
         content.animation(systemReduceMotion || app.settings.reduceMotion ? nil : KMotion.loading, value: isLoading)
     }
 }
 
 extension View {
+    // Формирует `loadingTransition` для показа на экране.
     func loadingTransition(isLoading: Bool) -> some View {
         modifier(LoadingTransition(isLoading: isLoading))
     }

@@ -1,3 +1,5 @@
+// Собирает входные данные для запуска выбранного навыка.
+
 import OriDomain
 import OriWorkspace
 import SwiftUI
@@ -77,6 +79,7 @@ struct WorkspaceSkillRunner: View {
             agentID = agents.first { $0.metadata.id == store.selectedAgentID }?.metadata.id ?? agents.first?.metadata.id
         }
     }
+    // Передаёт на обработку расписание.
     private func submit(schedule: Bool) {
         guard !busy, let commands = store.skillCommands, let agentID, let revision else { return }
         busy = true; failure = nil

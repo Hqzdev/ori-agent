@@ -1,3 +1,5 @@
+// Управляет сохранёнными подключениями и тем, где они могут использоваться.
+
 import OriDomain
 import Foundation
 
@@ -5,8 +7,10 @@ import Foundation
 public struct WorkspaceConnectionService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConnectionService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Сохраняет подключение.
     @discardableResult
     public func save(pluginID: String, name: String, resources: [String]) async throws -> UUID {
         guard pluginID.hasPrefix("apple."), !resources.isEmpty,
@@ -34,6 +38,7 @@ public struct WorkspaceConnectionService: Sendable {
         }
     }
 
+    // Отключает подключение.
     public func disconnect(_ id: UUID) async throws {
         struct Input: Encodable { let id: UUID }
         let command = try WorkspaceCommand(type: "connection.disconnect", workspaceID: identity.workspaceID, payload: Input(id: id)).data()

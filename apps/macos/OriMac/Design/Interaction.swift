@@ -1,8 +1,11 @@
+// Определяет поведение элементов при наведении, нажатии и других действиях указателем.
+
 import AppKit
 import OriDesign
 import SwiftUI
 
 struct KIconButtonStyle: ButtonStyle {
+    // Формирует представление `KIconButtonStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         IconButtonBody(configuration: configuration)
     }
@@ -22,6 +25,7 @@ private struct KFocusRing: ViewModifier {
     let radius: CGFloat
     @FocusState private var focused: Bool
 
+    // Добавляет к переданному представлению поведение модификатора `KFocusRing`.
     func body(content: Content) -> some View {
         content
             .focused($focused)
@@ -34,6 +38,7 @@ private struct KFocusRing: ViewModifier {
 }
 
 extension View {
+    // Формирует `kFocusRing` для показа на экране.
     func kFocusRing(radius: CGFloat = K.rMd) -> some View {
         modifier(KFocusRing(radius: radius))
     }

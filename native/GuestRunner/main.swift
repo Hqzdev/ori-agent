@@ -1,3 +1,5 @@
+// В гостевой macOS читает один запрос через общую папку и атомарно возвращает результат хосту.
+
 import Foundation
 import Darwin
 
@@ -17,11 +19,14 @@ final class OutputBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var data = Data()
     private var exceeded = false
+    // Дописывает байты.
     func append(_ bytes: Data) {
         lock.lock(); defer { lock.unlock() }
         let count = min(bytes.count, max(0, 131_072 - data.count))
+        // Даже после достижения лимита внешний цикл продолжает читать pipe, чтобы дочерний процесс мог завершиться.
         data.append(bytes.prefix(count)); exceeded = exceeded || count < bytes.count
     }
+    // Возвращает результат.
     func result() -> (String, Bool) {
         lock.lock(); defer { lock.unlock() }
         return (String(decoding: data, as: UTF8.self), exceeded)
@@ -31,6 +36,7 @@ final class OutputBuffer: @unchecked Sendable {
 /// Этот бинарник устанавливается только внутри гостевой macOS.
 final class GuestJobRunner {
     private let exchange = URL(fileURLWithPath: "/Volumes/My Shared Files/job", isDirectory: true)
+    // Дожидается результат операции `waitForJob`.
     func waitForJob() {
         while true {
             do {
@@ -45,10 +51,12 @@ final class GuestJobRunner {
             catch { return }
         }
     }
+    // Запускает данные для `run` с учётом `job`.
     private func run(_ job: Job) throws -> JobResult {
         let workspace = exchange.appendingPathComponent("workspace", isDirectory: true)
         guard UUID(uuidString: job.id) != nil, (1...1800).contains(job.timeoutSeconds), job.arguments.count <= 100,
               !job.arguments.contains(where: { $0.utf8.count > 8192 || $0.contains("\0") }) else { throw CocoaError(.fileReadCorruptFile) }
+        // Гостевой процесс принимает только имена поддерживаемых инструментов. Пути к программам задаёт сам исполнитель.
         let executables = ["gradle": "/bin/sh", "swift": "/usr/bin/swift", "xcodebuild": "/usr/bin/xcodebuild"]
         guard let executable = executables[job.program] else { throw CocoaError(.fileReadCorruptFile) }
         let process = Process()

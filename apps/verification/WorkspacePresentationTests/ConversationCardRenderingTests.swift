@@ -1,3 +1,5 @@
+// Проверяет построение представлений карточек разговора на тестовых данных.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -7,6 +9,7 @@ import XCTest
 
 @MainActor
 final class ConversationCardRenderingTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testAllElevenProductionCardsOnPhysicalIPhone`.
     func testAllElevenProductionCardsOnPhysicalIPhone() async throws {
         #if targetEnvironment(simulator)
         throw XCTSkip("This verification requires the owner's physical iPhone.")

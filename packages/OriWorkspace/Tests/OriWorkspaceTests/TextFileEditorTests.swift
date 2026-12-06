@@ -1,3 +1,5 @@
+// Проверяет редактирование и сохранение текста из рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -8,6 +10,7 @@ private struct TextEditorFixture {
     let repository: WorkspaceRepository
     let files: WorkspaceFileService
     let documents: WorkspaceDocumentService
+    // Создаёт `TextEditorFixture` и подготавливает его начальное состояние.
     init() async throws {
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("workspace.sqlite"))
         let identity = try await repository.localIdentity()
@@ -22,6 +25,7 @@ private struct TextEditorCase: Sendable {
     let body: String
 }
 
+// Проверяет формат в сценарии `textEditorPreservesFormatOriginalAndExactEditedSource`.
 @Test(arguments: [
     TextEditorCase(name: "settings.json", type: "application/json", body: "{\"project\":\"Orion\"}"),
     TextEditorCase(name: "report.md", type: "text/markdown", body: "# Orion\n\nOriginal report\n"),
@@ -44,6 +48,8 @@ private func textEditorPreservesFormatOriginalAndExactEditedSource(_ item: TextE
     #expect(WorkspaceEditableDocument.isInternalArtifact(name: "ori-render-" + id.uuidString + "-" + saved.revisionID!.uuidString + (saved.fileExtension.isEmpty ? "" : "." + saved.fileExtension)))
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `arbitraryUTF8TextCanBeImportedButBinaryDataCannotBecomeEditableText`.
 @Test private func arbitraryUTF8TextCanBeImportedButBinaryDataCannotBecomeEditableText() async throws {
     let f = try await TextEditorFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let source = f.directory.appendingPathComponent("config.customtext")
@@ -55,6 +61,7 @@ private func textEditorPreservesFormatOriginalAndExactEditedSource(_ item: TextE
     await #expect(throws: WorkspaceFileError.unsupportedType) { _ = try await f.files.importFile(commandID: UUID(), source: binary) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `oldDocumentSourcesStillDecodeWithoutNewFileMetadata`.
 @Test private func oldDocumentSourcesStillDecodeWithoutNewFileMetadata() throws {
     let original = WorkspaceEditableDocument(id: UUID(), title: "Legacy report", kind: .markdown, body: "Report body")
     let data = try JSONEncoder().encode(original)

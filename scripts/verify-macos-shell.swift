@@ -1,3 +1,5 @@
+// Проверяет подключение рабочих разделов к оболочке Mac.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -5,6 +7,7 @@ import SwiftUI
 /// Standalone checks compiled against the app sources by check-macos-shell.sh.
 @main
 struct VerifyMacOSShell {
+    // Запускает сценарий `VerifyMacOSShell` из точки входа.
     @MainActor static func main() async throws {
         let application = NSApplication.shared
         application.setActivationPolicy(.prohibited)
@@ -20,6 +23,7 @@ struct VerifyMacOSShell {
         }
     }
 
+    // Проверяет результат операции `checkConversationMenuActions`.
     @MainActor private static func checkConversationMenuActions() {
         let app = AppState()
         precondition(app.currentConversation == nil)
@@ -57,6 +61,7 @@ struct VerifyMacOSShell {
         print("PASS: transcript export, stopped forks, isolated Work histories and side chat navigation")
     }
 
+    // Проверяет результат операции `checkConversationActions`.
     @MainActor private static func checkConversationActions() {
         let app = AppState()
         let task = SidebarConversation(id: "code:tradr:pnl", title: "Task", project: "tradr", taskID: "pnl", running: true, kind: .task)
@@ -99,6 +104,7 @@ struct VerifyMacOSShell {
         print("Conversation actions passed")
     }
 
+    // Проверяет доступные модели.
     @MainActor private static func checkModels() async throws {
         let app = AppState()
         app.currentUser = AuthUser(email: "preview@ori.local", name: "Preview")
@@ -287,6 +293,7 @@ struct VerifyMacOSShell {
         print("PASS: Work chat isolation, Code Motes, contextual sidebar, history, pins, scoped sources/events, New run, Escape, authored scenes, steady pacing, sleep/wake and cancellation")
     }
 
+    // Проверяет результат операции `checkWorkspaceLibrary`.
     @MainActor private static func checkWorkspaceLibrary() async throws {
         let suite = "ori.workspace.check." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
@@ -397,6 +404,7 @@ struct VerifyMacOSShell {
         print("PASS: plugin ordering and installation filtering, account isolation, library persistence, tool history and assistant instructions")
     }
 
+    // Отображает данные для `renderScreens` с учётом `output`.
     @MainActor private static func renderScreens(to output: URL) async throws {
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let requestedSizes = ProcessInfo.processInfo.environment["BLOT_RENDER_SIZES"]
@@ -464,6 +472,7 @@ struct VerifyMacOSShell {
 @MainActor private final class TestRuntime {
     var date = Date(timeIntervalSince1970: 1_000_000)
     private var seed: UInt64 = 1287
+    // Определяет результат `random` по `range`.
     func random(_ range: ClosedRange<Double>) -> Double {
         seed = seed &* 6364136223846793005 &+ 1442695040888963407
         let unit = Double(seed >> 11) / Double(UInt64.max >> 11)

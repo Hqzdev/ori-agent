@@ -1,3 +1,5 @@
+// Представляет связанные записи, необходимые для чтения графа через API.
+
 import Foundation
 
 public enum WorkspaceGraphMode: Sendable { case organization, communication, dependencies }
@@ -26,6 +28,7 @@ public struct WorkspaceGraph: Sendable {
     public let nodes: [WorkspaceGraphNode]
     public let edges: [WorkspaceGraphEdge]
 
+    // Создаёт `WorkspaceGraph` с указанными значениями `records`, `runID`, `mode`.
     public init(records: WorkspaceRecords, runID: UUID, mode: WorkspaceGraphMode) {
         let tasks = records.rows("TASK", parentID: runID)
         let sessions = mode == .dependencies ? [] : records.rows("AGENT_SESSION", parentID: runID)
@@ -43,6 +46,7 @@ public struct WorkspaceGraph: Sendable {
         }
         let nodeIDs = Set(nodes.map(\.id))
         var edges: [WorkspaceGraphEdge] = []
+        // Дописывает данные для `append` с учётом `id`.
         func append(
             _ id: String, fromKind: String, from: UUID?, toKind: String, to: UUID?, label: String,
             sourceKind: String, sourceID: UUID

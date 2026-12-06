@@ -1,9 +1,13 @@
+// Проверяет операции с файлами и сохранёнными метаданными рабочего пространства.
+
 import OriDomain
 import Foundation
 import PDFKit
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `selectedTextIsCopiedAndStillReadableAfterSourceDisappears`.
 @Test func selectedTextIsCopiedAndStillReadableAfterSourceDisappears() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -25,6 +29,8 @@ import Testing
     await #expect(throws: WorkspaceFileError.integrityMismatch) { _ = try await files.url(for: id) }
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `generatedPDFContainsAllPagesAndCSVPreservesCells`.
 @Test func generatedPDFContainsAllPagesAndCSVPreservesCells() throws {
     let writer = WorkspaceDocumentWriter()
     let body = (0..<180).map { "Строка \($0): проверяем перенос текста на следующую страницу." }.joined(separator: "\n")
@@ -38,6 +44,7 @@ import Testing
     #expect(csv.contains("\"Quote\",\"\"\"value\"\"\""))
 }
 
+// Проверяет ожидаемое поведение в сценарии `oversizedOrUnsupportedImportsDoNotCreateMetadata`.
 @Test func oversizedOrUnsupportedImportsDoNotCreateMetadata() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -51,6 +58,8 @@ import Testing
     #expect(try await repository.records(OriV3.Artifact.self, workspaceID: identity.workspaceID).isEmpty)
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `localPresentationPreservesEverySlideAndItsText`.
 @Test func localPresentationPreservesEverySlideAndItsText() throws {
     let slides = (1...4).map { WorkspacePresentationDocumentWriter.Slide(title: "Слайд \($0)", body: "Только локальные данные.\nЦель: проверка Ori.\nРезультат \($0).") }
     let data = try WorkspacePresentationDocumentWriter().pdf(slides: slides)
@@ -68,6 +77,8 @@ import Testing
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `localCSVPreviewRoundTripsQuotedUnicodeAndMultilineCells`.
 @Test func localCSVPreviewRoundTripsQuotedUnicodeAndMultilineCells() throws {
     let headers = ["Имя", "Описание", "Сумма"]
     let rows = [["А, Б", "Первая\nВторая \"строка\"", "12"], ["Тест", "", "=literal"]]
@@ -78,6 +89,8 @@ import Testing
     #expect(throws: WorkspaceFileError.invalidText) { _ = try WorkspaceCSV().rows("\"closed\"trailing") }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `localPresentationToolPersistsAndReplaysWithoutCloudConnection`.
 @Test func localPresentationToolPersistsAndReplaysWithoutCloudConnection() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

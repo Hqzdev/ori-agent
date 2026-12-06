@@ -2,7 +2,7 @@
 
 Проверяет сохранение ранних сущностей и outbox, полный откат транзакции при исключении и ограничения связей между записями.
 
-[Исходник: `backend/infrastructure/src/test/java/dev/ori/infrastructure/SqliteUnitOfWorkTest.java`](../../../../../../../../backend/infrastructure/src/test/java/dev/ori/infrastructure/SqliteUnitOfWorkTest.java)
+[Исходник: `backend/infrastructure/test/dev/ori/infrastructure/SqliteUnitOfWorkTest.java`](../../../../../../../../backend/infrastructure/test/dev/ori/infrastructure/SqliteUnitOfWorkTest.java)
 
 Модуль: [infrastructure](../../../../../../README.md). Раздел: [Проверки ранней SQLite](index.md).
 

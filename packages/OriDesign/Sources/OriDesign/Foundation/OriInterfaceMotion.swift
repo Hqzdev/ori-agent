@@ -1,3 +1,5 @@
+// Централизует параметры анимаций, которые используют общие компоненты интерфейса.
+
 import SwiftUI
 
 /// Shared timing for both Apple apps and their controls. Springs settle without bounce.

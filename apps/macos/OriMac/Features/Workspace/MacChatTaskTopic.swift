@@ -1,3 +1,5 @@
+// Группирует примеры заданий по темам для выбора в чате.
+
 import OriDesign
 import SwiftUI
 
@@ -35,9 +37,12 @@ enum MacChatTaskTopic: CaseIterable {
         return (OriColor.dynamic(ink), OriColor.dynamic(.init(tint)))
     }
 
+    // Подбирает заголовок для отображения с учётом `russian`.
     func title(russian: Bool) -> String { russian ? label.ru : label.en }
 
+    // Определяет результат `examples` по `russian`, `personal`.
     func examples(russian: Bool, personal: [MacChatTaskExample]) -> [MacChatTaskExample] {
+        // Возвращает задачу по `glyph`.
         func task(_ glyph: OriGlyph, _ ru: String, _ en: String, _ ruPrompt: String, _ enPrompt: String) -> MacChatTaskExample {
             .init(title: russian ? ru : en, prompt: russian ? ruPrompt : enPrompt, glyph: glyph)
         }

@@ -1,3 +1,5 @@
+// Размещает каталог доступных дополнений внутри командного интерфейса.
+
 import OriDesign
 import SwiftUI
 
@@ -35,6 +37,7 @@ struct MacTeamMarketplaceContent: View {
             search.isEmpty || searchText([$0.name, $0.role, $0.summary]).localizedCaseInsensitiveContains(search)
         }
     }
+    // Ищет текст.
     private func searchText(_ parts: [String]) -> String {
         parts.map { WorkspaceCopy.text($0, language: locale.language.languageCode?.identifier ?? "en") }.joined(separator: " ")
     }

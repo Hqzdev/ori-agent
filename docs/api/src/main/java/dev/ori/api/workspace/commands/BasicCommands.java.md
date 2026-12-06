@@ -2,7 +2,7 @@
 
 Регистрирует основные команды API: изменения проекта, запуска, диалога и работы с доверенными устройствами. Связывает имена и поля команд с методами прикладных сервисов.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/commands/BasicCommands.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/commands/BasicCommands.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/commands/BasicCommands.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/commands/BasicCommands.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Регистрация команд](index.md).
 

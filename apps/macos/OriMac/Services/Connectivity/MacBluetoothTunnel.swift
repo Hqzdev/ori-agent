@@ -1,3 +1,5 @@
+// Обслуживает сторону Mac в транспортном обмене между устройствами по Bluetooth.
+
 import OriDesign
 import Foundation
 @preconcurrency import CoreBluetooth
@@ -21,16 +23,19 @@ final class MacBluetoothTunnel: NSObject, @preconcurrency CBPeripheralManagerDel
     private var pending: [(CBCentral, Data)] = []
     private let outgoing = CBMutableCharacteristic(type: CBUUID(string: OriBluetoothIdentifiers.outgoing), properties: [.notify], value: nil, permissions: [])
 
+    // Создаёт `MacBluetoothTunnel` с указанными значениями `port`, `name`.
     init(port: UInt16, name: String) {
         self.port = port; self.name = name
         super.init()
         manager = CBPeripheralManager(delegate: self, queue: .main)
     }
+    // Останавливает работу `MacBluetoothTunnel`.
     func stop() {
         manager.stopAdvertising()
         channels.values.forEach { $0.connection.cancel() }
         channels = [:]; pending = []
     }
+    // Обрабатывает `peripheralManagerDidUpdateState` с данными `peripheral`.
     func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
         guard peripheral.state == .poweredOn else { stop(); return }
         let service = CBMutableService(type: CBUUID(string: OriBluetoothIdentifiers.service), primary: true)
@@ -39,10 +44,12 @@ final class MacBluetoothTunnel: NSObject, @preconcurrency CBPeripheralManagerDel
         peripheral.removeAllServices()
         peripheral.add(service)
     }
+    // Обрабатывает `peripheralManager` с данными `peripheral`, `service`.
     func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: (any Error)?) {
         guard error == nil else { return }
         peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [service.uuid], CBAdvertisementDataLocalNameKey: name])
     }
+    // Обрабатывает `peripheralManager` с данными `peripheral`, `requests`.
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         for request in requests {
             do {
@@ -72,12 +79,15 @@ final class MacBluetoothTunnel: NSObject, @preconcurrency CBPeripheralManagerDel
             } catch { peripheral.respond(to: request, withResult: .unlikelyError) }
         }
     }
+    // Обрабатывает `peripheralManager` с данными `peripheral`, `central`.
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
         for key in Array(channels.keys) where key.central == central.identifier { close(key, notify: false) }
         pending.removeAll { $0.0.identifier == central.identifier }
     }
+    // Обрабатывает `peripheralManagerIsReady` с данными `peripheral`.
     func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) { flush() }
 
+    // Принимает ключ.
     private func receive(_ key: Key) {
         guard let channel = channels[key] else { return }
         channel.connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, done, error in
@@ -88,6 +98,7 @@ final class MacBluetoothTunnel: NSObject, @preconcurrency CBPeripheralManagerDel
             }
         }
     }
+    // Отправляет данные.
     private func send(_ data: Data, key: Key) {
         guard var channel = channels[key] else { return }
         let size = min(1024, channel.central.maximumUpdateValueLength - BluetoothFrame.headerSize)
@@ -100,11 +111,13 @@ final class MacBluetoothTunnel: NSObject, @preconcurrency CBPeripheralManagerDel
         channels[key] = channel
         flush()
     }
+    // Закрывает данные для `close` с учётом `key`.
     private func close(_ key: Key, notify: Bool) {
         guard let channel = channels.removeValue(forKey: key) else { return }
         channel.connection.cancel()
         if notify, let bytes = try? BluetoothFrame(kind: .close, channel: key.stream, sequence: channel.outgoing).encode() { pending.append((channel.central, bytes)); flush() }
     }
+    // Сбрасывает накопленные данные результат операции `flush`.
     private func flush() {
         while let packet = pending.first {
             guard manager.updateValue(packet.1, for: outgoing, onSubscribedCentrals: [packet.0]) else { return }

@@ -1,3 +1,5 @@
+// Собирает сведения о фактически выполненных операциях участников группы.
+
 import OriDomain
 import Foundation
 
@@ -6,6 +8,7 @@ public struct WorkspaceGroupExecutionEvidence: Sendable {
     public let text: String
     public let hasFailures: Bool
     public let successfulTools: Set<String>
+    // Создаёт `WorkspaceGroupExecutionEvidence` из `steps`.
     public init(steps: [OriV3.ModelStep]) {
         var lines: [String] = [], failed = false, succeeded: Set<String> = []
         for step in steps {
@@ -22,6 +25,7 @@ public struct WorkspaceGroupExecutionEvidence: Sendable {
         }
         text = lines.joined(separator: "\n"); hasFailures = failed; successfulTools = succeeded
     }
+    // Проверяет, входит ли `value` в этот набор.
     public static func containsFailure(_ value: ChatJSON) -> Bool {
         switch value {
         case .object(let fields):

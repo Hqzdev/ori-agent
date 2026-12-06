@@ -2,7 +2,7 @@
 
 Фиксирует ход и итог генерации в хранилище. Применяет отмену и восстанавливает незавершённые записи после перезапуска.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/GenerationStateService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/GenerationStateService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/GenerationStateService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/GenerationStateService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

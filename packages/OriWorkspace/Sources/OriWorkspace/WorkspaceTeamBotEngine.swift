@@ -1,3 +1,5 @@
+// Координирует исполнение работы бота в пределах команды.
+
 import OriDomain
 import Foundation
 
@@ -17,10 +19,12 @@ public actor WorkspaceTeamBotEngine {
     private var state: State?
     private var failure: String?
     private var ticking = false
+    // Создаёт `WorkspaceTeamBotEngine` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, client: WorkspaceCollaborationClient, messaging: WorkspaceMessagingService) {
         self.repository = repository; self.identity = identity; self.credentials = credentials; self.client = client; self.messaging = messaging
     }
     private var key: String { "team-bots:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Запускает работу `WorkspaceTeamBotEngine`.
     public func start() {
         guard worker == nil else { return }
         worker = _Concurrency.Task { [weak self] in
@@ -30,19 +34,24 @@ public actor WorkspaceTeamBotEngine {
             }
         }
     }
+    // Останавливает работу `WorkspaceTeamBotEngine`.
     public func stop() async { let old = worker; worker = nil; old?.cancel(); await old?.value }
+    // Возвращает статус при наличии данных.
     public func status() -> String? {
         let unknown = state?.jobs.values.filter { $0.state == "unknown" }.count ?? 0
         if unknown > 0 { return "Replies with unknown delivery: \(unknown). Verify the external threads before sending again." }
         return failure
     }
+    // Загружает данные из сервиса для `WorkspaceTeamBotEngine`.
     private func load() async throws {
         guard state == nil else { return }
         var loaded = try await credentials.read(key).map { try JSONDecoder().decode(State.self, from: $0) } ?? State()
         for id in loaded.jobs.keys where loaded.jobs[id]?.state == "posting" { loaded.jobs[id]?.state = "unknown" }
         state = loaded
     }
+    // Сохраняет результат операции `persist`.
     private func persist() async throws { try await credentials.write(JSONEncoder().encode(state), name: key) }
+    // Выполняет очередную проверку и обновляет состояние фоновой работы.
     public func tick() async {
         guard !ticking else { return }; ticking = true; defer { ticking = false }
         failure = nil
@@ -66,6 +75,7 @@ public actor WorkspaceTeamBotEngine {
             }
         } catch is CancellationError {} catch { failure = "Team Bots are waiting for a connection to the cloud service." }
     }
+    // Возвращает аккаунт по `bot`.
     private func account(_ bot: WorkspaceTeamBot, channel: WorkspaceTeamBot.Channel) async throws -> WorkspaceMessagingAccount {
         guard let id = UUID(uuidString: channel.connectionID), let account = try await messaging.accounts().first(where: { $0.id == id && $0.provider.rawValue == channel.provider }) else { throw WorkspaceStorageError.permissionDenied }
         let projection = try await repository.projection(identity: identity)
@@ -77,6 +87,7 @@ public actor WorkspaceTeamBotEngine {
               channel.provider != "slack" || channel.workspace == account.workspace else { throw WorkspaceStorageError.permissionDenied }
         return account
     }
+    // Запрашивает обновления для данные для `poll` с учётом `bot`.
     private func poll(_ bot: WorkspaceTeamBot, channel: WorkspaceTeamBot.Channel) async throws {
         let account = try await account(bot, channel: channel)
         let key = bot.id.uuidString + ":" + String(bot.version) + ":" + channel.connectionID + ":" + channel.channel
@@ -135,11 +146,13 @@ public actor WorkspaceTeamBotEngine {
             try await persist()
         }
     }
+    // Возвращает дату по `value`.
     private static func date(_ value: String) -> Date {
         let formatter = ISO8601DateFormatter(); formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = formatter.date(from: value) { return date }
         formatter.formatOptions = [.withInternetDateTime]; return formatter.date(from: value) ?? .distantPast
     }
+    // Доставляет данные для `deliver` с учётом `bots`.
     private func deliver(_ bots: [WorkspaceTeamBot]) async throws {
         let projection = try await repository.projection(identity: identity), cardMessages = Set(projection.cards.map(\.messageId))
         for (id, job) in state?.jobs ?? [:] where job.state == "waiting" {

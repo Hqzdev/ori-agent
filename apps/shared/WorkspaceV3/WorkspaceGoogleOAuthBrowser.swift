@@ -1,3 +1,5 @@
+// Проводит браузерную часть подключения Google из настроек рабочего пространства.
+
 import OriWorkspace
 import Foundation
 import Dispatch
@@ -11,12 +13,14 @@ import Network
     #if os(macOS)
     private var receiver: WorkspaceGoogleLoopbackReceiver?
     #endif
+    // Отменяет браузер.
     func cancel() {
         native.cancel()
         #if os(macOS)
         receiver?.cancel()
         #endif
     }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     func signIn(configuration: GoogleOAuthConfiguration, access: Set<GoogleAccess>) async throws -> (GoogleOAuthAuthorization, URL) {
         #if os(macOS)
         guard configuration.usesLoopback, receiver == nil else { throw GoogleOAuthError.invalidConfiguration }
@@ -50,6 +54,7 @@ import Network
     private var completed = false
     private let queue = DispatchQueue(label: "dev.blot.google-oauth-loopback")
 
+    // Запускает работу `WorkspaceGoogleLoopbackReceiver`.
     func start() async throws -> UInt16 {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -80,6 +85,7 @@ import Network
         } onCancel: { _Concurrency.Task { @MainActor [weak self] in self?.cancel() } }
     }
 
+    // Возвращает обратный вызов по `authorization`.
     func callback(authorization: GoogleOAuthAuthorization, open: () -> Bool) async throws -> URL {
         self.authorization = authorization
         return try await withTaskCancellationHandler {
@@ -94,14 +100,17 @@ import Network
         } onCancel: { _Concurrency.Task { @MainActor [weak self] in self?.cancel() } }
     }
 
+    // Отменяет работу `WorkspaceGoogleLoopbackReceiver`.
     func cancel() { finish(.failure(CancellationError())) }
 
+    // Фиксирует получение подключение.
     private func accept(_ connection: NWConnection) {
         guard connections.count < 8, authorization != nil else { connection.cancel(); return }
         let id = UUID(); connections[id] = connection; buffers[id] = Data()
         connection.start(queue: queue)
         receive(id)
     }
+    // Принимает данные для `receive` с учётом `id`.
     private func receive(_ id: UUID) {
         guard let connection = connections[id] else { return }
         connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, complete, error in
@@ -115,6 +124,7 @@ import Network
             }
         }
     }
+    // Обрабатывает данные.
     private func handle(_ data: Data, id: UUID) {
         guard let authorization, let line = String(data: data, encoding: .utf8)?.components(separatedBy: "\r\n").first else { close(id); return }
         let parts = line.split(separator: " ")
@@ -133,6 +143,7 @@ import Network
             finish(.failure(GoogleOAuthError.accessDenied), preserving: id)
         } catch { reply(id, valid: false) }
     }
+    // Отвечает данные для `reply` с учётом `id`.
     private func reply(_ id: UUID, valid: Bool) {
         guard let connection = connections[id] else { return }
         let message = valid ? "Вход завершён. Вернитесь в Ori. Эту вкладку можно закрыть." : "Этот запрос входа не принят. Вернитесь в Ori и повторите подключение."
@@ -144,7 +155,9 @@ import Network
             _Concurrency.Task { @MainActor in self?.close(id) }
         })
     }
+    // Закрывает данные для `close` с учётом `id`.
     private func close(_ id: UUID) { connections.removeValue(forKey: id)?.cancel(); buffers[id] = nil }
+    // Завершает данные для `finish` с учётом `result`.
     private func finish(_ result: Result<URL, Error>, preserving: UUID? = nil) {
         guard !completed else { return }
         completed = true

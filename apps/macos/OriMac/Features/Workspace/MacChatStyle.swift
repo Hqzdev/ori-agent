@@ -1,3 +1,5 @@
+// Согласует оформление элементов живого чата на Mac.
+
 import OriDesign
 import OriDomain
 import Foundation
@@ -13,9 +15,11 @@ enum MacChatStyle {
 
 /// Source-message linkage is not an explicit user quotation.
 nonisolated enum MacChatMessageContext {
+    // Определяет результат `quoteID` по `message`.
     static func quoteID(_ message: OriV3.Message) -> UUID? {
         message.role == .user ? message.replyToMessageId : nil
     }
+    // Проверяет условие `startsDate` для `message`.
     static func startsDate(_ message: OriV3.Message, after previous: OriV3.Message?, calendar: Calendar = .current) -> Bool {
         guard let previous else { return true }
         return !calendar.isDate(message.metadata.createdAt, inSameDayAs: previous.metadata.createdAt)
@@ -38,6 +42,7 @@ struct MacChatIconButton: View {
 
 nonisolated enum MacChatAgentActivity: String, CaseIterable {
     case idle, working, waiting, blocked, thinking, done
+    // Определяет задачу.
     static func resolve(task: OriV3.TaskState?, needsInput: Bool, generating: Bool) -> Self {
         if needsInput { return .waiting }
         if generating { return .thinking }

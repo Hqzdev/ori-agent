@@ -1,3 +1,5 @@
+// Собирает страницу профиля в рабочем окне.
+
 import OriDesign
 import SwiftUI
 

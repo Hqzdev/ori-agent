@@ -1,11 +1,16 @@
+// Подготавливает запросы к пользователю, когда для выполнения нужна его помощь.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceInteractionService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceInteractionService` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Задаёт данные для `setReaction` с учётом `commandID`.
     public func setReaction(commandID: UUID, messageID: UUID, emoji: String, removed: Bool,
                             replacingOtherReactions: Bool = false, now: Date = Date()) async throws {
         struct Input: Encodable { let messageID: UUID; let emoji: String; let removed: Bool; let replacingOtherReactions: Bool }
@@ -28,6 +33,7 @@ public struct WorkspaceInteractionService: Sendable {
         }
     }
 
+    // Отмечает данные для `markRead` с учётом `commandID`.
     public func markRead(commandID: UUID, conversationID: UUID, messageID: UUID, now: Date = Date()) async throws {
         struct Input: Encodable { let conversationID: UUID; let messageID: UUID }
         let command = try WorkspaceCommand(type: "conversation.read", workspaceID: identity.workspaceID,
@@ -57,6 +63,7 @@ public struct WorkspaceInteractionService: Sendable {
         }
     }
 
+    // Записывает данные для `put` с учётом `tx`.
     private static func put(_ tx: WorkspaceTransaction, old: OriV3.MessageReaction?, messageID: UUID, emoji: String, removed: Bool, now: Date) throws {
         let id = old?.metadata.id ?? WorkspaceLogicalID.make(kind: "MessageReaction", workspaceID: tx.identity.workspaceID,
             parts: [messageID.uuidString, tx.identity.ownerID.uuidString, emoji])

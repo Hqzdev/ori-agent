@@ -2,7 +2,7 @@
 
 Элемент репликации отдельной записи. Указывает источник, порядок, вид записи, исходную и новую версии, операцию и передаваемые данные.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/RecordChange.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/RecordChange.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/RecordChange.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/RecordChange.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

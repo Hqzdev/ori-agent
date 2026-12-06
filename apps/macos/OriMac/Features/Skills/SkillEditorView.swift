@@ -1,3 +1,5 @@
+// Собирает изменения навыка перед сохранением его определения.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -14,6 +16,7 @@ struct SkillEditorView: View {
     @State private var enabled: Bool
     @State private var error: String?
     private var key: String { "skill.editor:" + (item?.id.uuidString ?? "new") }
+    // Создаёт `SkillEditorView` из `item`.
     init(item: WorkspaceRow? = nil) {
         self.item = item
         _name = State(initialValue: item?.data.text("name") ?? "")
@@ -86,6 +89,7 @@ struct SkillEditorView: View {
             } catch { self.error = error.localizedDescription }
         }
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         let data = BackendJSON.object([
             "name": .string(name), "instruction": .string(instruction),

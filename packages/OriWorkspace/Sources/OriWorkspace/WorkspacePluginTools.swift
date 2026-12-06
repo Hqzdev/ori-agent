@@ -1,3 +1,5 @@
+// Представляет доступные операции плагинов в каталоге инструментов агента.
+
 import OriDomain
 import Foundation
 
@@ -6,6 +8,7 @@ public struct WorkspacePluginDescriptor: Sendable, Equatable {
     public let name: String
     public let summary: String
     public let available: Bool
+    // Собирает исходные данные для `WorkspacePluginDescriptor`, включая `id`, `name`, `summary`.
     public init(id: String, name: String, summary: String, available: Bool) {
         self.id = id; self.name = name; self.summary = summary; self.available = available
     }
@@ -13,7 +16,9 @@ public struct WorkspacePluginDescriptor: Sendable, Equatable {
 
 /// Platform adapters describe setup and verify access; discovery never grants it.
 public protocol WorkspacePluginDirectory: Sendable {
+    // Возвращает плагины.
     func plugins() async throws -> [WorkspacePluginDescriptor]
+    // Проверяет условие `isConnected` для `pluginID`.
     func isConnected(pluginID: String, agentID: UUID) async throws -> Bool
 }
 
@@ -22,6 +27,7 @@ public struct WorkspacePluginTools: WorkspaceToolExecuting {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let directory: any WorkspacePluginDirectory
+    // Создаёт `WorkspacePluginTools` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, directory: any WorkspacePluginDirectory) {
         self.repository = repository; self.identity = identity; self.directory = directory
     }
@@ -31,10 +37,13 @@ public struct WorkspacePluginTools: WorkspaceToolExecuting {
                 definition("plugin_connect", "Offer the owner an inline connection card for a plugin from plugin_catalog. Opens that plugin's real setup flow and waits for connection or dismissal. The owner chooses resources and grants access; do not request credentials in chat. After connection, discover newly available tools and continue the original task.",
                     properties: ["plugin_id": string, "reason": string], required: ["plugin_id", "reason"])]
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         guard context.agentID != nil else { return [] }
         return definitions.filter { context.allowedToolIDs.contains($0.name) && ($0.name != "plugin_connect" || context.taskID == nil) }
     }
+    // Получает результат `preferredInitialTool` через сервис с параметрами `userRequest`,
+    // `context`.
     public func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String? {
         let policy = WorkspaceCapabilityPolicy(userRequest: userRequest)
         if policy.queriesConnections { return "plugin_catalog" }
@@ -44,6 +53,7 @@ public struct WorkspacePluginTools: WorkspaceToolExecuting {
         }
         return nil
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard context.allowedToolIDs.contains(call.name), let agentID = context.agentID,
               let source = try await repository.record(OriV3.Message.self, id: context.sourceMessageID, workspaceID: identity.workspaceID),
@@ -87,6 +97,7 @@ public struct WorkspacePluginTools: WorkspaceToolExecuting {
         default: throw WorkspaceToolError.unknownTool
         }
     }
+    // Преобразует входные данные в результат `definition`.
     private func definition(_ name: String, _ description: String, properties: [String: ChatJSON], required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(properties),
             "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))

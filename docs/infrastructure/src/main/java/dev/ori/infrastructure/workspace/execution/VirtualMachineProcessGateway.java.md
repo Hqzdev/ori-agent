@@ -2,7 +2,7 @@
 
 Адаптирует порт запуска процессов к гостевой macOS. Передаёт команду и данные рабочего каталога через платформенный мост и возвращает результат выполнения.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/execution/VirtualMachineProcessGateway.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/execution/VirtualMachineProcessGateway.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/execution/VirtualMachineProcessGateway.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/execution/VirtualMachineProcessGateway.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Платформенное исполнение](index.md).
 

@@ -1,3 +1,5 @@
+// Отправляет содержимое файла по формату загрузки Google Drive.
+
 import Foundation
 
 /// Metadata and bytes are encoded together; no model-supplied header or URL is used.
@@ -8,6 +10,7 @@ struct GoogleDriveUpload: Sendable {
     let parentID: String?
     let data: Data
 
+    // Собирает исходные данные для `GoogleDriveUpload`, включая `name`, `mimeType`, `parentID`.
     init(name: String, mimeType: String, parentID: String?, data: Data) throws {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.utf8.count <= 1024,
               !name.contains(where: { $0.isNewline || $0.isASCII && $0.asciiValue! < 32 }),
@@ -19,6 +22,7 @@ struct GoogleDriveUpload: Sendable {
         self.name = name; self.mimeType = mimeType; self.parentID = parentID; self.data = data
     }
 
+    // Возвращает результат `multipart` для текущего состояния `GoogleDriveUpload`.
     func multipart() throws -> (contentType: String, body: Data) {
         var boundary = "ori-" + UUID().uuidString
         while data.range(of: Data(boundary.utf8)) != nil { boundary = "ori-" + UUID().uuidString }

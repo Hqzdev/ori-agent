@@ -1,3 +1,5 @@
+// Хранит снимок в месте, доступном приложению и расширению WidgetKit.
+
 import Foundation
 
 public struct WidgetSnapshotStore: Sendable {
@@ -5,10 +7,12 @@ public struct WidgetSnapshotStore: Sendable {
     private let directory: URL?
     public enum Failure: Error { case unavailableContainer, unsupportedVersion }
 
+    // Создаёт `WidgetSnapshotStore` из `directory`.
     public init(directory: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier)) {
         self.directory = directory
     }
 
+    // Читает снимок состояния.
     public func read() throws -> WidgetSnapshot? {
         let url = try fileURL()
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
@@ -17,6 +21,7 @@ public struct WidgetSnapshotStore: Sendable {
         return result
     }
 
+    // Проверяет условие `write` для `snapshot`.
     @discardableResult public func write(_ snapshot: WidgetSnapshot) throws -> Bool {
         let url = try fileURL()
         if let previous = try? read() {
@@ -34,6 +39,7 @@ public struct WidgetSnapshotStore: Sendable {
         return true
     }
 
+    // Возвращает адрес файла.
     private func fileURL() throws -> URL {
         guard let directory else { throw Failure.unavailableContainer }
         return directory.appendingPathComponent("WidgetSnapshot.json")

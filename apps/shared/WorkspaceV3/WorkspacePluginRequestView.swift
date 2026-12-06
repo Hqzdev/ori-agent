@@ -1,3 +1,5 @@
+// Показывает запрос агента на интеграцию и ведёт пользователя к настройке доступа.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -67,6 +69,7 @@ struct WorkspacePluginRequestView: View {
         Button(ru ? "Не сейчас" : "Not now") { _Concurrency.Task { await respond("dismiss") } }
             .buttonStyle(WorkspaceButtonStyle(.quiet)).disabled(checking)
     }
+    // Завершает работу `WorkspacePluginRequestView`.
     private func finishIfConnected() async {
         guard active, local, !checking else { return }
         checking = true; failure = nil
@@ -81,6 +84,7 @@ struct WorkspacePluginRequestView: View {
             await respond("connected")
         } catch { failure = WorkspaceFailureCopy.message(error) }
     }
+    // Возвращает ответ действие.
     private func respond(_ action: String) async {
         guard let commands = store.cardCommands else { return }
         do {

@@ -2,7 +2,7 @@
 
 Принимает v2-команды и возвращает квитанции, списки записей и согласованный снимок. Также публикует справочник ролей, сведения о совместимости и маршруты сопряжения.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/controllers/WorkspaceController.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/controllers/WorkspaceController.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/controllers/WorkspaceController.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/controllers/WorkspaceController.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [HTTP-контроллеры](index.md).
 

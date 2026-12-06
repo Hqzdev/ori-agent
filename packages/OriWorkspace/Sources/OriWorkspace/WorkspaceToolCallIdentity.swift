@@ -1,9 +1,12 @@
+// Связывает вызов модели с идентификатором операции для отслеживания результата.
+
 import CryptoKit
 import Foundation
 
 /// Stable across restarts and shared with action reconciliation; changing a model call ID creates a new action.
 public enum WorkspaceToolCallIdentity {
     public enum Scope: Sendable { case tool, browser, sessionFile }
+    // Определяет результат `actionID` по `workspaceID`, `sourceID`.
     public static func actionID(workspaceID: UUID, sourceID: UUID, callID: String, scope: Scope = .tool) -> UUID {
         switch scope {
         case .browser: return WorkspaceLogicalID.make(kind: "BrowserAction", workspaceID: workspaceID, parts: [sourceID.uuidString, callID])

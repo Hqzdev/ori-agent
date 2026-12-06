@@ -1,3 +1,5 @@
+// Показывает состояние системного доступа рядом с названием интеграции.
+
 import OriAppleIntegrations
 import OriDomain
 import SwiftUI
@@ -16,6 +18,7 @@ struct ApplePluginStatusText<Label: View>: View {
             .task(id: store.appleIntegrations?.revision) { await refresh() }
             .task(id: phase) { if phase == .active { await refresh() } }
     }
+    // Обновляет текст.
     private func refresh() async {
         guard plugin.available else { connected = false; return }
         if let deviceID = store.snapshot.localDeviceID,

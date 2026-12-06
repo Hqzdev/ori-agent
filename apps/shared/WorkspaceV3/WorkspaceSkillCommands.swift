@@ -1,20 +1,29 @@
+// Описывает доступные интерфейсу команды управления навыками и их ошибки.
+
 import OriDomain
 import OriWorkspace
 import Foundation
 
 @MainActor
 protocol WorkspaceSkillCommands: WorkspaceObservationService {
+    // Сохраняет навык.
     func saveSkill(id: UUID?, version: Int, name: String, instructions: String, parameters: [SkillParameter], tools: [String]) async throws -> UUID
+    // Архивирует навык.
     func archiveSkill(_ skill: OriV3.Skill, archived: Bool) async throws
+    // Активирует навык.
     func activateSkill(_ skill: OriV3.Skill, revisionID: UUID) async throws
+    // Обрабатывает `assignSkill` с данными `skillID`, `agentID`.
     func assignSkill(_ skillID: UUID, agentID: UUID, assigned: Bool, version: Int) async throws
+    // Запускает навык.
     func runSkill(_ skillID: UUID, revisionID: UUID, agentID: UUID, values: [String: String], conversationID: UUID?, executorDeviceID: UUID?) async throws -> UUID
+    // Отображает навык.
     func renderSkill(_ revisionID: UUID, values: [String: String]) async throws -> String
 }
 @MainActor
 protocol WorkspaceSkillProviding { var workspaceSkills: (any WorkspaceSkillCommands)? { get } }
 
 enum WorkspaceSkillFailure {
+    // Возвращает текст по `error`.
     static func text(_ error: Error, russian: Bool) -> String {
         switch error {
         case WorkspaceSkillError.invalidTemplate: return russian ? "Проверьте {{параметры}} в инструкции: каждый должен быть объявлен ниже." : "Every {{parameter}} in the instructions must be declared below."

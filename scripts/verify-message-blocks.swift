@@ -1,6 +1,9 @@
+// Проверяет разбор и представление структурных частей сообщений.
+
 import Foundation
 
 @main struct VerifyMessageBlocks {
+    // Запускает сценарий `VerifyMessageBlocks` из точки входа.
     static func main() {
         let parser = WorkspaceMarkdownBlocks()
         let source = "# Result\n\n```swift\n  let value = 1\n\nprint(value)\n```\n\n| File | State |\n| :--- | ---: |\n| main.swift | Done |"

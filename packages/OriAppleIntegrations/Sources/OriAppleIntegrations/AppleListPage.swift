@@ -1,3 +1,5 @@
+// Представляет порцию системных записей вместо передачи всего списка за один вызов.
+
 import OriWorkspace
 import Foundation
 
@@ -5,11 +7,13 @@ import Foundation
 struct AppleListPage {
     let limit: Int
     let offset: Int
+    // Создаёт `AppleListPage` из `arguments`.
     init(_ arguments: AppleArguments) throws {
         guard let limit = Int(arguments["limit"] ?? "20"), (1...50).contains(limit),
               let offset = Int(arguments["offset"] ?? "0"), (0...10000).contains(offset) else { throw AppleIntegrationError.invalidArguments }
         self.limit = limit; self.offset = offset
     }
+    // Возвращает результат по `rows`.
     func result(_ rows: [[String]], names: [String]) -> ChatJSON {
         let items = rows.prefix(limit).map { row in
             appleObject(Dictionary(uniqueKeysWithValues: zip(names, row.enumerated().map { index, value in

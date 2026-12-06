@@ -1,3 +1,5 @@
+// Связывает авторизацию сетевого MCP-сервера с его протоколом обнаружения и выдачей токена.
+
 import CryptoKit
 import Foundation
 import Security
@@ -18,6 +20,8 @@ public struct MCPOAuthAttempt: Sendable {
     public let redirectURI: URL
     private let state: String
     private let verifier: String
+    // Собирает исходные данные для `MCPOAuthAttempt`, включая `authorizationEndpoint`,
+    // `tokenEndpoint`, `resource`.
     public init(authorizationEndpoint: URL, tokenEndpoint: URL, resource: URL, clientID: String, redirectURI: URL, scope: String) throws {
         self.resource = resource; self.tokenEndpoint = tokenEndpoint; self.clientID = clientID; self.redirectURI = redirectURI
         state = try Self.random(); verifier = try Self.random()
@@ -29,6 +33,7 @@ public struct MCPOAuthAttempt: Sendable {
             .init(name: "code_challenge", value: Self.base64(Data(SHA256.hash(data: Data(verifier.utf8)))))]
         guard let url = components.url else { throw MCPError.configuration }; self.url = url
     }
+    // Отбирает подходящие элементы для `tokenFields`.
     public func tokenFields(callback: URL) throws -> [String: String] {
         guard callback.scheme == redirectURI.scheme, callback.host == redirectURI.host, callback.path == redirectURI.path,
               callback.fragment == nil, callback.user == nil, callback.password == nil, callback.port == nil,
@@ -40,17 +45,20 @@ public struct MCPOAuthAttempt: Sendable {
         return ["grant_type": "authorization_code", "code": code, "code_verifier": verifier, "client_id": clientID,
                 "redirect_uri": redirectURI.absoluteString, "resource": resource.absoluteString]
     }
+    // Возвращает результат `random` для текущего состояния `MCPOAuthAttempt`.
     private static func random() throws -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { throw MCPError.unavailable }
         return base64(Data(bytes))
     }
+    // Определяет результат `base64` по `data`.
     private static func base64(_ data: Data) -> String { data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
 }
 
 /// OAuth metadata and tokens use a cookie-free, no-redirect session. Tokens are never sent to discovery URLs.
 public actor MCPOAuthClient {
     /// A protected resource can cover child endpoints, but cannot change origin or path boundary.
+    /// Сверяет текущее значение с `resource`.
     public nonisolated static func matches(resource: URL, endpoint: String) -> Bool {
         guard let target = URL(string: endpoint), resource.scheme == "https", target.scheme == resource.scheme,
               target.host == resource.host, target.port == resource.port, resource.user == nil, resource.password == nil,
@@ -59,12 +67,14 @@ public actor MCPOAuthClient {
         return target.path == path || target.path.hasPrefix(path + "/")
     }
     private let session: URLSession
+    // Создаёт `MCPOAuthClient` и подготавливает его начальное состояние.
     public init() {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil; configuration.urlCache = nil; configuration.urlCredentialStorage = nil
         configuration.timeoutIntervalForRequest = 30; configuration.timeoutIntervalForResource = 60
         session = URLSession(configuration: configuration, delegate: MCPOAuthNoRedirects(), delegateQueue: nil)
     }
+    // Начинает адрес сервиса.
     public func begin(endpoint: String, redirectURI: URL, clientID: String? = nil) async throws -> MCPOAuthAttempt {
         guard let resource = URL(string: endpoint), resource.scheme == "https", resource.user == nil, resource.password == nil, resource.fragment == nil, resource.query == nil else { throw MCPError.configuration }
         var origin = URLComponents(url: resource, resolvingAgainstBaseURL: false)!
@@ -73,6 +83,7 @@ public actor MCPOAuthClient {
         var resourceCandidates: [URL] = []
         let (_, challenge) = try await fetch(URLRequest(url: resource), acceptFailure: true)
         let header = challenge.value(forHTTPHeaderField: "WWW-Authenticate") ?? ""
+        // Определяет результат `parameter` по `name`.
         func parameter(_ name: String) -> String? {
             guard let regex = try? NSRegularExpression(pattern: "(?:^|[, \\t])" + name + "=\"([^\"]+)\"", options: [.caseInsensitive]),
                   let match = regex.firstMatch(in: header, range: NSRange(header.startIndex..., in: header)), let range = Range(match.range(at: 1), in: header) else { return nil }
@@ -112,15 +123,18 @@ public actor MCPOAuthClient {
         let scope = parameter("scope") ?? (protected["scopes_supported"] as? [String] ?? []).joined(separator: " ")
         return try MCPOAuthAttempt(authorizationEndpoint: auth, tokenEndpoint: token, resource: canonicalResource, clientID: registered, redirectURI: redirectURI, scope: scope)
     }
+    // Завершает авторизацию.
     public func finish(_ attempt: MCPOAuthAttempt, callback: URL) async throws -> (String, MCPOAuthCredentials) {
         try await tokens(endpoint: attempt.tokenEndpoint, fields: attempt.tokenFields(callback: callback), resource: attempt.resource, clientID: attempt.clientID, previousRefresh: nil)
     }
+    // Обновляет учётные данные.
     public func refresh(_ credentials: MCPOAuthCredentials) async throws -> (String, MCPOAuthCredentials) {
         guard let token = credentials.refreshToken, !token.isEmpty else { throw MCPError.http(401) }
         return try await tokens(endpoint: credentials.tokenEndpoint, fields: ["grant_type": "refresh_token", "refresh_token": token,
             "client_id": credentials.clientID, "resource": credentials.resource.absoluteString], resource: credentials.resource,
             clientID: credentials.clientID, previousRefresh: token)
     }
+    // Возвращает токены по `endpoint`.
     private func tokens(endpoint: URL, fields: [String: String], resource: URL, clientID: String, previousRefresh: String?) async throws -> (String, MCPOAuthCredentials) {
         guard endpoint.scheme == "https", endpoint.user == nil, endpoint.password == nil else { throw MCPError.configuration }
         var request = URLRequest(url: endpoint); request.httpMethod = "POST"
@@ -139,6 +153,7 @@ public actor MCPOAuthClient {
             refreshToken: json["refresh_token"] as? String ?? previousRefresh, expiresAt: seconds.map { Date().addingTimeInterval($0) } ?? .distantFuture)
         return (access, credentials)
     }
+    // Получает результат `firstMetadata` через сервис с параметрами `urls`.
     private func firstMetadata(_ urls: [URL]) async throws -> [String: Any] {
         for url in urls {
             do {
@@ -148,6 +163,7 @@ public actor MCPOAuthClient {
         }
         throw MCPError.configuration
     }
+    // Запрашивает запрос.
     private func fetch(_ request: URLRequest, acceptFailure: Bool = false) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url, url.scheme == "https", url.user == nil, url.password == nil else { throw MCPError.configuration }
         let (bytes, response) = try await session.bytes(for: request)
@@ -159,5 +175,6 @@ public actor MCPOAuthClient {
 }
 
 private final class MCPOAuthNoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }

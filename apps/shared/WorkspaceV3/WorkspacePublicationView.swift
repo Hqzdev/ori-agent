@@ -1,9 +1,13 @@
+// Даёт владельцу опубликовать результат и управлять доступными публикациями.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
 
 @MainActor protocol WorkspaceCollaborationProviding {
+    // Возвращает `collaborationClient` для `WorkspaceCollaborationProviding`.
     func collaborationClient() -> WorkspaceCollaborationClient
+    // Возвращает `teamBotStatus` для `WorkspaceCollaborationProviding`.
     func teamBotStatus() async -> String?
 }
 extension WorkspaceAccountApplicationService: WorkspaceCollaborationProviding {}
@@ -57,8 +61,11 @@ private struct WorkspacePublishView: View {
         .frame(minWidth: 500, minHeight: 360)
         #endif
     }
+    // Публикует результат операции `publish`.
     private func publish() { perform { client in let result = try await client.publish(kind: kind, title: title, data: data, days: days); publication = result; link = try await client.link(result) } }
+    // Отзывает результат операции `revoke`.
     private func revoke() { guard let publication else { return }; perform { try await $0.revoke(publication.id); link = nil; self.publication = nil } }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspaceCollaborationClient) async throws -> Void) {
         guard !working, let commands = store.collaborationCommands else { return }; working = true; failure = nil
         _Concurrency.Task {
@@ -108,7 +115,9 @@ private struct WorkspacePublicationsView: View {
         .frame(minWidth: 500, minHeight: 400)
         #endif
     }
+    // Перечитывает работу `WorkspacePublicationsView`.
     private func reload() async { do { items = try await store.collaborationCommands?.collaborationClient().publications() ?? [] } catch { failure = WorkspaceFailureCopy.message(error) } }
+    // Отзывает данные для `revoke` с учётом `item`.
     private func revoke(_ item: WorkspacePublicationSummary) {
         guard !working, let commands = store.collaborationCommands else { return }; working = true
         _Concurrency.Task { defer { working = false }; do { try await commands.collaborationClient().revoke(item.id); await reload() } catch { failure = WorkspaceFailureCopy.message(error) } }

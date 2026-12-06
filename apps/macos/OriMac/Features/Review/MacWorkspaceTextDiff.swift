@@ -1,3 +1,5 @@
+// Готовит текстовое сравнение версий для экрана изменений.
+
 import Foundation
 
 nonisolated struct MacWorkspaceTextDiff: Sendable {
@@ -21,6 +23,7 @@ nonisolated struct MacWorkspaceTextDiff: Sendable {
     let truncated: Bool
     private static let previewLimit = 20_000
 
+    // Создаёт `MacWorkspaceTextDiff` с указанными значениями `before`, `after`.
     init(before: String?, after: String) {
         let updated = Self.lines(after)
         guard let before else {
@@ -79,6 +82,7 @@ nonisolated struct MacWorkspaceTextDiff: Sendable {
         let isRemoval: (Int) -> Bool
     }
 
+    // Определяет результат `edits` по `old`, `new`.
     private static func edits(from old: [String], to new: [String]) -> Edits {
         if !old.isEmpty, !new.isEmpty, max(old.count, new.count) <= 2_000 {
             let difference = new.difference(from: old)
@@ -101,15 +105,18 @@ nonisolated struct MacWorkspaceTextDiff: Sendable {
                      isInsertion: insertions.contains, isRemoval: removals.contains)
     }
 
+    // Определяет результат `lines` по `text`.
     private static func lines(_ text: String) -> [String] {
         var lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
         if lines.last == "" { lines.removeLast() }
         return lines
     }
 
+    // Преобразует входные данные в результат `foldContext`.
     private static func foldContext(in lines: [DiffLine]) -> [Row] {
         var rows: [Row] = []
         var contextStart = 0
+        // Дописывает контекст.
         func appendContext(endingAt end: Int) {
             let context = lines[contextStart..<end]
             let leading = contextStart == 0 ? 0 : 2

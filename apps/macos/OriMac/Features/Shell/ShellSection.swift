@@ -1,3 +1,5 @@
+// Задаёт идентификаторы разделов, которыми оперирует навигация Mac.
+
 import OriDesign
 import Foundation
 
@@ -34,6 +36,7 @@ extension AppState {
         activeTool == nil && !profileVisible && shellSection == .chats && (product == .code ? codeRoute == .home : workRoute == .home)
     }
 
+    // Открывает работу `AppState`.
     func openOriChat() {
         switchProduct(product)
         if product == .code { codeRoute = shell.lastCodeChat }
@@ -41,6 +44,7 @@ extension AppState {
         sidebarVisible = true
     }
 
+    // Открывает данные для `openSection` с учётом `section`.
     func openSection(_ section: ShellSection) {
         profileVisible = false
         activeTool = nil

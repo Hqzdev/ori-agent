@@ -1,9 +1,12 @@
+// Определяет представление файла в зависимости от его формата.
+
 import Foundation
 import SwiftUI
 
 enum PhoneFileKind: Equatable {
     case document, code, image, spreadsheet, presentation, pdf, audio, video, archive, other
 
+    // Создаёт `PhoneFileKind` с указанными значениями `name`, `mediaType`.
     init(name: String, mediaType: String) {
         let fileExtension = (name as NSString).pathExtension.lowercased()
         switch fileExtension {

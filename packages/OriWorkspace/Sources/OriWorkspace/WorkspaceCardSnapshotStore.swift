@@ -1,3 +1,5 @@
+// Хранит состояние карточек, чтобы представить результаты действий в истории разговора.
+
 import OriDomain
 import Foundation
 
@@ -5,11 +7,14 @@ import Foundation
 /// Missing metadata from a legacy device never erases a card. Only its executor can consume a response.
 final class WorkspaceCardSnapshotStore {
     private let database: SQLiteDatabase
+    // Создаёт `WorkspaceCardSnapshotStore` с переданными зависимостями для выполнения его операций.
     init(database: SQLiteDatabase) { self.database = database }
 
+    // Возвращает записи по `identity`.
     func records(identity: WorkspaceIdentity) throws -> [OriV3.ConversationCard] {
         try WorkspaceRecordStore(database: database).records(OriV3.ConversationCard.self, workspaceID: identity.workspaceID).filter { $0.metadata.ownerId == identity.ownerID }
     }
+    // Объединяет снимок состояния.
     func merge(_ incoming: [OriV3.ConversationCard], identity: WorkspaceIdentity) throws {
         guard incoming.count <= 10_000, Set(incoming.map { $0.metadata.id }).count == incoming.count else { throw WorkspaceSyncError.invalidSnapshot }
         let store = WorkspaceRecordStore(database: database)

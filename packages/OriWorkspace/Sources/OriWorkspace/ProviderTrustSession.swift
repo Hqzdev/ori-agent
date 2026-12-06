@@ -1,3 +1,5 @@
+// Настраивает проверку доверия для сетевых обращений к провайдерам.
+
 import Foundation
 import Security
 
@@ -5,9 +7,12 @@ import Security
 private final class ProviderTrustPolicy: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let certificates: [SecCertificate]
     private let hosts: Set<String>
+    // Создаёт `ProviderTrustPolicy` с указанными значениями `certificates`, `hosts`.
     init(certificates: [SecCertificate], hosts: Set<String>) { self.certificates = certificates; self.hosts = hosts }
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
+    // Обрабатывает запрос на проверку доверия соединения.
     func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
@@ -23,6 +28,7 @@ private final class ProviderTrustPolicy: NSObject, URLSessionTaskDelegate, @unch
 }
 
 enum ProviderTrustSession {
+    // Формирует сеанс.
     static func make(certificatePEM: Data?, hosts: Set<String>) throws -> URLSession {
         var certificates: [SecCertificate] = []
         if let certificatePEM {

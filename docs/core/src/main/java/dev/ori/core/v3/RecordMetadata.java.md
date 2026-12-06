@@ -2,7 +2,7 @@
 
 Общие метаданные записей v3: идентификаторы записи, владельца и workspace, версия, время создания и обновления.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/RecordMetadata.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/RecordMetadata.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/RecordMetadata.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/RecordMetadata.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

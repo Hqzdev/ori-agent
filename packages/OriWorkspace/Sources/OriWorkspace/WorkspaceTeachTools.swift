@@ -1,3 +1,5 @@
+// Подключает операции записи и обучения к механизму инструментов агента.
+
 import OriDomain
 import Foundation
 
@@ -8,6 +10,7 @@ public struct WorkspaceTeachTools: WorkspaceToolExecuting {
     private let files: WorkspaceFileService
     private let executor: any NativeExecuting
     private let confirm: @Sendable (String, String) async throws -> Bool
+    // Создаёт `WorkspaceTeachTools` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService, executor: any NativeExecuting,
                 confirm: @escaping @Sendable (String, String) async throws -> Bool) {
         self.repository = repository; self.identity = identity; self.files = files; self.executor = executor; self.confirm = confirm
@@ -16,6 +19,7 @@ public struct WorkspaceTeachTools: WorkspaceToolExecuting {
         [.init(name: "desktop_replay", description: "Replay a user-recorded, reviewed Teach a task on this physical Mac. recording_id is the saved recording artifact UUID from the skill. Always requires owner approval. Only supported accessibility controls are replayed; ambiguous or changed targets stop execution. No secret fields or raw key events. Report partial completion if a step fails; never automatically retry.",
             parameters: .object(["type": .string("object"), "properties": .object(["recording_id": .object(["type": .string("string")])]), "required": .array([.string("recording_id")]), "additionalProperties": .bool(false)]))]
     }
+    // Проверяет право выполнить `authorize` с параметром `context`.
     private func authorize(_ context: WorkspaceToolContext) async throws {
         guard context.allowedToolIDs.contains("desktop_replay"), let agentID = context.agentID,
               let agent = try await repository.record(OriV3.AgentProfile.self, id: agentID, workspaceID: identity.workspaceID), agent.accessMode != .observe,
@@ -28,6 +32,7 @@ public struct WorkspaceTeachTools: WorkspaceToolExecuting {
                   task.execution.executorDeviceId == identity.deviceID, !WorkspaceTaskService.terminal(task.state), task.state != .paused else { throw WorkspaceStorageError.permissionDenied }
         }
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         #if os(macOS)
         do { try await authorize(context); return definitions } catch is CancellationError { throw CancellationError() } catch { return [] }
@@ -35,6 +40,7 @@ public struct WorkspaceTeachTools: WorkspaceToolExecuting {
         return []
         #endif
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard call.name == "desktop_replay", let raw = call.arguments.mcpFields["recording_id"]?.mcpString, let id = UUID(uuidString: raw) else { throw WorkspaceToolError.invalidArguments }
         try await authorize(context)
@@ -93,11 +99,13 @@ public struct WorkspaceTeachTools: WorkspaceToolExecuting {
             if error is CancellationError { throw error }; return result
         }
     }
+    // Запрашивает операцию.
     public static func request(_ operation: NativeRequest.Operation, identity: WorkspaceIdentity, parameters: [String: String] = [:]) -> NativeRequest {
         .init(operation, command: .init(projectID: identity.workspaceID, root: "/", executable: "/usr/bin/true"), parameters: parameters)
     }
 }
 
+// Возвращает обязательное значение `requireAction` по `value` или сообщает об ошибке.
 private func requireAction(_ value: OriV3.PreparedAction?) throws -> OriV3.PreparedAction {
     guard let value else { throw WorkspaceStorageError.missingRecord }; return value
 }

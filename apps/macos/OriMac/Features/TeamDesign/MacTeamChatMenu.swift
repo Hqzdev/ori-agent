@@ -1,3 +1,5 @@
+// Собирает команды, относящиеся к открытому командному разговору.
+
 import OriDesign
 import SwiftUI
 
@@ -18,6 +20,7 @@ private enum MacTeamChatAction: CaseIterable {
         }
     }
 
+    // Подбирает заголовок для отображения с учётом `selection`.
     @MainActor func title(for selection: MacTeamSelection, in presentation: MacTeamPresentation) -> String {
         switch self {
         case .open: return "Открыть чат"
@@ -38,6 +41,7 @@ private enum MacTeamChatAction: CaseIterable {
         }
     }
 
+    // Выполняет выбор.
     @MainActor func perform(for selection: MacTeamSelection, in presentation: MacTeamPresentation) {
         if self == .notifications || self == .unread {
             guard case .agent(let id) = selection else { return }
@@ -61,6 +65,7 @@ private enum MacTeamChatAction: CaseIterable {
         }
     }
 
+    // Отбирает подходящие элементы для `available`.
     static func available(for selection: MacTeamSelection) -> [Self] {
         if case .group = selection { return allCases.filter { ![.group, .notifications, .unread].contains($0) } }
         return allCases

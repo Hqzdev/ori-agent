@@ -1,3 +1,5 @@
+// Даёт выбрать нативный проект и показывает связанные с ним процессы исполнителя.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -18,6 +20,7 @@ struct WorkspaceNativeProjectsView: View {
     @State private var selectedID: UUID?
     @State private var resolving: UUID?
     private var ru: Bool { store.language == "ru" }
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { self.ru ? ru : en }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -104,6 +107,7 @@ struct WorkspaceNativeProjectsView: View {
         }
     }
     private var nativeActions: [OriV3.PreparedAction] { (store.snapshot.preparedActions ?? []).filter { $0.resource.hasPrefix("project:") }.sorted { $0.metadata.createdAt > $1.metadata.createdAt } }
+    // Перечитывает проекты.
     private func reload() async {
         do {
             guard let service = try await store.nativeCommands?.nativeService() else { return }
@@ -112,6 +116,7 @@ struct WorkspaceNativeProjectsView: View {
             processes = await service.processSnapshots(); try await store.refreshMCP()
         } catch { self.error = error.localizedDescription }
     }
+    // Обрабатывает `work` с данными `action`.
     private func work(_ action: @escaping @MainActor (WorkspaceNativeService) async throws -> Void) {
         guard !busy, let commands = store.nativeCommands else { return }; busy = true; error = nil
         _Concurrency.Task {
@@ -120,11 +125,17 @@ struct WorkspaceNativeProjectsView: View {
             catch { self.error = error.localizedDescription }
         }
     }
+    // Выбирает проекты.
     private func select(_ id: UUID?) { guard let conversation = store.selectedConversationID else { return }; work { try await $0.select(projectID: id, conversationID: conversation) } }
+    // Отключает проекты.
     private func disconnect(_ id: UUID) { work { try await $0.disconnect(id) } }
+    // Останавливает проекты.
     private func stop(_ id: UUID) { work { try await $0.stopProcess(id) } }
+    // Читает список изменений по переданному идентификатору.
     private func readDiff(_ id: UUID) { work { diff = try await $0.inspect(projectID: id, operation: .gitDiff) } }
+    // Определяет проекты.
     private func resolve(_ succeeded: Bool) { guard let id = resolving else { return }; resolving = nil; work { try await $0.resolve(invocationID: id, succeeded: succeeded) } }
+    // Проверяет удалённый источник.
     private func checkRemote(_ id: UUID) {
         work { service in
             if try await !service.checkRemote(invocationID: id) { error = text("Remote не подтвердил этот коммит в выбранной ветке. Исход остаётся неизвестным.", "The remote did not confirm this commit at the selected ref. The outcome remains unknown.") }
@@ -238,6 +249,7 @@ private struct NativeProjectSetup: View {
         #endif
         .interactiveDismissDisabled(busy)
     }
+    // Подключает результат операции `connect`.
     private func connect() {
         guard let commands else { return }; busy = true; error = nil
         _Concurrency.Task {
@@ -258,6 +270,7 @@ private struct NativeProjectSetup: View {
 }
 
 private enum NativeOperationLabel {
+    // Подбирает заголовок для отображения с учётом `key`.
     static func title(_ key: String, russian: Bool) -> String {
         let ru = ["file.write": "Изменение файлов", "project_write_file": "Изменение файла", "process.run": "Запуск команд", "process_run": "Запуск команды",
             "git.branch": "Создание веток", "git_branch": "Создание ветки", "git.commit": "Локальные коммиты", "git_commit": "Локальный коммит", "git_push": "Отправка коммитов"]

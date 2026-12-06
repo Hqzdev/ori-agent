@@ -1,3 +1,5 @@
+// Выбирает содержимое виджета в зависимости от данных и доступного места.
+
 import OriWidgetSupport
 import OriDesign
 import SwiftUI
@@ -171,6 +173,7 @@ struct OriWidgetView: View {
                 .font(.caption2).foregroundStyle(.secondary)
         }
     }
+    // Формирует `metric` для показа на экране.
     private func metric(_ count: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(count, format: .number).font(.title.weight(.medium)).monospacedDigit().widgetAccentable()
@@ -187,5 +190,6 @@ struct OriWidgetView: View {
     private var currentConversation: WidgetConversation? {
         snapshot.conversations.first { $0.state == .running } ?? snapshot.conversations.first
     }
+    // Возвращает агента при наличии данных.
     private func agent(_ id: UUID?) -> WidgetAgent? { snapshot.agents.first { $0.id == id } }
 }

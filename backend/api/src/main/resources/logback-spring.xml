@@ -1,3 +1,5 @@
+<!-- Настраивает формат и вывод логов локального Spring Boot-сервера. Использует отдельные правила для служебных сообщений. -->
+
 <configuration>
   <springProperty scope="context" name="dataDir" source="ori.data-directory" defaultValue=".build/ori-data"/>
   <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">

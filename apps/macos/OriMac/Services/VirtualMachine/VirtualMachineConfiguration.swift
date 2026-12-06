@@ -1,3 +1,5 @@
+// Готовит настройки виртуальной машины для исполнителя на Mac.
+
 import OriDesign
 import Foundation
 import Virtualization
@@ -10,6 +12,7 @@ enum VirtualMachineConfiguration {
             .appendingPathComponent("Blot/local/vm", isDirectory: true)
     }
     static var base: URL { root.appendingPathComponent("base", isDirectory: true) }
+    // Формирует папку.
     static func make(directory: URL, shares: [String: VZSharedDirectory], network: Bool = false) throws -> VZVirtualMachineConfiguration {
         guard VZVirtualMachine.isSupported,
               let hardware = VZMacHardwareModel(dataRepresentation: try Data(contentsOf: directory.appendingPathComponent("HardwareModel.bin"))), hardware.isSupported,
@@ -46,6 +49,7 @@ enum VirtualMachineConfiguration {
         try configuration.validate()
         return configuration
     }
+    // Возвращает пояснение ошибки по `message`.
     static func error(_ message: String) -> NSError {
         NSError(domain: "OriVM", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }

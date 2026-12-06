@@ -2,7 +2,7 @@
 
 Каталог типов записей Java v2. Ключи типов используются при сохранении, чтении и публикации событий.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/EntityKind.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/EntityKind.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/EntityKind.java`](../../../../../../../../../backend/core/src/dev/ori/core/workspace/EntityKind.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Записи workspace v2](index.md).
 

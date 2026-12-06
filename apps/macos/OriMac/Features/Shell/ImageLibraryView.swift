@@ -1,3 +1,5 @@
+// Показывает сохранённые изображения в разделе библиотеки.
+
 import OriDesign
 import SwiftUI
 import UniformTypeIdentifiers

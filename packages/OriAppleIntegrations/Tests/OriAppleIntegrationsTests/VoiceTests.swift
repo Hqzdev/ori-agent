@@ -1,9 +1,12 @@
+// Проверяет переходы голосовой сессии через управляемые компоненты ввода и вывода.
+
 import AVFoundation
 import Speech
 import Foundation
 import Testing
 @testable import OriAppleIntegrations
 
+// Проверяет ожидаемое поведение в сценарии `voiceTranscriptRevisionsDoNotDuplicateWords`.
 @Test func voiceTranscriptRevisionsDoNotDuplicateWords() {
     var value = VoiceTranscript()
     value.replace(start: 0, end: 1, text: "Первая")
@@ -15,6 +18,8 @@ import Testing
     value.replace(start: 0, end: 2, text: "Исправление.")
     #expect(value.text == "Исправление. Вторая фраза.")
 }
+// Проверяет, что реализация сохраняет состояние между действиями в сценарии
+// `voiceOutputKeepsCodeAndLongAnswersOnScreen`.
 @Test func voiceOutputKeepsCodeAndLongAnswersOnScreen() {
     let text = "Создан [документ](https://example.com/a).\n```swift\nprint(123)\n```\n| column | value |\nГотово."
     let spoken = VoiceSpokenText.prepare(text, russian: true)
@@ -31,26 +36,35 @@ import Testing
     var text = "Проверь сайт"
     var prepareError: VoiceFailure?
     var update: ((String) -> Void)?
+    // Подготавливает данные для `prepare` с учётом `locale`.
     func prepare(locale: Locale) async throws { prepared += 1; if let prepareError { throw prepareError } }
+    // Запускает данные для `start` с учётом `update`.
     func start(update: @escaping @MainActor (String) -> Void, activity: @escaping @MainActor () -> Void, failure: @escaping @MainActor (Error) -> Void) async throws {
         capturing = true; startCount += 1; self.update = update
     }
+    // Завершает работу `VoiceInputFixture`.
     func finish() async throws -> String { capturing = false; return text }
+    // Останавливает работу `VoiceInputFixture`.
     func stop() async { capturing = false; stopCount += 1; update = nil }
 }
 @MainActor private final class VoiceOutputFixture: VoiceSpeaking {
     var spoken: [String] = []
     var continuation: CheckedContinuation<Void, Error>?
+    // Подготавливает данные для `prepare` с учётом `locale`.
     func prepare(locale: Locale) throws {}
+    // Обрабатывает `speak` с данными `text`.
     func speak(_ text: String) async throws {
         spoken.append(text)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation = $0 }
         } onCancel: { Task { @MainActor in self.stop() } }
     }
+    // Завершает результат операции `complete`.
     func complete() { let old = continuation; continuation = nil; old?.resume() }
+    // Останавливает работу `VoiceOutputFixture`.
     func stop() { let old = continuation; continuation = nil; old?.resume(throwing: CancellationError()) }
 }
+// Дожидается данные для `waitUntil` с учётом `check`.
 @MainActor private func waitUntil(_ check: () -> Bool) async throws {
     for _ in 0..<200 {
         if check() { return }
@@ -60,6 +74,8 @@ import Testing
 }
 
 @Suite(.serialized) @MainActor struct VoiceSessionTests {
+    // Проверяет ожидаемое поведение в сценарии
+    // `sendsOneFinalTranscriptAndNeverCapturesItsOwnAnswer`.
     @Test func sendsOneFinalTranscriptAndNeverCapturesItsOwnAnswer() async throws {
         let input = VoiceInputFixture(), output = VoiceOutputFixture()
         let session = VoiceConversationSession(input: input, output: output)
@@ -77,6 +93,7 @@ import Testing
         try await waitUntil { !input.capturing }
         #expect(session.phase == .idle)
     }
+    // Проверяет модель в сценарии `endingWhileModelWorksDiscardsLateReplyAndDoesNotRetry`.
     @Test func endingWhileModelWorksDiscardsLateReplyAndDoesNotRetry() async throws {
         let input = VoiceInputFixture(), output = VoiceOutputFixture()
         let session = VoiceConversationSession(input: input, output: output)
@@ -93,6 +110,7 @@ import Testing
         try await Task.sleep(for: .milliseconds(30))
         #expect(session.phase == .idle && !input.capturing && output.spoken.isEmpty && calls == 1)
     }
+    // Проверяет ожидаемое поведение в сценарии `interruptionDropsPlaybackAndRestartsListeningOnce`.
     @Test func interruptionDropsPlaybackAndRestartsListeningOnce() async throws {
         let input = VoiceInputFixture(), output = VoiceOutputFixture()
         let session = VoiceConversationSession(input: input, output: output)
@@ -103,6 +121,7 @@ import Testing
         #expect(output.continuation == nil && output.spoken.count == 1 && input.startCount == 2)
         session.end()
     }
+    // Проверяет ожидаемое поведение в сценарии `muteDuringResponseIsRespectedAfterPlayback`.
     @Test func muteDuringResponseIsRespectedAfterPlayback() async throws {
         let input = VoiceInputFixture(), output = VoiceOutputFixture()
         let session = VoiceConversationSession(input: input, output: output)
@@ -117,6 +136,8 @@ import Testing
         #expect(session.phase == .failed && session.failureDescription != nil)
         session.end()
     }
+    // Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+    // `deniedMicrophoneDoesNotLoopOrStartCapture`.
     @Test func deniedMicrophoneDoesNotLoopOrStartCapture() async throws {
         let input = VoiceInputFixture(), output = VoiceOutputFixture()
         input.prepareError = .microphoneDenied
@@ -128,6 +149,8 @@ import Testing
     }
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `audioTapCanRunOffTheMainActorAndRejectsBufferOverflow`.
 @Test @MainActor func audioTapCanRunOffTheMainActorAndRejectsBufferOverflow() async throws {
     let stream = AsyncThrowingStream<AnalyzerInput, Error>.makeStream(bufferingPolicy: .bufferingNewest(1))
     let format = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true))

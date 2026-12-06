@@ -1,3 +1,5 @@
+// Отвечает за состояние активного рабочего сеанса в настольном приложении.
+
 import OriDesign
 import Foundation
 import Observation

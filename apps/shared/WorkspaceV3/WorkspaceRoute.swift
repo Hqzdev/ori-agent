@@ -1,3 +1,5 @@
+// Перечисляет экраны, между которыми может переходить общее рабочее пространство.
+
 import Foundation
 
 enum WorkspaceRoute: String, CaseIterable, Identifiable, Hashable {

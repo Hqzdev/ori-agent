@@ -1,3 +1,5 @@
+// Даёт править параметры агента в контексте командного пространства.
+
 import OriDesign
 import SwiftUI
 
@@ -11,6 +13,7 @@ struct MacTeamAgentEditor: View {
     @AppStorage(MacTeamPreferenceKey.defaultInstructions) private var defaultInstructions = ""
     private let colors = ["purple", "red", "orange", "amber", "green", "teal", "blue", "pink", "brown", "gray"]
 
+    // Создаёт `MacTeamAgentEditor` с указанными значениями `isNew`, `agentID`.
     init(isNew: Bool, agentID: String? = nil) {
         self.isNew = isNew
         self.agentID = agentID
@@ -128,6 +131,7 @@ struct MacTeamAgentEditor: View {
             }
         }
     }
+    // Формирует `field` для показа на экране.
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             WorkspaceLocalizedText(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)

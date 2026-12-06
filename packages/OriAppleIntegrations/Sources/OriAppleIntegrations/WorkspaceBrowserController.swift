@@ -1,3 +1,5 @@
+// Управляет вкладками и связывает WebKit с браузерными инструментами рабочего пространства.
+
 import OriWorkspace
 import Foundation
 import Observation
@@ -17,10 +19,13 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
     public var agentHasControl: Bool {
         sessionTabs.contains { attachments[$0.id] != nil || ($0.scope != nil && !$0.stopped) }
     }
+    // Приостанавливает агента.
     public func pauseAgent() {
         pauseAgent(in: activeSession)
     }
+    // Возобновляет агента.
     public func resumeAgent() { manualSessions.remove(activeSession) }
+    // Приостанавливает агента.
     func pauseAgent(in session: WorkspaceBrowserSessionKey) {
         manualSessions.insert(session)
         for tab in tabs where tab.sessionKey == session {
@@ -49,6 +54,8 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
     var attachments: [UUID: Attachment] = [:]
     @ObservationIgnored var stopped = false
     @ObservationIgnored let chooseDownload: (@MainActor @Sendable (String) async -> URL?)?
+    // Собирает исходные данные для `WorkspaceBrowserController`, включая `profileID`, `directory`,
+    // `ephemeral`.
     public init(profileID: UUID, directory: URL? = nil, ephemeral: Bool = false, maximumLiveTabs: Int? = nil,
                 chooseDownload: (@MainActor @Sendable (String) async -> URL?)? = nil) {
         self.legacyProfileID = profileID
@@ -82,6 +89,7 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
             }
         }
     }
+    // Активирует сеанс.
     public func activateSession(_ key: WorkspaceBrowserSessionKey) {
         guard key != activeSession else { return }
         if migratingLegacyTabs, key != .workspace {
@@ -93,16 +101,20 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         if selections[key] == nil { selections[key] = sessionTabs.first?.id }
         saveTabs()
     }
+    // Определяет результат `selectedID` по `session`.
     func selectedID(in session: WorkspaceBrowserSessionKey) -> UUID? { selections[session] }
     public var selectedTab: BrowserTab? { tabs.first { $0.id == selectedID } }
     public var agentSiteTab: BrowserTab? {
         guard let id = agentTabs[activeSession] else { return nil }
         return sessionTabs.first { $0.id == id && $0.url?.host != nil }
     }
+    // Обрабатывает `noteAgentSite` с данными `tab`.
     func noteAgentSite(_ tab: BrowserTab) { agentTabs[tab.sessionKey] = tab.id }
     public var sessionDownloads: [BrowserDownload] { downloads.filter { $0.sessionKey == activeSession } }
     public var liveTabCount: Int { pages.count }
+    // Обрабатывает системное событие `webView` с параметрами `id`.
     public func webView(for id: UUID) -> WKWebView? { pages[id]?.view }
+    // Открывает браузер.
     @discardableResult public func open(_ raw: String) throws -> UUID {
         guard !stopped, tabs.count < 32 else { throw WorkspaceBrowserError.busy }
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -111,16 +123,19 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         tabs.append(tab); selections[activeSession] = tab.id; presented = true
         pages[tab.id]?.load(url); saveTabs(); return tab.id
     }
+    // Выбирает браузер.
     public func select(_ id: UUID) throws {
         guard !stopped, let tab = tabs.first(where: { $0.id == id }) else { throw WorkspaceBrowserError.unavailable }
         guard tab.sessionKey == activeSession else { throw WorkspaceBrowserError.denied }
         try activatePage(tab); selections[activeSession] = id; saveTabs()
     }
+    // Активирует страницу.
     func activatePage(_ tab: BrowserTab) throws {
         let wasLive = pages[tab.id] != nil
         if tab.url != nil { try createPage(tab) }; tab.lastUsed = Date()
         if !wasLive, let url = tab.url { pages[tab.id]?.load(url) }
     }
+    // Открывает браузер.
     public func navigate(_ raw: String, tabID: UUID) throws {
         guard let tab = tabs.first(where: { $0.id == tabID }), !tab.unsaved else { throw WorkspaceBrowserError.unsavedChanges }
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -132,6 +147,7 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         guard permits(url, tab: tab) else { throw WorkspaceBrowserError.denied }
         tab.stopped = false; pages[tabID]?.load(url)
     }
+    // Закрывает вкладку, выбранную для завершения.
     public func close(_ id: UUID, discard: Bool = false) throws {
         guard let tab = tabs.first(where: { $0.id == id }) else { return }
         if tab.unsaved && !discard { throw WorkspaceBrowserError.unsavedChanges }
@@ -147,14 +163,17 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         }
         saveTabs()
     }
+    // Обрабатывает `back` с данными `id`, `forward`.
     public func back(_ id: UUID, forward: Bool = false) throws {
         guard let tab = tabs.first(where: { $0.id == id }), !tab.unsaved, let page = pages[id] else { throw WorkspaceBrowserError.unsavedChanges }
         if forward { page.view.goForward() } else { page.view.goBack() }
     }
+    // Перечитывает браузер.
     public func reload(_ id: UUID) throws {
         guard let tab = tabs.first(where: { $0.id == id }), !tab.unsaved else { throw WorkspaceBrowserError.unsavedChanges }
         if tab.loading { pages[id]?.stop() } else { pages[id]?.view.reload() }
     }
+    // Останавливает браузер.
     public func stop(scope: WorkspaceBrowserScope?) {
         for tab in tabs where scope == nil || tab.scope == scope || attachments[tab.id]?.scope == scope {
             detachAgent(from: tab)
@@ -163,8 +182,10 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
             for item in downloads where item.tabID == tab.id && item.state == "running" { item.download.cancel(nil); item.state = "canceled" }
         }
     }
+    // Завершает запуск.
     public func finishRun(taskID: UUID?, sourceID: UUID?) {
         guard taskID != nil || sourceID != nil else { return }
+        // Сверяет текущее значение с `scope`.
         func matches(_ scope: WorkspaceBrowserScope?) -> Bool {
             guard let scope else { return false }
             if let taskID { return scope.taskID == taskID }
@@ -181,16 +202,19 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         }
         saveTabs()
     }
+    // Отсоединяет агента.
     func detachAgent(from tab: BrowserTab) {
         attachments.removeValue(forKey: tab.id)
         tab.interactionRevision += 1
         tab.agentPointer = nil
     }
+    // Отзывает данные для `revokeAttachmentIfLeaving` с учётом `tab`.
     func revokeAttachmentIfLeaving(_ tab: BrowserTab, url: URL) {
         if let attachment = attachments[tab.id], (try? WorkspaceBrowserURL.origin(url)) != attachment.origin {
             detachAgent(from: tab)
         }
     }
+    // Проверяет условие `permitsAgentNavigation` для `url`.
     func permitsAgentNavigation(_ url: URL, tab: BrowserTab) -> Bool {
         guard let attachment = attachments[tab.id] else { return true }
         if manualSessions.contains(tab.sessionKey) {
@@ -199,12 +223,14 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         }
         return (try? WorkspaceBrowserURL.origin(url)) == attachment.origin
     }
+    // Выполняет действие `shutdown` в `WorkspaceBrowserController`.
     public func shutdown() {
         dialog?.finish(accepted: false); dialog = nil
         stopped = true; stop(scope: nil)
         for item in downloads where item.state == "running" { item.download.cancel(nil); item.state = "canceled" }
         for page in pages.values { page.detach() }; pages.removeAll(); tabs.removeAll(); selections.removeAll(); agentTabs.removeAll(); presented = false
     }
+    // Удаляет данные для `eraseSavedProfiles` с учётом `directory`.
     public static func eraseSavedProfiles(directory: URL) async {
         let file = directory.appendingPathComponent("Browser/BrowserTabs.json")
         guard let data = try? Data(contentsOf: file), data.count <= 512 * 1024,
@@ -213,11 +239,14 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
             await WKWebsiteDataStore(forIdentifier: profile.id).removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
         }
     }
+    // Возобновляет браузер.
     public func resume() { stopped = false }
+    // Выполняет действие `newTab` в `WorkspaceBrowserController`.
     public func newTab() throws {
         guard !stopped, tabs.count < 32 else { throw WorkspaceBrowserError.busy }
         tabsAppend(BrowserTab(sessionKey: activeSession))
     }
+    // Открывает локальную страницу в браузерной вкладке рабочего пространства.
     @discardableResult public func openLocalPage(_ page: String, title: String, replacing id: UUID? = nil) throws -> UUID {
         guard !stopped, page.utf8.count <= 100 else { throw WorkspaceBrowserError.unavailable }
         if let id, let tab = sessionTabs.first(where: { $0.id == id && $0.url == nil }) {
@@ -227,15 +256,19 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         let tab = BrowserTab(sessionKey: activeSession, localPage: page); tab.title = title
         tabsAppend(tab); return tab.id
     }
+    // Задаёт данные для `setLocalDocumentUnsaved` с учётом `id`.
     public func setLocalDocumentUnsaved(_ id: UUID, _ dirty: Bool) {
         guard let tab = tabs.first(where: { $0.id == id }), (tab.localPage == "page:file" || tab.localPage?.hasPrefix("page:file:") == true) else { return }
         tab.unsaved = dirty
     }
+    // Обрабатывает `discardForm` с данными `id`.
     public func discardForm(_ id: UUID) { tabs.first { $0.id == id }?.unsaved = false }
+    // Проверяет условие `permits` для `url`.
     func permits(_ url: URL, tab: BrowserTab) -> Bool {
         guard (try? WorkspaceBrowserURL.validated(url.absoluteString)) != nil else { return false }
         return tab.scope == nil || tab.allowedOrigins.contains("*") || ((try? WorkspaceBrowserURL.origin(url)).map(tab.allowedOrigins.contains) == true)
     }
+    // Создаёт страницу.
     func createPage(_ tab: BrowserTab) throws {
         if pages[tab.id] != nil { return }
         if pages.count >= maximumLiveTabs {
@@ -245,6 +278,7 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
         let page = BrowserPage(tab: tab, owner: self, dataStore: store(for: tab.sessionKey))
         pages[tab.id] = page; tab.isLive = true; tab.lastUsed = Date()
     }
+    // Сохраняет вкладки.
     func saveTabs() {
         guard let stateURL else { return }
         do {
@@ -256,17 +290,20 @@ public final class WorkspaceBrowserController: WorkspaceBrowserExecuting {
             try JSONEncoder().encode(saved).write(to: stateURL, options: .atomic)
         } catch { self.error = "Не удалось сохранить список вкладок." }
     }
+    // Обрабатывает `tabsAppend` с данными `tab`, `presentsBrowser`.
     func tabsAppend(_ tab: BrowserTab, presentsBrowser: Bool = true) {
         guard tabs.count < 32 else { pages.removeValue(forKey: tab.id)?.detach(); error = WorkspaceBrowserError.busy.localizedDescription; return }
         tabs.append(tab); selections[tab.sessionKey] = tab.id
         if presentsBrowser, tab.sessionKey == activeSession { presented = true }
         saveTabs()
     }
+    // Начинает данные для `beginDownload` с учётом `download`.
     func beginDownload(_ download: WKDownload, tabID: UUID) {
         if downloadHandler == nil { downloadHandler = BrowserDownloadHandler(owner: self) }
         if downloads.count >= 100 { downloads.removeAll { $0.state != "running" } }
         let item = BrowserDownload(download, tabID: tabID, sessionKey: tabs.first { $0.id == tabID }?.sessionKey ?? activeSession); downloads.append(item); download.delegate = downloadHandler
     }
+    // Отменяет данные для `cancelDownload` с учётом `id`.
     public func cancelDownload(_ id: UUID) {
         guard let item = downloads.first(where: { $0.id == id }), item.state == "running" else { return }
         item.download.cancel(nil); item.state = "canceled"

@@ -1,3 +1,5 @@
+// Позволяет открыть профиль поверх текущего экрана.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -57,6 +59,7 @@ struct ProfileSheetView: View {
         }
     }
 
+    // Формирует панель для показа на экране.
     private func guideSection(_ heading: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(heading).font(KFont.label()).foregroundStyle(K.text)

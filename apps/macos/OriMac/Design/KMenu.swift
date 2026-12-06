@@ -1,3 +1,5 @@
+// Задаёт общую реализацию пользовательских меню на Mac.
+
 //
 //  KMenu.swift
 //  OriMac
@@ -23,16 +25,19 @@ struct KMenuItem: Identifiable {
     var destructive = false
     var action: () -> Void = {}
 
+    // Возвращает кнопку по `title`.
     static func button(_ title: String, icon: String? = nil, selected: Bool = false,
                        destructive: Bool = false, action: @escaping () -> Void) -> KMenuItem {
         KMenuItem(title: title, icon: icon, selected: selected, destructive: destructive, action: action)
     }
 
+    // Возвращает шапку по `title`.
     static func header(_ title: String) -> KMenuItem { KMenuItem(kind: .header, title: title) }
 
     static var divider: KMenuItem { KMenuItem(kind: .divider) }
 
     /// Single-choice list: one row per option, a check on the current value.
+    /// Преобразует входные данные в результат `choices`.
     static func choices(_ options: [String], selected: String, select: @escaping (String) -> Void) -> [KMenuItem] {
         options.map { option in .button(option, selected: option == selected) { select(option) } }
     }
@@ -50,6 +55,7 @@ struct KMenu<Label: View>: View {
     @State private var anchor = KMenuAnchor()
     @State private var isOpen = false
 
+    // Собирает исходные данные для `KMenu`, включая `minWidth`, `alignment`, `items`.
     init(minWidth: CGFloat = 180, alignment: HorizontalAlignment = .leading,
          items: @escaping () -> [KMenuItem], @ViewBuilder label: @escaping () -> Label) {
         self.minWidth = minWidth
@@ -67,6 +73,7 @@ struct KMenu<Label: View>: View {
             .onDisappear { if isOpen { KMenuController.shared.close() } }
     }
 
+    // Переключает меню.
     private func toggle() {
         guard !isOpen, let view = anchor.view, let window = view.window else {
             KMenuController.shared.close()
@@ -86,11 +93,13 @@ final class KMenuAnchor {
 
 struct KMenuAnchorView: NSViewRepresentable {
     let anchor: KMenuAnchor
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         anchor.view = view
         return view
     }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ nsView: NSView, context: Context) { anchor.view = nsView }
 }
 
@@ -117,6 +126,7 @@ final class KMenuController {
     private var observers: [NSObjectProtocol] = []
     private var onClose: (() -> Void)?
 
+    // Показывает меню.
     func show(items: [KMenuItem], minWidth: CGFloat, below rect: NSRect, in window: NSWindow,
               alignTrailing: Bool, onClose: @escaping () -> Void) {
         let content = KMenuPanelView(items: items, minWidth: minWidth, inset: inset) { [weak self] in
@@ -125,6 +135,7 @@ final class KMenuController {
         present(content, near: rect, in: window, alignTrailing: alignTrailing, placement: .below, onClose: onClose)
     }
 
+    // Показывает профиль.
     func showProfile<Content: View>(_ content: Content, beside rect: NSRect, in window: NSWindow,
                                    onClose: @escaping () -> Void) {
         let padded = content.padding(EdgeInsets(top: inset.top, leading: inset.left,
@@ -132,6 +143,7 @@ final class KMenuController {
         present(padded, near: rect, in: window, alignTrailing: false, placement: .profile, onClose: onClose)
     }
 
+    // Показывает переход между экранами.
     func showNavigation<Content: View>(_ content: Content, beside rect: NSRect, in window: NSWindow,
                                       onClose: @escaping () -> Void) {
         let padded = content.padding(EdgeInsets(top: inset.top, leading: inset.left,
@@ -139,6 +151,7 @@ final class KMenuController {
         present(padded, near: rect, in: window, alignTrailing: false, placement: .navigation, onClose: onClose)
     }
 
+    // Показывает данные для `showDropdown` с учётом `content`.
     func showDropdown<Content: View>(_ content: Content, below rect: NSRect, in window: NSWindow,
                                     title: String, onClose: @escaping () -> Void) {
         let padded = content.padding(EdgeInsets(top: inset.top, leading: inset.left,
@@ -146,6 +159,7 @@ final class KMenuController {
         present(padded, near: rect, in: window, alignTrailing: false, placement: .dropdown, title: title, onClose: onClose)
     }
 
+    // Показывает содержимое.
     private func present<Content: View>(_ content: Content, near rect: NSRect, in window: NSWindow,
                                        alignTrailing: Bool, placement: Placement, title: String? = nil,
                                        onClose: @escaping () -> Void) {
@@ -217,6 +231,7 @@ final class KMenuController {
         ]
     }
 
+    // Закрывает меню.
     func close() {
         let restoreFocus = panel?.isKeyWindow == true
         monitors.forEach(NSEvent.removeMonitor)

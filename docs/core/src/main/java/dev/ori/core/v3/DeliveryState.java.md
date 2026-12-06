@@ -2,7 +2,7 @@
 
 Состояния доставки и обработки сообщения. Включает ожидание соединения, принятие, выполнение и прерывание.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/DeliveryState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/DeliveryState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/DeliveryState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/DeliveryState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

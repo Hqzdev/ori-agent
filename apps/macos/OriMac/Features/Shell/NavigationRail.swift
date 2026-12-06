@@ -1,3 +1,5 @@
+// Даёт переключать основные разделы, оставляя их содержимое в центре окна.
+
 import OriDesign
 import SwiftUI
 
@@ -25,6 +27,7 @@ struct NavigationRail: View {
         .background(K.bgChrome)
     }
 
+    // Формирует `sectionButton` для показа на экране.
     private func sectionButton(_ section: ShellSection, icon: String) -> some View {
         RailButton(icon: .symbol(icon), title: section.rawValue,
                    selected: app.activeTool == nil && !app.profileVisible && !app.showingSettings && app.shellSection == section) {
@@ -53,6 +56,7 @@ private struct RailTooltip: ViewModifier {
     let title: String
     @State private var hovered = false
 
+    // Добавляет к переданному представлению поведение модификатора `RailTooltip`.
     func body(content: Content) -> some View {
         content
             .onContinuousHover { phase in

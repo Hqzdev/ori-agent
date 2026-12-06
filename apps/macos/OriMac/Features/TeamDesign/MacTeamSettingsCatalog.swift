@@ -1,3 +1,5 @@
+// Перечисляет переходы и группы разделов настроек команды.
+
 import OriDesign
 import Foundation
 
@@ -75,6 +77,7 @@ enum MacTeamSettingsPane: String, CaseIterable, Identifiable {
         case .updates: "Версия приложения и предпочтения обновления."
         }
     }
+    // Сверяет текущее значение с `query`.
     func matches(_ query: String) -> Bool {
         let keywords: String = switch self {
         case .general: "Enter ввод подсказки английский русский голос звонок распознавание расшифровка language voice speech recognition transcription"

@@ -1,10 +1,14 @@
+// Готовит план группы в виде, пригодном для отображения в разговоре.
+
 import OriDomain
 import Foundation
 
 /// First-person promises are display labels; the original execution briefs remain unchanged.
 public struct WorkspaceGroupPlanPresenter: Sendable {
     private let planner: WorkspaceGroupPlanner
+    // Создаёт `WorkspaceGroupPlanPresenter` из `planner`.
     public init(planner: WorkspaceGroupPlanner) { self.planner = planner }
+    // Показывает данные для `present` с учётом `source`.
     public func present(source: OriV3.Message, responseID: UUID, decision: WorkspaceGroupDecision,
                         members: [OriV3.AgentProfile], configuration: OriV3.AgentConfigurationRevision,
                         model: any ChatModel, maximumOutputTokens: Int, budgetTokenLimit: Int) async throws -> WorkspaceGroupPlanProgress {
@@ -30,6 +34,7 @@ public struct WorkspaceGroupPlanPresenter: Sendable {
                 ?? (russian ? "Я выполню задачу: «\($0.task)»" : "I will complete this task: “\($0.task)”"))
         })
     }
+    // Проверяет условие `isFirstPerson` для `text`.
     public static func isFirstPerson(_ text: String) -> Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).range(of: #"^(?:Я\s|I\s|I'm\b|I’m\b)"#, options: [.regularExpression, .caseInsensitive]) != nil
     }

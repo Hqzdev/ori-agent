@@ -1,3 +1,5 @@
+// Готовит данные и состояния, которые используют компоненты разговора на Mac.
+
 import OriDomain
 import Foundation
 import Observation
@@ -34,13 +36,18 @@ final class MacConversationPresentation {
     private var sidebarOrders: [UUID: [UUID]] = [:]
     private var statuses: [UUID: Status] = [:]
 
+    // Отбирает подходящие элементы для `blocks`.
     func blocks(at position: MacConversationBlock.Position, in conversationID: UUID?) -> [MacConversationBlock] {
         guard let conversationID else { return [] }
         return (blocks[conversationID] ?? []).filter { $0.position == position }
     }
+    // Определяет результат `sidebarOrder` по `conversationID`.
     func sidebarOrder(in conversationID: UUID?) -> [UUID] { conversationID.flatMap { sidebarOrders[$0] } ?? [] }
+    // Проверяет условие `prefersWideLayout` для `conversationID`.
     func prefersWideLayout(_ conversationID: UUID) -> Bool { featuredAgents[conversationID] != nil }
+    // Возвращает статус при наличии данных.
     func status(in conversationID: UUID) -> Status? { statuses[conversationID] }
+    // Обрабатывает `forgetConversation` с данными `id`.
     func forgetConversation(_ id: UUID) {
         blocks[id] = nil; featuredAgents[id] = nil; sidebarOrders[id] = nil; statuses[id] = nil
         for key in Array(sidebarOrders.keys) { sidebarOrders[key]?.removeAll { $0 == id } }
@@ -50,9 +57,12 @@ final class MacConversationPresentation {
             }
         }
     }
+    // Обрабатывает `answered` с данными `questionID`, `text`.
     func answered(_ questionID: UUID, text: String) { answers[questionID] = text }
+    // Сбрасывает работу `MacConversationPresentation`.
     func reset() { blocks = [:]; answers = [:]; featuredAgents = [:]; sidebarOrders = [:]; statuses = [:] }
 
+    // Подготавливает данные для `prepareFirstConversation` с учётом `conversationID`.
     func prepareFirstConversation(_ conversationID: UUID, agent: OriV3.AgentProfile) {
         guard blocks[conversationID] == nil else { return }
         let foodRole = agent.roleId == "meal-planner" || ["chef", "повар", "шеф"].contains { agent.name.localizedCaseInsensitiveContains($0) }
@@ -62,7 +72,9 @@ final class MacConversationPresentation {
         blocks[conversationID] = [.init(position: .top, kind: .question(question))]
     }
 
+    // Настраивает данные для `configureDemo` с учётом `snapshot`.
     func configureDemo(_ snapshot: WorkspaceSnapshot) {
+        // Возвращает разговор при наличии данных.
         func conversation(_ name: String) -> OriV3.Conversation? {
             guard let agent = snapshot.agents.first(where: { $0.name == name }) else { return nil }
             return snapshot.conversations.first { $0.agentId == agent.metadata.id }
@@ -86,6 +98,7 @@ final class MacConversationPresentation {
         if let feedback = conversation("Feedback Router") { statuses[feedback.metadata.id] = .needsApproval }
     }
 
+    // Возвращает контекст по `conversationID`.
     func context(in conversationID: UUID?, snapshot: WorkspaceSnapshot) -> [String] {
         guard let conversationID else { return [] }
         let related = Set((blocks[conversationID] ?? []).compactMap { block -> UUID? in

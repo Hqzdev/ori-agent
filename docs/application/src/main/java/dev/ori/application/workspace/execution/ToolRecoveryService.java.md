@@ -2,7 +2,7 @@
 
 Ведёт сверку инструментальных операций с неизвестным или прерванным результатом. Использует состояние сохранённой операции и данные адаптеров, чтобы зафиксировать выясненный итог.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/ToolRecoveryService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/ToolRecoveryService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/ToolRecoveryService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/ToolRecoveryService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

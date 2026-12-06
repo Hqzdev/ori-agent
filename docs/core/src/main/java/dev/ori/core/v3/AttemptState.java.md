@@ -2,7 +2,7 @@
 
 Стадии попытки исполнения шага. Включает сдачу, ревью, запрос изменений и конечный итог.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/AttemptState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/AttemptState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/AttemptState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/AttemptState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

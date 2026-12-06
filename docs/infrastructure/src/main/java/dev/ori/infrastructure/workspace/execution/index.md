@@ -2,7 +2,7 @@
 
 Связь с macOS и обмен файлами с гостевой средой выполнения.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/execution) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/execution) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

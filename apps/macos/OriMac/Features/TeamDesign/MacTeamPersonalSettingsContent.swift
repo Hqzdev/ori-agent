@@ -1,3 +1,5 @@
+// Открывает личные параметры внутри командного интерфейса.
+
 import OriDesign
 import SwiftUI
 
@@ -171,6 +173,7 @@ struct MacTeamPersonalSettingsContent: View {
         }
     }
 
+    // Формирует содержимое для показа на экране.
     private func shortcut(_ title: String, keys: String) -> some View {
         MacTeamSettingsRow(title: title) {
             Text(keys).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)

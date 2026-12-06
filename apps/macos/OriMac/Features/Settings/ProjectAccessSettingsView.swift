@@ -1,3 +1,5 @@
+// Выводит параметры доступа приложения к рабочим проектам.
+
 import OriDesign
 import SwiftUI
 import AppKit
@@ -38,6 +40,7 @@ struct ProjectAccessSettingsView: View {
         .task { await load() }
     }
 
+    // Выбирает данные для `chooseFolder` с учётом `existing`.
     private func chooseFolder(existing: BackendEntity<ProjectValue>? = nil) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
@@ -62,6 +65,7 @@ struct ProjectAccessSettingsView: View {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Загружает настройки.
     private func load() async {
         defer { loaded = true }
         do { projects = try await BackendRuntime.shared.client.records("PROJECT", as: ProjectValue.self) }

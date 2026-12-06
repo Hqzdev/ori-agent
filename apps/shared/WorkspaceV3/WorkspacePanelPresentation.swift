@@ -1,3 +1,5 @@
+// Подключает панели как модификаторы экрана и передаёт их состояние через SwiftUI.
+
 import OriDesign
 import SwiftUI
 
@@ -8,7 +10,9 @@ extension EnvironmentValues {
 nonisolated struct WorkspacePanelDismissAction: Equatable {
     let id: UUID
     let perform: @MainActor () -> Void
+    // Сравнивает значения на равенство для `WorkspacePanelDismissAction`.
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    // Выполняет действие `callAsFunction` в `WorkspacePanelDismissAction`.
     @MainActor func callAsFunction() { perform() }
 }
 
@@ -20,10 +24,12 @@ nonisolated struct WorkspacePanelDismissAction: Equatable {
 
 /// Tool details use the pane's navigation stack; standalone screens retain their normal sheets.
 extension View {
+    // Формирует `workspacePanelSheet` для показа на экране.
     func workspacePanelSheet<Item: Identifiable, Destination: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> Destination) -> some View {
         modifier(WorkspacePanelItemPresentation(item: item, onDismiss: onDismiss, destination: content))
     }
+    // Формирует `workspacePanelSheet` для показа на экране.
     func workspacePanelSheet<Destination: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> Destination) -> some View {
         modifier(WorkspacePanelPresentation(isPresented: isPresented, onDismiss: onDismiss, destination: content))
@@ -36,6 +42,8 @@ private struct WorkspacePanelItemPresentation<Item: Identifiable, Destination: V
     let destination: (Item) -> Destination
     @State private var dismissalID = UUID()
     @Environment(\.workspacePanelNavigation) private var panel
+    // Добавляет к переданному представлению поведение модификатора
+    // `WorkspacePanelItemPresentation`.
     func body(content: Content) -> some View {
         if panel != nil {
             content.navigationDestination(isPresented: Binding(get: { item != nil }, set: { shown in
@@ -48,6 +56,7 @@ private struct WorkspacePanelItemPresentation<Item: Identifiable, Destination: V
             }
         } else { content.sheet(item: $item, onDismiss: onDismiss, content: destination) }
     }
+    // Закрывает работу `WorkspacePanelItemPresentation`.
     private func close() { guard item != nil else { return }; item = nil; onDismiss?() }
 }
 
@@ -57,6 +66,7 @@ private struct WorkspacePanelPresentation<Destination: View>: ViewModifier {
     let destination: () -> Destination
     @State private var dismissalID = UUID()
     @Environment(\.workspacePanelNavigation) private var panel
+    // Добавляет к переданному представлению поведение модификатора `WorkspacePanelPresentation`.
     func body(content: Content) -> some View {
         if panel != nil {
             content.navigationDestination(isPresented: Binding(get: { isPresented }, set: { shown in
@@ -68,10 +78,12 @@ private struct WorkspacePanelPresentation<Destination: View>: ViewModifier {
             }
         } else { content.sheet(isPresented: $isPresented, onDismiss: onDismiss, content: destination) }
     }
+    // Закрывает работу `WorkspacePanelPresentation`.
     private func close() { guard isPresented else { return }; isPresented = false; onDismiss?() }
 }
 
 private extension View {
+    // Формирует `workspacePanelDetailChrome` для показа на экране.
     @ViewBuilder func workspacePanelDetailChrome() -> some View {
         #if os(macOS)
         self.navigationBarBackButtonHidden(true).toolbarVisibility(.hidden, for: .windowToolbar)
@@ -105,6 +117,7 @@ struct WorkspacePanelFormHeader<Actions: View>: View {
 
 
 extension View {
+    // Формирует `workspaceEditorChrome` для показа на экране.
     @ViewBuilder func workspaceEditorChrome() -> some View {
         #if os(macOS)
         self.toolbarVisibility(.hidden, for: .windowToolbar)

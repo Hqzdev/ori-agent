@@ -1,3 +1,5 @@
+// Связывает действие интерфейса и значения формы с командой сервиса рабочего пространства.
+
 import OriDomain
 import Foundation
 
@@ -22,16 +24,20 @@ enum WorkspaceServiceError: Error {
 
 @MainActor
 protocol WorkspaceService {
+    // Загружает результат операции `load`.
     func load() async throws -> WorkspaceSnapshot?
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot
 }
 
 extension WorkspaceService {
+    // Загружает результат операции `load`.
     func load() async throws -> WorkspaceSnapshot? { nil }
 }
 
 /// v2 cannot execute v3 commands. A missing adapter is an explicit failure, never a simulated success.
 struct UnavailableWorkspaceService: WorkspaceService {
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         throw WorkspaceServiceError.unavailable
     }
@@ -39,6 +45,7 @@ struct UnavailableWorkspaceService: WorkspaceService {
 
 /// Local data mutations for the screen catalog, render harness and previews.
 struct PreviewWorkspaceService: WorkspaceService {
+    // Определяет результат `formattedTime` по `date`.
     private func formattedTime(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -46,6 +53,7 @@ struct PreviewWorkspaceService: WorkspaceService {
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         var result = snapshot
         let owner = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!

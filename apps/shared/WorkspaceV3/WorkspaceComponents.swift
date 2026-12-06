@@ -1,3 +1,5 @@
+// Собирает базовые компоненты, из которых состоят экраны рабочего пространства.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -136,6 +138,7 @@ struct WorkspaceAvatarView: View {
             WorkspaceAvatar(shape: .init(rawValue: agent.avatarShape) ?? .round, color: Self.color(agent.avatarColor), size: size)
         }
     }
+    // Возвращает цвет по `key`.
     static func color(_ key: String) -> Color { WorkspaceAvatarPalette.color(key) }
 }
 
@@ -209,6 +212,7 @@ struct WorkspaceDataState: View {
         }.accessibilityElement(children: .contain)
     }
 
+    // Повторяет состояние.
     private func retry() {
         guard store.mode == .live else { store.screenState = .normal; return }
         retrying = true

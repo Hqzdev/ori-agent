@@ -1,8 +1,12 @@
+// Проверяет, какие данные карточек доступны пользователю в истории разговора.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `cookieCardSelectionCannotExpandTheApprovedDomainSet`.
 @Test func cookieCardSelectionCannotExpandTheApprovedDomainSet() throws {
     let transfer = WorkspaceCardContent.CookieTransfer(sourceProfileID: UUID(), destinationProfileID: UUID(), domains: ["example.org", "example.com"])
     let selected = WorkspaceCardResponse(action: "allow_domains", value: "[\"example.org\"]")
@@ -21,6 +25,7 @@ import Testing
     #expect(selected.action != "allow")
 }
 
+// Проверяет ожидаемое поведение в сценарии `taskCardCountsDiffHunksAndDecodesOlderPayloads`.
 @Test func taskCardCountsDiffHunksAndDecodesOlderPayloads() throws {
     let diff = """
     diff --git a/a.swift b/a.swift
@@ -47,6 +52,7 @@ import Testing
     #expect(restored.additions == nil && restored.deletions == nil)
 }
 
+// Проверяет ожидаемое поведение в сценарии `questionDismissalPersistsWithoutInventingAnAnswer`.
 @Test func questionDismissalPersistsWithoutInventingAnAnswer() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

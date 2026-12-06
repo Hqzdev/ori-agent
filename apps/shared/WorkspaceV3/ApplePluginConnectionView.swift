@@ -1,3 +1,5 @@
+// Показывает, какие разрешения нужны конкретной интеграции Apple и как выдать их с этого устройства.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -116,6 +118,7 @@ struct ApplePluginConnectionView: View {
         .modifier(AppleConnectionRecovery(plugin: plugin))
     }
 
+    // Активирует подключение.
     private func activate() {
         guard !busy else { return }
         failure = nil; store.error = nil
@@ -128,6 +131,7 @@ struct ApplePluginConnectionView: View {
         } else { working = true; _Concurrency.Task { await connect() } }
     }
 
+    // Подключает подключение.
     private func connect(folders: [URL]? = nil) async {
         working = true
         defer { working = false }
@@ -152,6 +156,7 @@ struct ApplePluginConnectionView: View {
         } catch { failure = error.localizedDescription }
     }
 
+    // Обновляет доступ.
     private func refreshAccess() async {
         defer { checking = false }
         guard let connection, let controller = store.appleIntegrations else { hasAccess = false; return }

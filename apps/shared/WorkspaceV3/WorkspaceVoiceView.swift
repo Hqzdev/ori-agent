@@ -1,3 +1,5 @@
+// Подключает голосовую панель к жизненному циклу разговора.
+
 import AVFoundation
 import OriAppleIntegrations
 import OriDesign
@@ -75,6 +77,7 @@ struct WorkspaceVoicePanel: View {
 struct WorkspaceVoiceLifecycle: ViewModifier {
     @Environment(WorkspaceStore.self) private var store
     @Environment(\.scenePhase) private var phase
+    // Добавляет к переданному представлению поведение модификатора `WorkspaceVoiceLifecycle`.
     func body(content: Content) -> some View {
         content
             .onChange(of: phase) { _, value in if value == .background { store.voice.end() } }

@@ -1,3 +1,5 @@
+// Проверяет подготовку профиля при первом создании агента на iPhone.
+
 import OriWorkspace
 import SwiftUI
 import UIKit
@@ -5,6 +7,7 @@ import XCTest
 
 @MainActor
 final class PhoneFirstAgentTests: XCTestCase {
+    // Проверяет аккаунт в сценарии `testEmptyAccountRequiresFirstOriAndReturningAccountOpensChats`.
     func testEmptyAccountRequiresFirstOriAndReturningAccountOpensChats() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))
@@ -36,6 +39,8 @@ final class PhoneFirstAgentTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет, что реализация создаёт ожидаемую запись в сценарии
+    // `testSkippingRoleCreatesGeneralAssistantWithoutChangingIdentity`.
     func testSkippingRoleCreatesGeneralAssistantWithoutChangingIdentity() async throws {
         let store = WorkspaceStore(mode: .preview, route: .firstAgent)
         let setup = PhoneFirstAgentSetup()
@@ -58,6 +63,8 @@ final class PhoneFirstAgentTests: XCTestCase {
         XCTAssertEqual(store.route, .chat)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testTemplatesAndBackPreserveIdentityAndRequireCustomInstructions`.
     func testTemplatesAndBackPreserveIdentityAndRequireCustomInstructions() {
         let setup = PhoneFirstAgentSetup()
         setup.advance()
@@ -84,6 +91,8 @@ final class PhoneFirstAgentTests: XCTestCase {
         XCTAssertFalse(setup.canContinue)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testRetryAfterChatFailureReusesSavedOriAndAcceptsEdits`.
     func testRetryAfterChatFailureReusesSavedOriAndAcceptsEdits() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))
@@ -117,6 +126,7 @@ final class PhoneFirstAgentTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testFirstOriScreensRenderOnPhysicalPhone`.
     func testFirstOriScreensRenderOnPhysicalPhone() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -142,6 +152,7 @@ final class PhoneFirstAgentTests: XCTestCase {
         }
     }
 
+    // Возвращает результат `completedDraft` для текущего состояния `PhoneFirstAgentTests`.
     private func completedDraft() -> PhoneFirstAgentSetup {
         let setup = PhoneFirstAgentSetup()
         setup.advance()
@@ -155,6 +166,7 @@ final class PhoneFirstAgentTests: XCTestCase {
         return setup
     }
 
+    // Фиксирует агента.
     private func settle(_ window: UIWindow) async {
         window.layoutIfNeeded()
         try? await _Concurrency.Task.sleep(for: .milliseconds(400))
@@ -166,8 +178,11 @@ private final class FailingFirstAgentService: WorkspaceService, WorkspaceCommand
     private let local: LocalWorkspaceService
     var failure: WorkspaceAction?
     var workspaceCommands: (any WorkspaceCommandService)? { local }
+    // Создаёт `FailingFirstAgentService` с переданными зависимостями для выполнения его операций.
     init(local: LocalWorkspaceService) { self.local = local }
+    // Загружает агента.
     func load() async throws -> WorkspaceSnapshot? { try await local.load() }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         if request.action == failure { throw URLError(.notConnectedToInternet) }
         return try await local.execute(request, snapshot: snapshot)

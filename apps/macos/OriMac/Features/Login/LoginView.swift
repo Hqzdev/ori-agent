@@ -1,3 +1,5 @@
+// Показывает поля и состояния сценария входа на Mac.
+
 //
 //  LoginView.swift
 //  OriMac
@@ -19,6 +21,7 @@ struct LoginView: View {
     @State private var setupError: String?
     @State private var checkingSetup = false
 
+    // Создаёт `LoginView` из `model`.
     init(model: LoginViewModel? = nil) {
         _model = State(initialValue: model ?? LoginViewModel(lastEmail: SessionStore.lastEmail))
     }
@@ -80,6 +83,7 @@ struct LoginView: View {
         }
     }
 
+    // Проверяет результат операции `checkSetup`.
     private func checkSetup() async {
         checkingSetup = true
         defer { checkingSetup = false }
@@ -312,6 +316,7 @@ private struct CodeInput: View {
         .onAppear { focused = true }
     }
 
+    // Формирует входные данные для показа на экране.
     private func digitBox(_ index: Int) -> some View {
         let digits = Array(code)
         let active = focused && !disabled && index == min(digits.count, LoginViewModel.codeLength - 1)

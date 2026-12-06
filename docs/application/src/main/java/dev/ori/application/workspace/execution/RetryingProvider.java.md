@@ -2,6 +2,6 @@
 
 Повторяет подходящие временные ошибки провайдера и прерывает повторы при отмене. Учитывает, успел ли провайдер начать выдачу результата.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/RetryingProvider.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/RetryingProvider.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/RetryingProvider.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/RetryingProvider.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).

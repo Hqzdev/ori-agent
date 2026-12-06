@@ -1,3 +1,5 @@
+// Управляет поисковым запросом и отображением найденных записей на iPhone.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -78,6 +80,7 @@ struct PhoneSearchView: View {
                 .glassEffect(.regular.interactive(), in: .capsule)
         }
     }
+    // Формирует поиск для показа на экране.
     private func sectionTitle(_ title: String) -> some View {
         Text(store.t(title)).font(.subheadline.weight(.medium)).foregroundStyle(WorkspaceStyle.secondary)
             .padding(.top, 16).padding(.bottom, 6).accessibilityAddTraits(.isHeader)

@@ -1,3 +1,5 @@
+// Отделяет соседние панели и участвует в оформлении их границы.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -63,6 +65,7 @@ struct MacWorkspaceDividerLine: View {
 
 nonisolated struct MacWorkspacePanelResize {
     let bounds: ClosedRange<Double>
+    // Определяет результат `width` по `initial`, `translation`.
     func width(initial: Double, translation: Double) -> Double {
         min(bounds.upperBound, max(bounds.lowerBound, initial + translation))
     }

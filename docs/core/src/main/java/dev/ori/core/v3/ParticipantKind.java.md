@@ -2,7 +2,7 @@
 
 Тип участника диалога: пользователь или агент.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ParticipantKind.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ParticipantKind.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ParticipantKind.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ParticipantKind.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

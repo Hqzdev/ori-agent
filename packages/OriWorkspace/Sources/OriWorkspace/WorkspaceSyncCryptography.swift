@@ -1,3 +1,5 @@
+// Подготавливает защищённые данные для репликации рабочего пространства.
+
 import CryptoKit
 import Foundation
 
@@ -12,6 +14,7 @@ public struct WorkspaceEncryptedPacket: Codable, Equatable, Sendable {
     public let ciphertext: Data
     public let signature: Data
 
+    // Возвращает результат `headerBytes` для текущего состояния `WorkspaceEncryptedPacket`.
     func headerBytes() -> Data {
         var data = Data("BLOT-APPLE-SYNC-1".utf8)
         data.append(kind == .change ? 1 : 2)
@@ -34,6 +37,7 @@ public actor WorkspaceSyncCryptography {
     private let keys: [Int64: SymmetricKey]
     public nonisolated let currentEpoch: Int64
 
+    // Создаёт `WorkspaceSyncCryptography` с переданными зависимостями для выполнения его операций.
     public init(identity: WorkspaceIdentity, signingPrivateKey: Data, epochKeys: [Int64: Data], currentEpoch: Int64) throws {
         guard currentEpoch > 0, epochKeys[currentEpoch] != nil, epochKeys.allSatisfy({ $0.key > 0 && $0.value.count == 32 }) else {
             throw WorkspaceSyncError.unknownKeyEpoch
@@ -44,8 +48,10 @@ public actor WorkspaceSyncCryptography {
         self.currentEpoch = currentEpoch
     }
 
+    // Возвращает `publicSigningKey` для `WorkspaceSyncCryptography`.
     public func publicSigningKey() -> Data { signingKey.publicKey.x963Representation }
 
+    // Шифрует изменение.
     public func encrypt(_ change: WorkspaceSyncChange) throws -> WorkspaceEncryptedPacket {
         guard change.workspaceID == identity.workspaceID, change.ownerID == identity.ownerID,
               change.originDeviceID == identity.deviceID, change.sequence > 0 else { throw WorkspaceSyncError.identityMismatch }
@@ -54,6 +60,7 @@ public actor WorkspaceSyncCryptography {
         return try seal(data, kind: .change, id: change.changeID, sequence: change.sequence)
     }
 
+    // Шифрует снимок состояния.
     public func encryptSnapshot(_ snapshot: WorkspaceReplicaSnapshot) throws -> WorkspaceEncryptedPacket {
         guard snapshot.workspaceID == identity.workspaceID, snapshot.ownerID == identity.ownerID else { throw WorkspaceSyncError.identityMismatch }
         let data = try WorkspaceCoding.encode(snapshot)
@@ -61,6 +68,7 @@ public actor WorkspaceSyncCryptography {
         return try seal(data, kind: .snapshot, id: snapshot.id, sequence: 0)
     }
 
+    // Расшифровывает пакет данных.
     public func decrypt(_ packet: WorkspaceEncryptedPacket, trustedSigningKey: Data) throws -> WorkspaceSyncChange {
         guard packet.kind == .change, packet.sequence > 0 else { throw WorkspaceSyncError.invalidChange }
         let data = try open(packet, trustedSigningKey: trustedSigningKey)
@@ -73,6 +81,7 @@ public actor WorkspaceSyncCryptography {
         return change
     }
 
+    // Расшифровывает снимок состояния.
     public func decryptSnapshot(_ packet: WorkspaceEncryptedPacket, trustedSigningKey: Data) throws -> WorkspaceReplicaSnapshot {
         guard packet.kind == .snapshot, packet.sequence == 0 else { throw WorkspaceSyncError.invalidSnapshot }
         let data = try open(packet, trustedSigningKey: trustedSigningKey)
@@ -84,6 +93,7 @@ public actor WorkspaceSyncCryptography {
         return snapshot
     }
 
+    // Определяет результат `seal` по `data`, `kind`.
     private func seal(_ data: Data, kind: WorkspaceEncryptedPacket.Kind, id: UUID, sequence: Int64) throws -> WorkspaceEncryptedPacket {
         let header = WorkspaceEncryptedPacket(kind: kind, workspaceID: identity.workspaceID, originDeviceID: identity.deviceID,
             changeID: id, sequence: sequence, keyEpoch: currentEpoch, ciphertext: Data(), signature: Data())
@@ -102,6 +112,7 @@ public actor WorkspaceSyncCryptography {
             changeID: id, sequence: sequence, keyEpoch: currentEpoch, ciphertext: ciphertext, signature: signature)
     }
 
+    // Открывает данные для `open` с учётом `packet`.
     private func open(_ packet: WorkspaceEncryptedPacket, trustedSigningKey: Data) throws -> Data {
         guard packet.workspaceID == identity.workspaceID, packet.keyEpoch > 0 else { throw WorkspaceSyncError.identityMismatch }
         let key = try P256.Signing.PublicKey(x963Representation: trustedSigningKey)
@@ -110,6 +121,7 @@ public actor WorkspaceSyncCryptography {
         return try AES.GCM.open(AES.GCM.SealedBox(combined: packet.ciphertext), using: encryptionKey(packet), authenticating: packet.headerBytes())
     }
 
+    // Определяет результат `encryptionKey` по `packet`.
     private func encryptionKey(_ packet: WorkspaceEncryptedPacket) throws -> SymmetricKey {
         guard let epochKey = keys[packet.keyEpoch] else { throw WorkspaceSyncError.unknownKeyEpoch }
         var info = Data("BLOT-APPLE-SYNC-AES-1".utf8)
@@ -123,6 +135,7 @@ public actor WorkspaceSyncCryptography {
         return HKDF<SHA256>.deriveKey(inputKeyMaterial: epochKey, salt: Data("BLOT-APPLE-WORKSPACE".utf8), info: info, outputByteCount: 32)
     }
 
+    // Определяет результат `attachmentKey` по `descriptor`.
     func attachmentKey(_ descriptor: WorkspaceAttachmentDescriptor) throws -> SymmetricKey {
         guard descriptor.workspaceID == identity.workspaceID, let epochKey = keys[descriptor.keyEpoch] else { throw WorkspaceSyncError.unknownKeyEpoch }
         let info = Data(("BLOT-ATTACHMENT-KEY-1:" + descriptor.workspaceID.uuidString + ":" + descriptor.artifactID.uuidString + ":" + descriptor.hash).utf8)

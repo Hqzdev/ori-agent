@@ -1,7 +1,10 @@
+// Согласует формат JSON клиента со значениями, которые ожидает сервер.
+
 import Foundation
 
 public enum BackendJSON: Codable, Equatable, Sendable {
     case string(String), integer(Int64), number(Double), bool(Bool), object([String: BackendJSON]), array([BackendJSON]), null
+    // Восстанавливает `BackendJSON` из сохранённого представления через декодер.
     public init(from decoder: any Decoder) throws {
         let value = try decoder.singleValueContainer()
         if value.decodeNil() { self = .null }
@@ -12,6 +15,7 @@ public enum BackendJSON: Codable, Equatable, Sendable {
         else if let item = try? value.decode([String: BackendJSON].self) { self = .object(item) }
         else { self = .array(try value.decode([BackendJSON].self)) }
     }
+    // Передаёт поля `BackendJSON` кодировщику для сохранения или обмена.
     public func encode(to encoder: any Encoder) throws {
         var value = encoder.singleValueContainer()
         switch self {
@@ -24,6 +28,7 @@ public enum BackendJSON: Codable, Equatable, Sendable {
         case .null: try value.encodeNil()
         }
     }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public func decode<T: Decodable>(_ type: T.Type) throws -> T {
         try JSONDecoder().decode(type, from: JSONEncoder().encode(self))
     }

@@ -1,3 +1,5 @@
+// Проверяет, что состояние сценария сопряжения меняется вместе с результатом обмена.
+
 import OriWorkspace
 import CoreImage
 import SwiftUI
@@ -6,6 +8,8 @@ import XCTest
 
 @MainActor
 final class WorkspaceDevicePairingTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии
+    // `testQRThenComputerCodePairsBothAuthoritiesWithoutManualPackets`.
     func testQRThenComputerCodePairsBothAuthoritiesWithoutManualPackets() async throws {
         let fixture = try await NearbyPairingFixture()
         try await fixture.connect()
@@ -21,6 +25,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+    // `testWrongCodeDoesNotSendConfirmationOrTrustEitherDevice`.
     func testWrongCodeDoesNotSendConfirmationOrTrustEitherDevice() async throws {
         let fixture = try await NearbyPairingFixture()
         try await fixture.connect()
@@ -39,6 +45,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testActualQRCodeCanBeDecodedAndExpiredOrForeignCodesAreRejected`.
     func testActualQRCodeCanBeDecodedAndExpiredOrForeignCodesAreRejected() async throws {
         let fixture = try await NearbyPairingFixture()
         await fixture.mac.host(using: fixture.macCommands)
@@ -62,6 +70,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет, что реализация отклоняет неподходящие данные в сценарии
+    // `testInvitationFingerprintRejectsSubstitutionBeforeSendingPhoneClaim`.
     func testInvitationFingerprintRejectsSubstitutionBeforeSendingPhoneClaim() async throws {
         let fixture = try await NearbyPairingFixture()
         await fixture.mac.host(using: fixture.macCommands)
@@ -79,6 +89,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет, что реализация отклоняет неподходящие данные в сценарии
+    // `testCompactLinkRoundTripsAndRejectsTruncatedOrOldFormats`.
     func testCompactLinkRoundTripsAndRejectsTruncatedOrOldFormats() throws {
         let invitation = "blot-pair:" + String(repeating: "a", count: 900)
         let link = WorkspacePairingLink(invitation: invitation)
@@ -91,6 +103,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         XCTAssertThrowsError(try WorkspacePairingLink.decode("blot-connect:old-format"))
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testFiveWrongRemoteCodesStopAttemptWithoutGrantingTrust`.
     func testFiveWrongRemoteCodesStopAttemptWithoutGrantingTrust() async throws {
         let fixture = try await NearbyPairingFixture()
         try await fixture.connect()
@@ -103,6 +117,8 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет квитанцию команды в сценарии
+    // `testPrematureReceiptAndCallbacksFromOldAttemptCannotCompletePairing`.
     func testPrematureReceiptAndCallbacksFromOldAttemptCannotCompletePairing() async throws {
         let fixture = try await NearbyPairingFixture()
         await fixture.mac.host(using: fixture.macCommands)
@@ -121,6 +137,7 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testConnectionFailureCanRestartWithNewQR`.
     func testConnectionFailureCanRestartWithNewQR() async throws {
         let fixture = try await NearbyPairingFixture()
         try await fixture.connect()
@@ -134,6 +151,7 @@ final class WorkspaceDevicePairingTests: XCTestCase {
         try await fixture.close()
     }
 
+    // Дожидается условие.
     private func wait(_ condition: () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(3)
         while !condition() && Date() < deadline { await _Concurrency.Task.yield() }
@@ -144,8 +162,11 @@ final class WorkspaceDevicePairingTests: XCTestCase {
 
 private actor NearbyPairingCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
@@ -162,6 +183,7 @@ private final class NearbyPairingFixture {
     let mac: WorkspaceDevicePairingSession
     let phone: WorkspaceDevicePairingSession
 
+    // Создаёт `NearbyPairingFixture` и подготавливает его начальное состояние.
     init() async throws {
         let owner = UUID(), workspace = UUID()
         macID = .init(ownerID: owner, workspaceID: workspace, deviceID: UUID())
@@ -177,6 +199,7 @@ private final class NearbyPairingFixture {
         phone = WorkspaceDevicePairingSession(transport: phoneWire)
     }
 
+    // Подключает результат операции `connect`.
     func connect() async throws {
         await mac.host(using: macCommands)
         await phone.join(mac.qrCode, using: phoneCommands)
@@ -189,6 +212,7 @@ private final class NearbyPairingFixture {
         if mac.phase != .enteringCode || phone.phase != .enteringCode { throw WorkspacePairingFailure.unavailable }
     }
 
+    // Закрывает работу `NearbyPairingFixture`.
     func close() async throws {
         mac.stop(); phone.stop()
         try await macCommands.close(); try await phoneCommands.close()
@@ -204,15 +228,19 @@ private final class InMemoryPairingTransport: WorkspacePairingTransport {
     private var connected = false
     private(set) var sent: [WorkspacePairingMessage] = []
     var intercept: ((WorkspacePairingMessage) -> WorkspacePairingMessage)?
+    // Обрабатывает `host` с данными `link`.
     func host(_ link: WorkspacePairingLink) { self.link = link }
+    // Объединяет ссылку.
     func join(_ link: WorkspacePairingLink) {
         guard counterpart?.link == link else { onEvent?(.failed); return }
         connected = true; counterpart?.connected = true
         counterpart?.onEvent?(.connected); onEvent?(.connected)
     }
+    // Отправляет сообщение.
     func send(_ message: WorkspacePairingMessage) throws {
         guard connected else { throw WorkspacePairingFailure.disconnected }
         sent.append(message); counterpart?.onEvent?(.message(intercept?(message) ?? message))
     }
+    // Останавливает транспорт.
     func stop() { connected = false; link = nil }
 }

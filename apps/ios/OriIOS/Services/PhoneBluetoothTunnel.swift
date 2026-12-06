@@ -1,3 +1,5 @@
+// Связывает транспорт подключения с обменом данными по Bluetooth.
+
 import OriDesign
 import Foundation
 @preconcurrency import CoreBluetooth
@@ -25,37 +27,49 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
     private var enabled = false
     private var expectedName = ""
 
+    // Создаёт `PhoneBluetoothTunnel` и подготавливает его начальное состояние.
     override init() { super.init(); manager = CBCentralManager(delegate: self, queue: .main) }
+    // Подключает имя.
     func connect(name: String) { enabled = true; expectedName = name; scan() }
+    // Останавливает работу `PhoneBluetoothTunnel`.
     func stop() {
         enabled = false; manager.stopScan(); listener?.cancel(); listener = nil
         channels.values.forEach { $0.connection.cancel() }; channels = [:]; writes = []; writing = false
         if let peripheral { manager.cancelPeripheralConnection(peripheral) }
     }
+    // Выполняет действие `scan` в `PhoneBluetoothTunnel`.
     private func scan() {
         guard enabled, manager.state == .poweredOn else { return }
         manager.scanForPeripherals(withServices: [CBUUID(string: OriBluetoothIdentifiers.service)])
     }
+    // Обрабатывает `centralManagerDidUpdateState` с данными `central`.
     func centralManagerDidUpdateState(_ central: CBCentralManager) { scan() }
+    // Обрабатывает системное событие `centralManager` с параметрами `central`, `device`.
     func centralManager(_ central: CBCentralManager, didDiscover device: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         guard device.name == expectedName || advertisementData[CBAdvertisementDataLocalNameKey] as? String == expectedName else { return }
         manager.stopScan(); peripheral = device; device.delegate = self; manager.connect(device)
     }
+    // Обрабатывает системное событие `centralManager` с параметрами `central`, `peripheral`.
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { peripheral.discoverServices([CBUUID(string: OriBluetoothIdentifiers.service)]) }
+    // Обрабатывает системное событие `centralManager` с параметрами `central`, `peripheral`.
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: (any Error)?) { onError?(error?.localizedDescription ?? "Bluetooth connection failed") }
+    // Обрабатывает системное событие `centralManager` с параметрами `central`, `peripheral`.
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: (any Error)?) {
         listener?.cancel(); listener = nil; channels.values.forEach { $0.connection.cancel() }; channels = [:]; writes = []; writing = false
         if enabled { scan() }
     }
+    // Обрабатывает системное событие `peripheral` с параметрами `peripheral`, `error`.
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
         guard error == nil, let service = peripheral.services?.first else { onError?("Ori Bluetooth service is unavailable"); return }
         peripheral.discoverCharacteristics([CBUUID(string: OriBluetoothIdentifiers.incoming), CBUUID(string: OriBluetoothIdentifiers.outgoing)], for: service)
     }
+    // Обрабатывает системное событие `peripheral` с параметрами `peripheral`, `service`.
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: (any Error)?) {
         guard error == nil else { onError?("Bluetooth characteristics are unavailable"); return }
         incoming = service.characteristics?.first { $0.uuid == CBUUID(string: OriBluetoothIdentifiers.incoming) }
         if let outgoing = service.characteristics?.first(where: { $0.uuid == CBUUID(string: OriBluetoothIdentifiers.outgoing) }) { peripheral.setNotifyValue(true, for: outgoing) }
     }
+    // Обрабатывает изменение Bluetooth-характеристики.
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: (any Error)?) {
         guard error == nil, characteristic.isNotifying else { onError?("Bluetooth notifications failed"); return }
         do {
@@ -68,12 +82,14 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
             listener.start(queue: .main)
         } catch { onError?(error.localizedDescription) }
     }
+    // Обрабатывает изменение Bluetooth-характеристики.
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: (any Error)?) {
         writing = false
         guard error == nil else { stop(); onError?("Bluetooth packet was rejected"); return }
         if !writes.isEmpty { writes.removeFirst() }
         flush()
     }
+    // Обрабатывает изменение Bluetooth-характеристики.
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: (any Error)?) {
         guard error == nil, let data = characteristic.value, let frame = try? BluetoothFrame(data: data), var channel = channels[frame.channel] else { return }
         guard channel.incoming == frame.sequence else { close(frame.channel, notify: true); return }
@@ -81,6 +97,7 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
         if frame.kind == .close { close(frame.channel, notify: false) }
         else if frame.kind == .data { channel.connection.send(content: frame.payload, completion: .contentProcessed { _ in }) }
     }
+    // Открывает данные для `open` с учётом `connection`.
     private func open(_ connection: NWConnection) {
         guard channels.count < 8 else { connection.cancel(); return }
         let id = nextChannel; nextChannel &+= 1
@@ -89,6 +106,7 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
         enqueue(BluetoothFrame(kind: .open, channel: id, sequence: 0))
         receive(id)
     }
+    // Принимает данные для `receive` с учётом `id`.
     private func receive(_ id: UInt32) {
         guard let channel = channels[id] else { return }
         channel.connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, done, error in
@@ -99,6 +117,7 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
             }
         }
     }
+    // Отправляет данные.
     private func send(_ data: Data, channel id: UInt32) {
         guard var channel = channels[id], let peripheral else { return }
         let size = min(1024, peripheral.maximumWriteValueLength(for: .withResponse) - BluetoothFrame.headerSize)
@@ -109,12 +128,15 @@ final class PhoneBluetoothTunnel: NSObject, @preconcurrency CBCentralManagerDele
         }
         channels[id] = channel
     }
+    // Ставит в очередь данные для `enqueue` с учётом `frame`.
     private func enqueue(_ frame: BluetoothFrame) { if let bytes = try? frame.encode() { writes.append(bytes); flush() } }
+    // Закрывает данные для `close` с учётом `id`.
     private func close(_ id: UInt32, notify: Bool) {
         guard let channel = channels.removeValue(forKey: id) else { return }
         channel.connection.cancel()
         if notify { enqueue(BluetoothFrame(kind: .close, channel: id, sequence: channel.outgoing)) }
     }
+    // Сбрасывает накопленные данные результат операции `flush`.
     private func flush() {
         guard !writing, let bytes = writes.first, let peripheral, let incoming else { return }
         writing = true; peripheral.writeValue(bytes, for: incoming, type: .withResponse)

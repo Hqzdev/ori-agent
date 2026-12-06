@@ -1,3 +1,5 @@
+// Показывает изображение, полученное в результате работы агента.
+
 import OriDesign
 import OriDomain
 import ImageIO

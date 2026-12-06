@@ -2,7 +2,7 @@
 
 Текущее состояние запуска v2. Хранит цель, статус, утверждаемый план, версию требований и причину ожидания.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/projects/RunData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/projects/RunData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/projects/RunData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/projects/RunData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель проекта v2](index.md).
 

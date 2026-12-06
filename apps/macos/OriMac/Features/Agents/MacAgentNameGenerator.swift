@@ -1,8 +1,11 @@
+// Предлагает имя при создании агента, пока пользователь не задал своё.
+
 import Foundation
 
 struct MacAgentNameGenerator {
     private var suggestedNames: Set<String> = []
 
+    // Отбирает подходящие элементы для `next`.
     mutating func next(language: String, excluding names: [String]) -> String {
         let unavailable = suggestedNames.union(names.map(Self.normalized))
         let baseNames = Self.names.map { language == "ru" ? $0.russian : $0.english }
@@ -19,6 +22,7 @@ struct MacAgentNameGenerator {
         }
     }
 
+    // Определяет результат `normalized` по `name`.
     private nonisolated static func normalized(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }

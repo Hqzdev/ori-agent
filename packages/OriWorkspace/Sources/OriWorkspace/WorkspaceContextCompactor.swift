@@ -1,3 +1,5 @@
+// Уменьшает историю перед обращением к модели, сохраняя доступное ей резюме.
+
 import OriDomain
 import Foundation
 
@@ -7,10 +9,12 @@ public struct WorkspaceContextCompactor: Sendable {
     private let identity: WorkspaceIdentity
     private let pool: WorkspaceExecutorPool
 
+    // Создаёт `WorkspaceContextCompactor` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, pool: WorkspaceExecutorPool) {
         self.repository = repository; self.identity = identity; self.pool = pool
     }
 
+    // Готовит контекст запроса, заменяя часть старой истории сводкой при нехватке места.
     public func prepare(source: OriV3.Message, responseID: UUID, configuration: OriV3.AgentConfigurationRevision?,
                         model: any ChatModel, modelID: String, maximumCharacters: Int,
                         maximumOutputTokens: Int, budgetTokenLimit: Int, contextWindowTokens: Int = 32_768,
@@ -29,6 +33,7 @@ public struct WorkspaceContextCompactor: Sendable {
             let preceding = history.prefix(index).filter {
                 !removed.contains($0.metadata.id) && ($0.role == .user || ($0.role == .assistant && $0.delivery == .completed))
             }
+            // Сводка подходит только для текущей версии истории. Удалённое или более позднее сообщение не должно вернуться через резюме.
             let precedingIDs = Set(preceding.map(\.metadata.id))
             let prior = projection.summaries.filter {
                 $0.conversationId == source.conversationId && $0.valid && Set($0.sourceIds).isSubset(of: precedingIDs)
@@ -48,6 +53,7 @@ public struct WorkspaceContextCompactor: Sendable {
             let size = fixed + (prior?.content.utf8.count ?? 0) + remaining.reduce(0) { $0 + $1.content.utf8.count + 32 }
             if size <= target { return projection }
             guard fixed < target else { throw WorkspaceStorageError.invalidParameters }
+            // Свежий хвост оставляем в запросе дословно. При сжатии собираем сообщения, предшествующие ему.
             var older = remaining
             var tailSize = 0
             while let last = older.last, tailSize + last.content.utf8.count + 32 < (target - fixed) / 3 {
@@ -60,6 +66,7 @@ public struct WorkspaceContextCompactor: Sendable {
             let available = min(64_000, budgetTokenLimit - outputLimit - text.utf8.count - 2048)
             guard available > 0 else { throw WorkspaceStorageError.permissionDenied }
             var batch = ""
+            // Сохраняем ID только тех сообщений, содержимое которых вошло в новую сводку.
             var included: [UUID] = []
             for message in older {
                 let entry = "[" + message.role.rawValue + "]\n" + WorkspaceGroupMessageContext.content(message, projection: projection) + "\n\n"
@@ -105,6 +112,7 @@ public struct WorkspaceContextCompactor: Sendable {
         throw WorkspaceStorageError.permissionDenied
     }
 
+    // Запрашивает у модели сводку порции истории и учитывает расход в модельном шаге.
     private func summarize(_ request: ChatModelRequest, source: OriV3.Message, responseID: UUID,
                            configuration: OriV3.AgentConfigurationRevision?, model: any ChatModel, modelID: String,
                            budgetTokenLimit: Int, stepIndex: Int) async throws -> String {

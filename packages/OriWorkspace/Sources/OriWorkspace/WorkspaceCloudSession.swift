@@ -1,3 +1,5 @@
+// Хранит данные облачной сессии, которые требуются связанным клиентам.
+
 import Foundation
 
 public struct WorkspaceCloudTokens: Codable, Equatable, Sendable {
@@ -22,10 +24,12 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
     private var refresh: Task<WorkspaceCloudTokens, Error>?
     private var generation: UInt64 = 0
 
+    // Создаёт `WorkspaceCloudSession` с переданными зависимостями для выполнения его операций.
     public init(http: WorkspaceCloudHTTP, credentials: any WorkspaceCredentialStore, credentialName: String) {
         self.http = http; self.credentials = credentials; self.credentialName = credentialName
         self.persistence = WorkspaceCredentialPersistence(store: credentials, name: credentialName)
     }
+    // Восстанавливает сеанс.
     public func restore() async throws -> WorkspaceCloudTokens? {
         guard mayRestore else { return nil }
         let expected = generation
@@ -36,6 +40,7 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
         _ = try await accessToken()
         return tokens
     }
+    // Обменивает разрешение на выполнение.
     public func exchange(authorization: WorkspaceBrowserAuthorization, callback: URL) async throws -> WorkspaceCloudTokens {
         let input = try authorization.exchange(callback: callback)
         let expected = beginAuthentication()
@@ -46,10 +51,12 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
         try await saveNew(result, expected: expected)
         return result
     }
+    // Регистрирует адрес электронной почты.
     public func register(email: String, password: String, name: String) async throws {
         struct Input: Encodable { let email: String; let password: String; let name: String }
         try await http.empty(method: "POST", path: ["v1", "auth", "register"], body: JSONEncoder().encode(Input(email: email, password: password, name: name)))
     }
+    // Проверяет адрес электронной почты.
     public func verify(email: String, code: String) async throws -> WorkspaceCloudTokens {
         let expected = beginAuthentication()
         try await persistence.replace(with: nil)
@@ -59,6 +66,7 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
         try await saveNew(result, expected: expected)
         return result
     }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     public func login(email: String, password: String) async throws -> WorkspaceCloudTokens {
         let expected = beginAuthentication()
         try await persistence.replace(with: nil)
@@ -68,15 +76,18 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
         try await saveNew(result, expected: expected)
         return result
     }
+    // Запрашивает данные для `requestPasswordReset` с учётом `email`.
     public func requestPasswordReset(email: String) async throws {
         struct Input: Encodable { let email: String }
         try await http.empty(method: "POST", path: ["v1", "auth", "password", "request"], body: JSONEncoder().encode(Input(email: email)))
     }
+    // Сбрасывает пароль.
     public func resetPassword(email: String, code: String, password: String) async throws {
         struct Input: Encodable { let email: String; let code: String; let password: String }
         try await http.empty(method: "POST", path: ["v1", "auth", "password", "reset"], body: JSONEncoder().encode(Input(email: email, code: code, password: password)))
         try await forget()
     }
+    // Завершает текущую сессию входа.
     public func logout() async throws {
         let previous = tokens
         try await forget()
@@ -93,20 +104,25 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
             try await http.empty(method: "POST", path: ["v1", "auth", "logout"], accessToken: renewed.accessToken)
         }
     }
+    // Выполняет действие `forget` в `WorkspaceCloudSession`.
     public func forget() async throws {
         generation &+= 1
         mayRestore = false
         refresh?.cancel(); refresh = nil; tokens = nil
         try await persistence.replace(with: nil)
     }
+    // Возвращает `current` для `WorkspaceCloudSession`.
     public func current() -> WorkspaceCloudTokens? { tokens }
+    // Возвращает токен доступа.
     public func accessToken() async throws -> String {
         try await token(forceRefresh: false)
     }
+    // Обновляет работу `WorkspaceCloudSession`.
     public func refreshDeviceBinding() async throws -> WorkspaceCloudTokens? {
         _ = try await token(forceRefresh: true)
         return tokens
     }
+    // Возвращает токен по `forceRefresh`.
     private func token(forceRefresh: Bool) async throws -> String {
         guard let current = tokens else { throw WorkspaceCloudError.authenticationRequired }
         let fractional = ISO8601DateFormatter()
@@ -137,12 +153,14 @@ public actor WorkspaceCloudSession: WorkspaceCloudAuthorization {
             throw error
         }
     }
+    // Начинает аутентификацию.
     private func beginAuthentication() -> UInt64 {
         generation &+= 1
         mayRestore = false
         refresh?.cancel(); refresh = nil; tokens = nil
         return generation
     }
+    // Сохраняет данные для `saveNew` с учётом `value`.
     private func saveNew(_ value: WorkspaceCloudTokens, expected: UInt64) async throws {
         guard generation == expected else { throw WorkspaceCloudError.authenticationRequired }
         try await persistence.replace(with: JSONEncoder().encode(value))

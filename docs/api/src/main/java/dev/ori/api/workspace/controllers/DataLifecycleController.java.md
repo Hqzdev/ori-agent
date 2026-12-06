@@ -2,7 +2,7 @@
 
 Выдаёт экспорт проекта, диагностическую сводку, содержимое артефакта и сведения о сопряжении. На чтении проверяет текущую сессию и владельца данных.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/controllers/DataLifecycleController.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/controllers/DataLifecycleController.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/controllers/DataLifecycleController.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/controllers/DataLifecycleController.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [HTTP-контроллеры](index.md).
 

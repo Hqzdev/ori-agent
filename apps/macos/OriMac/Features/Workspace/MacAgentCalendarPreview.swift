@@ -1,3 +1,5 @@
+// Показывает календарное представление в контексте предварительного просмотра агента.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -50,6 +52,7 @@ struct MacAgentCalendarPreview: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(store.t("Demo calendar preview"))
     }
 
+    // Определяет результат `weekday` по `day`.
     private func weekday(_ day: Int) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: store.language)

@@ -1,3 +1,5 @@
+// Описывает исходные настройки, которые можно взять за основу при создании агента.
+
 import OriDesign
 
 struct MacAgentTemplate: Identifiable {

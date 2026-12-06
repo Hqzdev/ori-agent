@@ -1,3 +1,5 @@
+// Представляет общие состояния загрузки, отсутствия данных и ошибок на Mac.
+
 //
 //  States.swift
 //  OriMac
@@ -49,6 +51,7 @@ enum StatusTone: Equatable {
 struct BackendStatus: Equatable {
     let raw: String
 
+    // Создаёт `BackendStatus` из `raw`.
     init(_ raw: String) { self.raw = raw.uppercased() }
 
     var label: String {
@@ -90,11 +93,13 @@ struct StatusBadge: View {
     var tone: StatusTone = .neutral
     @State private var pulse = false
 
+    // Создаёт `StatusBadge` с указанными значениями `label`, `tone`.
     init(_ label: String, tone: StatusTone = .neutral) {
         self.label = label
         self.tone = tone
     }
 
+    // Создаёт `StatusBadge` из `status`.
     init(status: String) {
         let status = BackendStatus(status)
         self.init(status.label, tone: status.tone)
@@ -119,6 +124,7 @@ struct StatusBadge: View {
         .onChange(of: reduceMotion) { _, _ in startPulse() }
     }
 
+    // Запускает работу `StatusBadge`.
     private func startPulse() {
         guard tone == .active, !reduceMotion else { pulse = false; return }
         withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
@@ -211,6 +217,7 @@ final class ToastCenter {
 
     private(set) var current: Toast?
 
+    // Показывает текст.
     func show(_ text: String, tone: InlineFeedback.Tone = .success) {
         let toast = Toast(text: text, tone: tone)
         current = toast
@@ -222,6 +229,7 @@ final class ToastCenter {
         }
     }
 
+    // Закрывает результат операции `dismiss`.
     func dismiss() { current = nil }
 }
 

@@ -1,8 +1,11 @@
+// Разбирает unified diff в данные, пригодные для построчного отображения.
+
 import OriDesign
 import Foundation
 
 /// Parses the displayed unified diff excerpt without reading or modifying project files.
 enum UnifiedDiffParser {
+    // Разбирает данные для `parse` из `patch`.
     static func parse(_ patch: String) -> [DiffLine] {
         var old = 0
         var new = 0

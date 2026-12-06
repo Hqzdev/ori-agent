@@ -1,3 +1,5 @@
+// Позволяет выбрать навык в контексте текущего разговора.
+
 import OriDesign
 import OriDomain
 import SwiftUI

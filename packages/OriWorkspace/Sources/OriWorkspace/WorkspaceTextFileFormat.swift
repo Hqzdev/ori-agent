@@ -1,7 +1,10 @@
+// Определяет текстовые форматы, доступные при работе с файлами.
+
 import Foundation
 
 /// Recognizes editable text without evaluating markup, scripts or document macros.
 enum WorkspaceTextFileFormat {
+    // Проверяет условие `accepts` для `name`.
     static func accepts(name: String, mediaType: String) -> Bool {
         let type = mediaType.lowercased().components(separatedBy: ";")[0].trimmingCharacters(in: .whitespaces)
         if type.hasPrefix("text/") || type == "application/octet-stream" { return true }
@@ -9,6 +12,7 @@ enum WorkspaceTextFileFormat {
         return WorkspaceFileFormat.textExtensions.contains((name as NSString).pathExtension.lowercased())
     }
 
+    // Декодирует данные.
     static func decode(_ data: Data) -> String? {
         guard let text = String(data: data, encoding: .utf8), !text.contains("\0") else { return nil }
         return text

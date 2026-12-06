@@ -1,11 +1,15 @@
+// Связывает отправку сообщений с состоянием разговора и подготовкой ответа.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceChatService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceChatService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт разговор.
     public func createConversation(commandID: UUID, title: String, agentID: UUID? = nil, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let type = "conversation.create"; let workspaceID: UUID; let title: String; let agentID: UUID? }
         let input = try WorkspaceCoding.encode(Input(workspaceID: identity.workspaceID, title: title, agentID: agentID))
@@ -29,6 +33,7 @@ public struct WorkspaceChatService: Sendable {
         }
     }
 
+    // Отправляет сообщение.
     public func sendMessage(commandID: UUID, conversationID: UUID, content: String, replyToMessageID: UUID? = nil,
                             mentions: [OriV3.MessageMention] = [], artifactIDs: [UUID] = [], now: Date = Date()) async throws -> UUID {
         struct Input: Encodable {

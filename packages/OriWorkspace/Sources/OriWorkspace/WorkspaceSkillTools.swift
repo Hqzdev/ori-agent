@@ -1,3 +1,5 @@
+// Подключает операции, связанные с навыками, к механизму инструментов.
+
 import OriDomain
 import Foundation
 
@@ -5,6 +7,7 @@ import Foundation
 public struct WorkspaceSkillTools: WorkspaceToolExecuting {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceSkillTools` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
     public var definitions: [ChatToolDefinition] {
         let string: ChatJSON = .object(["type": .string("string")])
@@ -22,15 +25,18 @@ public struct WorkspaceSkillTools: WorkspaceToolExecuting {
                 definition("skill_run", "Queue an assigned skill as a task. This does not mean execution has completed.",
                     properties: ["skill_id": string, "values": .object(["type": .string("array"), "items": pair])], required: ["skill_id", "values"])]
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         guard context.taskID == nil else { return [] }
         let live = WorkspaceSkillAccess.internalToolIDs(agentID: context.agentID, projection: try await repository.projection(identity: identity))
         return definitions.filter { live.contains($0.name) && context.allowedToolIDs.contains($0.name) }
     }
+    // Определяет результат `preferredInitialTool` по `userRequest`, `context`.
     public func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String? {
         let policy = WorkspaceCapabilityPolicy(userRequest: userRequest)
         return context.taskID == nil && (policy.createsSkill || policy.usesSkill || policy.queriesSkills) ? "skill_list" : nil
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard context.taskID == nil, let agentID = context.agentID, context.allowedToolIDs.contains(call.name),
               case .object(let fields) = call.arguments,
@@ -123,6 +129,7 @@ public struct WorkspaceSkillTools: WorkspaceToolExecuting {
             "instructions": .string("Identify a reusable task, check skill_list, define concise instructions and required parameters, and call skill_create. Declare {{parameter}} tokens. Include only tools already assigned to this agent; connect missing plugins first. Save reusable instructions, not transient results or secrets. Read the saved skill with skill_read and use skill_run with explicit values when execution is requested. Never claim a queued run is complete."),
             "creation_tool": .string("skill_create")])
     }
+    // Преобразует входные данные в результат `definition`.
     private func definition(_ name: String, _ description: String, properties: [String: ChatJSON], required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(properties),
             "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))

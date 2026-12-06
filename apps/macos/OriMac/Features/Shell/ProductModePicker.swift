@@ -1,3 +1,5 @@
+// Переключает доступные режимы оболочки приложения.
+
 import OriDesign
 import SwiftUI
 
@@ -25,6 +27,7 @@ struct ProductModePicker: View {
         .onChange(of: app.shellDestination) { _, _ in if presented { KMenuController.shared.close() } }
     }
 
+    // Переключает результат операции `toggle`.
     private func toggle() {
         guard !presented, let view = anchor.view, let window = view.window else {
             KMenuController.shared.close()

@@ -1,3 +1,5 @@
+// Готовит расположение элементов вокруг персонажа на приветственном экране.
+
 import OriDesign
 import Foundation
 import SwiftUI

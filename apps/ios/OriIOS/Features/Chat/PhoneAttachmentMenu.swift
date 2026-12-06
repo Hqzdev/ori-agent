@@ -1,3 +1,5 @@
+// Даёт выбрать источник вложения из меню ввода сообщения.
+
 import OriDesign
 import Observation
 import PhotosUI
@@ -52,11 +54,13 @@ final class PhoneComposerMenuState {
     private(set) var request: Request?
     var isOpen: Bool { page != nil }
 
+    // Открывает состояние.
     func open() {
         photos = []
         page = .sources
     }
 
+    // Выбирает состояние.
     func select(_ source: PhoneAttachmentSource) {
         if source == .photos { page = .photos }
         else {
@@ -65,12 +69,14 @@ final class PhoneComposerMenuState {
         }
     }
 
+    // Прикрепляет результат операции `attachPhotos`.
     func attachPhotos() {
         guard !photos.isEmpty else { return }
         request = Request(source: .photos, photos: photos)
         dismiss()
     }
 
+    // Закрывает состояние.
     func dismiss() {
         page = nil
         photos = []

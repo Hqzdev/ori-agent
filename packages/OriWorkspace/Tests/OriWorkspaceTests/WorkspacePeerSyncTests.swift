@@ -1,3 +1,5 @@
+// Проверяет обмен изменениями между устройствами без облачного ретранслятора.
+
 import OriDomain
 import Foundation
 import Testing
@@ -5,18 +7,24 @@ import Testing
 
 private actor PeerCredentials: WorkspaceCredentialStore {
     var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 private struct PeerTrust: WorkspaceDeviceTrust {
     let signingKeys: [UUID: Data]
+    // Определяет результат `signingKey` по `deviceID`, `sequence`.
     func signingKey(for deviceID: UUID, sequence: Int64) throws -> Data {
         guard let value = signingKeys[deviceID] else { throw WorkspaceSyncError.invalidSignature }
         return value
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `directPeerSnapshotsConvergeWithoutRelayAndDoNotTransferExecution`.
 @Test func directPeerSnapshotsConvergeWithoutRelayAndDoNotTransferExecution() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

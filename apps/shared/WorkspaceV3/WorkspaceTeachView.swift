@@ -1,3 +1,5 @@
+// Подключает запись пользовательских действий к рабочему пространству для сценария обучения.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -5,36 +7,47 @@ import OriWorkspace
 import SwiftUI
 
 @MainActor protocol WorkspaceTeachProviding {
+    // Определяет результат `teachRequest` по `operation`, `parameters`.
     func teachRequest(_ operation: NativeRequest.Operation, parameters: [String: String]) async throws -> ChatJSON
+    // Сохраняет данные для `saveTeaching` с учётом `recording`.
     func saveTeaching(_ recording: WorkspaceTaughtTask, name: String) async throws -> UUID
+    // Определяет результат `teaching` по `id`.
     func teaching(_ id: UUID) async throws -> WorkspaceTaughtTask
+    // Обновляет данные для `updateTeaching` с учётом `recording`.
     func updateTeaching(_ recording: WorkspaceTaughtTask, name: String, skill: OriV3.Skill) async throws
 }
 extension LocalWorkspaceService: WorkspaceTeachProviding {
+    // Возвращает `teachingExecutor` для `LocalWorkspaceService`.
     func teachingExecutor() -> any NativeExecuting {
         if let teachExecutor { return teachExecutor }
         let value = makeNativeExecutor(); teachExecutor = value; return value
     }
+    // Получает результат `teachRequest` через сервис с параметрами `operation`, `parameters`.
     func teachRequest(_ operation: NativeRequest.Operation, parameters: [String: String] = [:]) async throws -> ChatJSON {
         try await teachingExecutor().request(WorkspaceTeachTools.request(operation, identity: context(), parameters: parameters))
     }
+    // Сохраняет данные для `saveTeaching` с учётом `recording`.
     func saveTeaching(_ recording: WorkspaceTaughtTask, name: String) async throws -> UUID {
         try await persistTeaching(recording, name: name, skill: nil)
     }
+    // Получает результат `teaching` через сервис с параметрами `id`.
     func teaching(_ id: UUID) async throws -> WorkspaceTaughtTask {
         let data = try await fileService().data(for: id)
         guard data.count <= 120_000 else { throw WorkspaceStorageError.invalidParameters }
         let recording = try JSONDecoder().decode(WorkspaceTaughtTask.self, from: data); try recording.validate(); return recording
     }
+    // Обновляет данные для `updateTeaching` с учётом `recording`.
     func updateTeaching(_ recording: WorkspaceTaughtTask, name: String, skill: OriV3.Skill) async throws {
         _ = try await persistTeaching(recording, name: name, skill: skill)
     }
+    // Сохраняет данные для `persistTeaching` с учётом `recording`.
     private func persistTeaching(_ recording: WorkspaceTaughtTask, name: String, skill: OriV3.Skill?) async throws -> UUID {
         try recording.validate()
         let id = try await fileService().store(commandID: UUID(), name: "Teach " + recording.application.replacingOccurrences(of: "/", with: "-") + ".json", mediaType: "application/json", data: JSONEncoder().encode(recording))
         return try await saveSkill(id: skill?.metadata.id, version: skill?.metadata.version ?? 0, name: name,
             instructions: "Run the user-reviewed recording in " + recording.application + " using desktop_replay with recording_id " + id.uuidString + ". Inspect the result. If execution stops, report the completed step count; do not retry automatically.", parameters: [], tools: ["desktop_replay"])
     }
+    // Получает результат `teachTools` через сервис.
     func teachTools() async throws -> WorkspaceTeachTools {
         let center = appleIntegrations.interactions
         return WorkspaceTeachTools(repository: repository, identity: try await context(), files: try await fileService(), executor: teachingExecutor()) { title, details in
@@ -43,16 +56,20 @@ extension LocalWorkspaceService: WorkspaceTeachProviding {
     }
 }
 extension WorkspaceAccountApplicationService: WorkspaceTeachProviding {
+    // Получает результат `teaching` через сервис с параметрами `id`.
     func teaching(_ id: UUID) async throws -> WorkspaceTaughtTask {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }; return try await local.teaching(id)
     }
+    // Обновляет данные для `updateTeaching` с учётом `recording`.
     func updateTeaching(_ recording: WorkspaceTaughtTask, name: String, skill: OriV3.Skill) async throws {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }; try await local.updateTeaching(recording, name: name, skill: skill)
     }
+    // Получает результат `teachRequest` через сервис с параметрами `operation`, `parameters`.
     func teachRequest(_ operation: NativeRequest.Operation, parameters: [String: String]) async throws -> ChatJSON {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         return try await local.teachRequest(operation, parameters: parameters)
     }
+    // Сохраняет данные для `saveTeaching` с учётом `recording`.
     func saveTeaching(_ recording: WorkspaceTaughtTask, name: String) async throws -> UUID {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         return try await local.saveTeaching(recording, name: name)
@@ -126,6 +143,7 @@ private struct WorkspaceTeachView: View {
         .frame(minWidth: 570, minHeight: 540)
         #endif
     }
+    // Формирует `recordingResult` для показа на экране.
     private func recordingResult(_ result: WorkspaceTaughtTask) -> some View {
                     Section(ru ? "Результат обучения" : "Recording result") {
                         TextField(store.t("Name"), text: $name)
@@ -154,19 +172,25 @@ private struct WorkspaceTeachView: View {
                         Button(ru ? "Завершить запись" : "Stop recording") { stop() }
                     } else { Button(ru ? "Начать запись" : "Start recording") { start() }.disabled(application.isEmpty) }
     }
+    // Определяет результат `stepTitle` по `step`, `index`.
     private func stepTitle(_ step: WorkspaceTaughtTask.Step, index: Int) -> String {
         let target = step.target.title.isEmpty ? step.target.identifier : step.target.title
         return "\(index + 1). \(step.action.rawValue) · \(target)"
     }
+    // Запускает работу `WorkspaceTeachView`.
     private func start() { _Concurrency.Task { await perform { commands in _ = try await commands.teachRequest(.teachStart, parameters: ["bundle_id": application]); recording = true; paused = false } } }
+    // Приостанавливает работу `WorkspaceTeachView`.
     private func pause() { _Concurrency.Task { await perform { commands in _ = try await commands.teachRequest(.teachPause, parameters: ["paused": String(!paused)]); paused.toggle() } } }
+    // Останавливает работу `WorkspaceTeachView`.
     private func stop() { _Concurrency.Task { await perform { commands in
         let data = try await commands.teachRequest(.teachStop, parameters: [:]); recording = false
         result = try JSONDecoder().decode(WorkspaceTaughtTask.self, from: JSONEncoder().encode(data)); name = result?.application ?? ""
     } } }
+    // Сохраняет результат операции `save`.
     private func save() { guard let result else { return }; _Concurrency.Task { await perform { commands in
         _ = try await commands.saveTeaching(result, name: name); try await store.refreshSkills(); dismiss()
     } } }
+    // Выполняет рабочий запуск.
     private func perform(_ work: @MainActor (any WorkspaceTeachProviding) async throws -> Void) async {
         guard !working, let commands = store.teachCommands else { return }; working = true; failure = nil
         defer { working = false }

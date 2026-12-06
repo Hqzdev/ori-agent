@@ -1,8 +1,10 @@
+// Показывает сведения об обновлениях, доступные через сервис выпуска.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspaceReleaseProviding { func releaseService() -> WorkspaceReleaseService }
+@MainActor protocol WorkspaceReleaseProviding { /* Освобождает результат операции `releaseService`. */ func releaseService() -> WorkspaceReleaseService }
 extension WorkspaceAccountApplicationService: WorkspaceReleaseProviding {}
 
 struct WorkspaceUpdatesView: View {
@@ -34,6 +36,7 @@ struct WorkspaceUpdatesView: View {
             if let failure { Text(failure).foregroundStyle(.red) }
         }
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     private func check() {
         guard !working, let commands = store.releaseCommands else { return }; working = true; failure = nil
         _Concurrency.Task {

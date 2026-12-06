@@ -1,3 +1,5 @@
+// Подключает выбор и параметры провайдеров моделей к интерфейсу настройки.
+
 import OriDesign
 import SwiftUI
 import OriAPI
@@ -84,6 +86,7 @@ struct ModelsSettingsView: View {
         }
         .task { await load() }
     }
+    // Сохраняет ключ.
     private func saveKey() {
         busy = true; error = nil
         Task {
@@ -98,12 +101,14 @@ struct ModelsSettingsView: View {
             busy = false
         }
     }
+    // Загружает доступные модели.
     private func loadModels() async {
         busy = true; error = nil
         defer { busy = false }
         do { models = try await BackendRuntime.shared.client.get("v2/provider/models", as: [String].self) }
         catch { self.error = error.localizedDescription }
     }
+    // Сохраняет варианты.
     private func saveOptions() {
         guard let context = Int(contextTokens), let output = Int(outputTokens), let tokens = Int64(budget) else {
             error = "Enter numeric token limits"; return
@@ -119,6 +124,7 @@ struct ModelsSettingsView: View {
             if error == nil { app.toasts.show("Model settings saved") }
         }
     }
+    // Загружает настройки.
     private func load() async {
         error = nil
         do {

@@ -1,3 +1,5 @@
+// Связывает ввод сообщения с контекстом командного разговора.
+
 import OriDesign
 import SwiftUI
 
@@ -124,6 +126,7 @@ struct MacTeamComposer: View {
         }
     }
 
+    // Формирует `attachmentAction` для показа на экране.
     private func attachmentAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button {
             attachmentsExpanded = false

@@ -2,7 +2,7 @@
 
 Рабочее пространство v3 с метаданными, именем, режимом доступа, ссылками на каталоги и полем устройства-исполнителя.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Workspace.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Workspace.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Workspace.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Workspace.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

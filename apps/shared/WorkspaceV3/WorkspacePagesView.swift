@@ -1,9 +1,12 @@
+// Открывает сохранённые страницы и связывает действия над ними с рабочим пространством.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspacePageProviding { func pageService() async throws -> WorkspacePageService }
+@MainActor protocol WorkspacePageProviding { /* Возвращает `pageService` для `WorkspacePageProviding`. */ func pageService() async throws -> WorkspacePageService }
 extension LocalWorkspaceService: WorkspacePageProviding {
+    // Получает результат `pageService` через сервис.
     func pageService() async throws -> WorkspacePageService {
         if let pages { return pages }
         let identity = try await context(), files = try await fileService()
@@ -11,11 +14,13 @@ extension LocalWorkspaceService: WorkspacePageProviding {
         let service = WorkspacePageService(repository: repository, identity: identity, files: files)
         pages = service; return service
     }
+    // Формирует инструменты.
     func pageTools() async throws -> WorkspacePageTools {
         .init(service: try await pageService(), repository: repository, identity: try await context())
     }
 }
 extension WorkspaceAccountApplicationService: WorkspacePageProviding {
+    // Получает результат `pageService` через сервис.
     func pageService() async throws -> WorkspacePageService {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         return try await local.pageService()
@@ -113,6 +118,7 @@ struct WorkspacePagesView: View {
             WorkspacePageHistory(pageID: page.id) { saved in selected = saved; await reload() }.environment(store)
         }
     }
+    // Отображает страницы.
     @ViewBuilder private func render(_ block: WorkspacePageDocument.Block) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if !block.title.isEmpty { Text(block.title).font(.headline) }
@@ -133,10 +139,12 @@ struct WorkspacePagesView: View {
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
+    // Перечитывает страницы.
     private func reload() async {
         do { documents = try await store.pageCommands?.pageService().list() ?? []; failure = nil }
         catch { failure = WorkspaceFailureCopy.message(error) }
     }
+    // Меняет данные для `changeFlags` с учётом `page`.
     private func changeFlags(_ page: WorkspacePageDocument, pinned: Bool? = nil, archived: Bool? = nil) {
         guard let commands = store.pageCommands, !working else { return }; working = true
         _Concurrency.Task {
@@ -246,6 +254,7 @@ private struct WorkspacePageHistory: View {
         .frame(minWidth: 500, minHeight: 480)
         #endif
     }
+    // Восстанавливает версию.
     private func restore(_ revision: WorkspacePageDocument) {
         guard !working, let commands = store.pageCommands else { return }; working = true
         let expected = heads

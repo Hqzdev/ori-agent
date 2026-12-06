@@ -1,6 +1,10 @@
+// Проверяет сужение инструментов по ограничениям текущего запроса без запрета просимого черновика.
+
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `explicitCurrentTurnConstraintsNarrowOperationsWithoutBlockingRequestedDrafts`.
 @Test func explicitCurrentTurnConstraintsNarrowOperationsWithoutBlockingRequestedDrafts() {
     for text in ["Только обнаружение ресурсов", "Only resource discovery", "Только реальные списки ресурсов"] {
         let restrictions = WorkspaceToolRestrictions(userRequest: text)

@@ -1,3 +1,5 @@
+// Собирает общие визуальные компоненты виджетов Ori.
+
 import OriDesign
 import OriWidgetSupport
 import SwiftUI

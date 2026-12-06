@@ -1,3 +1,5 @@
+// Подбирает визуальные данные для заголовка разговора на iPhone.
+
 import OriDomain
 import Foundation
 
@@ -17,6 +19,7 @@ struct PhoneConversationIdentity {
         }.map(\.participantId))
         return agents.filter { ids.contains($0.metadata.id) }
     }
+    // Определяет результат `author` по `message`.
     func author(of message: OriV3.Message) -> OriV3.AgentProfile? {
         guard message.role == .assistant else { return nil }
         let id = message.authorAgentId ?? (isGroup ? nil : conversation?.agentId)

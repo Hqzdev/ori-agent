@@ -1,3 +1,5 @@
+// Представляет рабочее пространство, связанное с действующим серверным состоянием.
+
 import Foundation
 import Observation
 
@@ -15,11 +17,13 @@ public final class LiveWorkspace {
     public private(set) var recoveryError: String?
     private var epoch = UUID()
     private let client: @MainActor () -> BackendClient
+    // Создаёт `LiveWorkspace` с переданными зависимостями для выполнения его операций.
     public init(client: @escaping @MainActor () -> BackendClient) {
         self.client = client
         self.commands = WorkspaceCommands(client: client)
     }
 
+    // Очищает рабочее пространство.
     public func clear() {
         epoch = UUID()
         records = nil
@@ -31,18 +35,22 @@ public final class LiveWorkspace {
         recoveryError = nil
     }
 
+    // Выбирает аккаунт.
     public func selectAccount(_ ownerID: UUID) {
         clear()
         records = WorkspaceRecords(ownerID: ownerID)
     }
+    // Начинает работу `LiveWorkspace`.
     public func beginCommandRecovery() {
         recoveringCommands = true
         recoveryError = nil
     }
+    // Обрабатывает `commandRecoveryFailed` с данными `description`.
     public func commandRecoveryFailed(_ description: String) {
         recoveringCommands = false
         recoveryError = description
     }
+    // Восстанавливает результат операции `recoverPendingCommands`.
     public func recoverPendingCommands() async {
         let expected = epoch
         recoveringCommands = true
@@ -59,12 +67,16 @@ public final class LiveWorkspace {
         }
     }
 
+    // Возвращает строки по `kind`.
     public func rows(_ kind: String, projectID: UUID? = nil, parentID: UUID? = nil) -> [WorkspaceRow] {
         records?.rows(kind, projectID: projectID, parentID: parentID) ?? []
     }
+    // Ищет рабочее пространство.
     public func find(_ kind: String, _ id: UUID?) -> WorkspaceRow? { records?.find(kind, id: id) }
+    // Ищет рабочее пространство.
     public func find(_ kind: String, _ id: String) -> WorkspaceRow? { find(kind, UUID(uuidString: id)) }
 
+    // Наблюдает за `observe` с параметром `client`.
     public func observe(client: BackendClient, ownerID: UUID) async {
         guard !_Concurrency.Task.isCancelled else { return }
         if records == nil { selectAccount(ownerID) }
@@ -101,6 +113,7 @@ public final class LiveWorkspace {
         }
     }
 
+    // Применяет событие.
     private func apply(_ event: BackendEvent, client: BackendClient, epoch expected: UUID) async throws {
         let parts = event.type.split(separator: ".")
         guard parts.count == 2, let id = event.payload.uuid("id") else { return }
@@ -120,6 +133,7 @@ public final class LiveWorkspace {
         }
     }
 
+    // Обновляет рабочее пространство.
     public func refresh() async {
         let expected = epoch
         do {
@@ -133,6 +147,7 @@ public final class LiveWorkspace {
         } catch { if epoch == expected { self.error = error.localizedDescription } }
     }
 
+    // Отправляет рабочее пространство.
     @discardableResult
     public func send(
         _ type: String, payload: BackendJSON, row: WorkspaceRow? = nil,

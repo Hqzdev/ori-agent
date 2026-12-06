@@ -2,7 +2,7 @@
 
 Жизненный цикл поручения v3. Описывает черновик, планирование, утверждение, очередь, работу, ожидание, паузу и конечные исходы.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/TaskState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/TaskState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/TaskState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/TaskState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

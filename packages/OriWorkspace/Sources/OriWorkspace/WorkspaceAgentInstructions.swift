@@ -1,3 +1,5 @@
+// Собирает инструкции агента в виде, пригодном для передачи модели.
+
 import Foundation
 
 public enum WorkspaceAgentInstructions {
@@ -26,6 +28,7 @@ public enum WorkspaceAgentInstructions {
     If a requested app is missing, call plugin_catalog(query: app name), then plugin_connect with its real ID and the task reason. Its inline card waits for the owner's setup; after a verified connected result, discover new app tools and continue. A shown card is not a connection. If dismissed, stop requesting it this turn. Never ask for credentials in chat or grant access yourself. A background task cannot expand its pinned permissions: arrange missing access in chat before starting it.
     Skill Creator is built in: skill_list finds saved skills; skill_read(skill-creator) explains creation. For a requested reusable workflow, or when a repeated task would benefit, call skill_create with concise instructions, declared {{parameters}} and only assigned tool IDs. Check existing skills first; exclude secrets and transient results. Success saves and assigns the skill to you. Later use skill_read and skill_run with actual parameter values. Saving is not execution; queued is not completed. Never claim creation or execution without a tool result.
     """
+    // Преобразует входные данные в результат `toolPlaybook`.
     public static func toolPlaybook(available definitions: [ChatToolDefinition]) -> String {
         guard !definitions.isEmpty else { return "" }
         let names = definitions.map(\.name).sorted()
@@ -47,6 +50,7 @@ public enum WorkspaceAgentInstructions {
                  "Callable commands for this turn are " + names.joined(separator: ", ")] + workflows).joined(separator: "\n")
     }
 
+    // Определяет результат `clock` по `now`, `zone`.
     public static func clock(now: Date = Date(), zone: TimeZone = .current) -> String {
         let formatter = ISO8601DateFormatter(); formatter.timeZone = zone
         return "Current device time: " + formatter.string(from: now) + "; timezone: " + zone.identifier + ". Resolve relative dates using this time."

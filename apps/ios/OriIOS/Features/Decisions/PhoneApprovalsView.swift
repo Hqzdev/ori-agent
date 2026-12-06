@@ -1,3 +1,5 @@
+// Открывает запросы, для которых выполнение ожидает подтверждения пользователя.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -97,6 +99,7 @@ struct PhoneApprovalsView: View {
         .refreshable { await refresh() }
         .task(id: client.baseURL) { while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(1)) } }
     }
+    // Обновляет работу `PhoneApprovalsView`.
     private func refresh() async {
         defer { loading = false }
         do {
@@ -107,15 +110,19 @@ struct PhoneApprovalsView: View {
         } catch is CancellationError { }
         catch { self.error = error.localizedDescription }
     }
+    // Отклоняет действие.
     private func deny(_ action: BackendEntity<BackendJSON>) {
         perform(id: action.id) { _ = try await client.command("permission.deny", payload: ["id": action.id.uuidString], expectedVersion: action.version) }
     }
+    // Предоставляет действие.
     private func grant(_ action: BackendEntity<BackendJSON>) {
         perform(id: action.id) { _ = try await client.command("permission.grant", payload: Grant(id: action.id), expectedVersion: action.version) }
     }
+    // Обрабатывает `answer` с данными `question`, `value`.
     private func answer(_ question: BackendEntity<BackendJSON>, _ value: String) {
         perform(id: question.id) { _ = try await client.command("user.answer", payload: Answer(id: question.id, answer: value), expectedVersion: question.version) }
     }
+    // Выполняет данные для `perform` с учётом `id`.
     private func perform(id: UUID, operation: @escaping () async throws -> Void) {
         guard submitting.insert(id).inserted else { return }
         commandError = nil

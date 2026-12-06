@@ -1,3 +1,5 @@
+// Проверяет снимки и переходы, которыми обмениваются приложение и виджеты.
+
 import OriDomain
 import Foundation
 import Testing
@@ -7,6 +9,7 @@ struct WidgetSupportTests {
     private let owner = UUID()
     private let now = Date(timeIntervalSince1970: 1_794_000_000)
 
+    // Проверяет ожидаемое поведение в сценарии `destinationsRoundTripAndRejectUntrustedLinks`.
     @Test func destinationsRoundTripAndRejectUntrustedLinks() throws {
         let id = UUID()
         for destination: WidgetDestination in [.compose, .agents, .schedules, .overview, .agent(id), .conversation(id)] {
@@ -20,6 +23,7 @@ struct WidgetSupportTests {
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии `projectionExcludesArchivedAndOtherAccounts`.
     @Test func projectionExcludesArchivedAndOtherAccounts() throws {
         let agent = try makeAgent()
         let active = try makeChat(agent: agent.metadata.id)
@@ -39,6 +43,7 @@ struct WidgetSupportTests {
         #expect(!data.contains("PRIVATE INSTRUCTIONS"))
     }
 
+    // Проверяет ожидаемое поведение в сценарии `latestResponseWinsOverOlderRunningMessage`.
     @Test func latestResponseWinsOverOlderRunningMessage() throws {
         let chat = try makeChat()
         let result = project(chats: [chat], messages: [
@@ -50,6 +55,8 @@ struct WidgetSupportTests {
         #expect(result.completedCount == 1)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `decisionsExcludeExpiredActionsAndDoNotDuplicateTasks`.
     @Test func decisionsExcludeExpiredActionsAndDoNotDuplicateTasks() throws {
         let chat = try makeChat()
         let task = try makeTask(chat: chat.metadata.id, state: .waiting_user)
@@ -61,6 +68,7 @@ struct WidgetSupportTests {
         #expect(result.conversations.first?.state == .waiting)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `taskStateOverridesOldMessageAndWaitingComesFirst`.
     @Test func taskStateOverridesOldMessageAndWaitingComesFirst() throws {
         let chat = try makeChat()
         let runningChat = try makeChat()
@@ -74,6 +82,7 @@ struct WidgetSupportTests {
         #expect(result.runningCount == 1)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `signedOutProjectionContainsNoWorkspaceData`.
     @Test func signedOutProjectionContainsNoWorkspaceData() throws {
         let agent = try makeAgent()
         let result = WidgetSnapshotProjector().project(ownerID: nil, agents: [agent], conversations: [try makeChat()],
@@ -84,6 +93,7 @@ struct WidgetSupportTests {
         #expect(result.language == "en")
     }
 
+    // Проверяет ожидаемое поведение в сценарии `schedulesAreFutureOnlyAndOrdered`.
     @Test func schedulesAreFutureOnlyAndOrdered() {
         let schedules = [-30.0, 600, 60].map {
             WidgetSchedule(id: UUID(), title: "Schedule", agentID: nil, nextRun: now.addingTimeInterval($0))
@@ -92,6 +102,8 @@ struct WidgetSupportTests {
         #expect(result.schedules.map(\.nextRun) == [now.addingTimeInterval(60), now.addingTimeInterval(600)])
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `storeAtomicallyReplacesAccountDataAndThrottlesUnchangedWrites`.
     @Test func storeAtomicallyReplacesAccountDataAndThrottlesUnchangedWrites() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -107,6 +119,7 @@ struct WidgetSupportTests {
         #expect(try store.read() == signedOut)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `corruptOrUnsupportedDataFailsExplicitly`.
     @Test func corruptOrUnsupportedDataFailsExplicitly() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -122,32 +135,39 @@ struct WidgetSupportTests {
         #expect(throws: WidgetSnapshotStore.Failure.self) { try WidgetSnapshotStore(directory: nil).read() }
     }
 
+    // Возвращает проект по `agents`.
     private func project(agents: [OriV3.AgentProfile] = [], chats: [OriV3.Conversation] = [],
                          messages: [OriV3.Message] = [], tasks: [OriV3.Task] = [],
                          actions: [OriV3.PreparedAction] = [], schedules: [WidgetSchedule] = []) -> WidgetSnapshot {
         WidgetSnapshotProjector().project(ownerID: owner, agents: agents, conversations: chats, messages: messages,
             tasks: tasks, actions: actions, schedules: schedules, language: "ru", now: now)
     }
+    // Возвращает метаданные по `ownerID`.
     private func metadata(ownerID: UUID? = nil, age: TimeInterval = 0) throws -> OriV3.RecordMetadata {
         try .init(id: UUID(), ownerId: ownerID ?? owner, workspaceId: ownerID ?? owner, version: 1,
                   createdAt: now.addingTimeInterval(-age), updatedAt: now.addingTimeInterval(-age))
     }
+    // Формирует агента.
     private func makeAgent() throws -> OriV3.AgentProfile {
         try .init(metadata: metadata(), name: "Researcher", roleId: "custom", avatarShape: "round", avatarColor: "#B49BE8",
                   instructions: "PRIVATE INSTRUCTIONS", modelId: "gigachat", accessMode: .ask_first)
     }
+    // Формирует чат.
     private func makeChat(agent: UUID? = nil, archived: Bool = false, ownerID: UUID? = nil) throws -> OriV3.Conversation {
         try .init(metadata: metadata(ownerID: ownerID), agentId: agent, title: "Research", mobileOwned: true, pinned: false, archived: archived)
     }
+    // Формирует сообщение.
     private func makeMessage(chat: UUID, delivery: OriV3.DeliveryState, age: TimeInterval = 0) throws -> OriV3.Message {
         try .init(metadata: metadata(age: age), conversationId: chat, role: .user, content: "PRIVATE MESSAGE",
                   delivery: delivery, commandId: UUID(), artifactIds: [])
     }
+    // Формирует задачу.
     private func makeTask(chat: UUID, state: OriV3.TaskState) throws -> OriV3.Task {
         let meta = try metadata()
         let context = try OriV3.ExecutionContext(executorDeviceId: UUID(), originDeviceId: UUID(), taskId: meta.id, revision: 1)
         return try .init(metadata: meta, execution: context, conversationId: chat, goal: "Review the draft", state: state, plan: [])
     }
+    // Формирует действие.
     private func makeAction(task: OriV3.Task, expires: Date) throws -> OriV3.PreparedAction {
         try .init(metadata: metadata(), execution: task.execution, toolId: "mail", resource: "draft", parameters: "{}",
                   digest: "digest", consequences: "PRIVATE ACTION", expiresAt: expires, state: .waiting_approval)

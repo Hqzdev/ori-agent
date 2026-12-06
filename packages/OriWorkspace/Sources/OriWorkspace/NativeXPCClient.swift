@@ -1,13 +1,18 @@
+// Передаёт команды отдельному процессу исполнения через XPC.
+
 #if os(macOS)
 import Foundation
 import Security
 
 @objc public protocol NativeExecutorXPC {
+    // Выполняет данные.
     func perform(_ data: Data, reply: @escaping (Data?, String?) -> Void)
+    // Обрабатывает `shutdown` с данными `reply`.
     func shutdown(reply: @escaping () -> Void)
 }
 
 public enum NativeCodeIdentity {
+    // Возвращает обязательное значение `requirement` по `url` или сообщает об ошибке.
     public static func requirement(at url: URL) throws -> String {
         var code: SecStaticCode?, requirement: SecRequirement?, text: CFString?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code,
@@ -25,7 +30,9 @@ public actor NativeXPCClient: NativeExecuting {
     private var pending: [UUID: CheckedContinuation<ChatJSON, Error>] = [:]
     private var timers: [UUID: _Concurrency.Task<Void, Never>] = [:]
     private var stopped = false
+    // Создаёт `NativeXPCClient` с исходными настройками.
     public init() {}
+    // Подключает результат операции `connect`.
     private func connect() throws -> NSXPCConnection {
         guard !stopped else { throw NativeExecutionError.unavailable }
         if let connection { return connection }
@@ -39,6 +46,7 @@ public actor NativeXPCClient: NativeExecuting {
         connection.resume(); self.connection = connection
         return connection
     }
+    // Запрашивает запрос.
     public func request(_ request: NativeRequest) async throws -> ChatJSON {
         let connection = try connect(), data = try WorkspaceCoding.encode(request), id = UUID()
         return try await withTaskCancellationHandler {
@@ -53,19 +61,23 @@ public actor NativeXPCClient: NativeExecuting {
             }
         } onCancel: { _Concurrency.Task { await self.expire(id) } }
     }
+    // Завершает данные для `finish` с учётом `id`.
     private func finish(_ id: UUID, data: Data?, error: String?) {
         guard let continuation = pending.removeValue(forKey: id) else { return }
         timers.removeValue(forKey: id)?.cancel()
         if let data, data.count <= 8 * 1024 * 1024, let result = try? JSONDecoder().decode(ChatJSON.self, from: data) { continuation.resume(returning: result) }
         else { continuation.resume(throwing: NativeExecutionError.remote(error ?? "unavailable")) }
     }
+    // Обрабатывает `expire` с данными `id`.
     private func expire(_ id: UUID) { timers.removeValue(forKey: id)?.cancel(); pending.removeValue(forKey: id)?.resume(throwing: NativeExecutionError.unknown) }
+    // Выполняет действие `failed` в `NativeXPCClient`.
     private func failed() {
         connection = nil
         for timer in timers.values { timer.cancel() }; timers = [:]
         let continuations = pending.values; pending.removeAll()
         for continuation in continuations { continuation.resume(throwing: NativeExecutionError.unknown) }
     }
+    // Останавливает работу `NativeXPCClient`.
     public func stopAll() async {
         stopped = true
         if let connection, let proxy = connection.remoteObjectProxy as? NativeExecutorXPC {
@@ -83,7 +95,9 @@ public actor NativeXPCClient: NativeExecuting {
 private final class NativeShutdownReply: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Void, Never>?
+    // Создаёт `NativeShutdownReply` из `continuation`.
     init(_ continuation: CheckedContinuation<Void, Never>) { self.continuation = continuation }
+    // Завершает ответ.
     func finish() { lock.lock(); let value = continuation; continuation = nil; lock.unlock(); value?.resume() }
 }
 #endif

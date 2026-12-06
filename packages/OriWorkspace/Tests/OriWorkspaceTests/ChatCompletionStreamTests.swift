@@ -1,7 +1,11 @@
+// Проверяет, что оборванный ответ модели не превращается в готовый текст или вызов инструмента.
+
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет, что реализация проверяет обязательное условие в сценарии
+// `streamParsesDeltasAndRequiresExplicitEnd`.
 @Test func streamParsesDeltasAndRequiresExplicitEnd() throws {
     var parser = ChatCompletionStreamParser()
     #expect(try parser.consume(line: ": heartbeat").isEmpty)
@@ -16,6 +20,7 @@ import Testing
     #expect(parser.isComplete)
 }
 
+// Проверяет инструмент в сценарии `truncatedOrToolStreamCannotMasqueradeAsCompletedText`.
 @Test func truncatedOrToolStreamCannotMasqueradeAsCompletedText() throws {
     var truncated = ChatCompletionStreamParser()
     _ = try truncated.consume(line: "data: [DONE]")
@@ -30,6 +35,8 @@ import Testing
     #expect(try limited.consume(line: "") == [.finished(.length)])
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `plaintextOrCredentialBearingURLsAreRejectedBeforeNetwork`.
 @Test func plaintextOrCredentialBearingURLsAreRejectedBeforeNetwork() throws {
     for url in ["http://example.com/v1/chat/completions", "https://user:password@example.com/chat", "https://example.com/chat?api_key=secret"] {
         #expect(throws: ChatModelError.invalidConfiguration) {
@@ -38,11 +45,13 @@ import Testing
     }
 }
 
+// Возвращает событие по `payload`.
 private func event(_ payload: String, parser: inout ChatCompletionStreamParser) throws -> [ChatModelEvent] {
     _ = try parser.consume(line: "data: " + payload)
     return try parser.consume(line: "")
 }
 
+// Проверяет ожидаемое поведение в сценарии `gigaChatFunctionsKeepObjectArgumentsAndStateUntilDone`.
 @Test func gigaChatFunctionsKeepObjectArgumentsAndStateUntilDone() throws {
     var parser = ChatCompletionStreamParser(dialect: .gigaChat)
     #expect(try event(#"{"choices":[{"delta":{"function_call":{"name":"file_read","arguments":{"artifact_id":"abc"}},"functions_state_id":"state-1"},"finish_reason":"function_call"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}"#, parser: &parser).isEmpty)
@@ -57,6 +66,7 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(events[2] == .finished(.toolCalls))
 }
 
+// Проверяет ожидаемое поведение в сценарии `fragmentedCompatibleCallsAndUsageArePublishedOnce`.
 @Test func fragmentedCompatibleCallsAndUsageArePublishedOnce() throws {
     var parser = ChatCompletionStreamParser()
     _ = try event(#"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"file_read","arguments":"{\"artifact_"}}]},"finish_reason":null}]}"#, parser: &parser)
@@ -68,6 +78,7 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(try event("[DONE]", parser: &parser).isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии `malformedOrTruncatedFunctionNeverReachesTools`.
 @Test func malformedOrTruncatedFunctionNeverReachesTools() throws {
     var parser = ChatCompletionStreamParser()
     #expect(try event(#"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","function":{"name":"file_read","arguments":"{broken"}}]},"finish_reason":"tool_calls"}]}"#, parser: &parser).isEmpty)
@@ -75,6 +86,7 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(!parser.isComplete)
 }
 
+// Проверяет историю в сценарии `gigaChatRequestUsesNativeFunctionHistoryAndPreservesState`.
 @Test func gigaChatRequestUsesNativeFunctionHistoryAndPreservesState() throws {
     let call = ChatToolCall(id: "call", name: "file_read", arguments: .object(["artifact_id": .string("abc")]), stateID: "state-1")
     let request = ChatModelRequest(messages: [.init(role: "system", content: "Agent instructions"),
@@ -89,6 +101,8 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(messages[2]["tool_call_id"] == nil)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `gigaChatCombinesSystemContextWithoutChangingSeparateRepliesOrHistory`.
 @Test func gigaChatCombinesSystemContextWithoutChangingSeparateRepliesOrHistory() throws {
     let request = ChatModelRequest(messages: [
         .init(role: "system", content: "Runtime rules"), .init(role: "system", content: "Agent instructions"),
@@ -107,6 +121,8 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(original.map { $0["content"] as? String } == request.messages.map(\.content))
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `gigaChatDoesNotAddSystemInstructionsToPlainConversation`.
 @Test func gigaChatDoesNotAddSystemInstructionsToPlainConversation() throws {
     let body = try ModelRequestEncoder.gigaChat(.init(messages: [.init(role: "user", content: "Hello")]), model: "GigaChat")
     let messages = try #require(body["messages"] as? [[String: Any]])
@@ -115,6 +131,8 @@ private func event(_ payload: String, parser: inout ChatCompletionStreamParser) 
     #expect(messages[0]["content"] as? String == "Hello")
 }
 
+// Проверяет инструмент в сценарии
+// `exactToolSelectionUsesNativeProviderFieldsAndPreservesLegacyRequests`.
 @Test func exactToolSelectionUsesNativeProviderFieldsAndPreservesLegacyRequests() throws {
     let definition = ChatToolDefinition(name: "inspect", description: "Inspect", parameters: .object([:]))
     let request = ChatModelRequest(messages: [.init(role: "user", content: "Inspect this")], tools: [definition], requiredTool: "inspect")

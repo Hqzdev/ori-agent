@@ -1,3 +1,5 @@
+// Собирает разделы настроек, доступные из общей панели рабочего пространства.
+
 import OriDesign
 import SwiftUI
 
@@ -73,6 +75,7 @@ struct WorkspaceSettingsPanel: View {
             .overlay(RoundedRectangle(cornerRadius: OriRadius.control).strokeBorder(MacWorkspaceStyle.edge))
     }
 
+    // Выбирает боковую панель.
     private func select(_ destination: WorkspaceRoute) {
         query = ""; searchFocused = false
         if store.settingsRoute != nil { store.settingsRoute = destination }

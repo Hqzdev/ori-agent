@@ -1,3 +1,5 @@
+// Озвучивает ответы через доступные средства синтеза речи Apple.
+
 import AVFoundation
 import Foundation
 
@@ -7,11 +9,14 @@ import Foundation
     private var completion: CheckedContinuation<Void, Error>?
     private var utterance: AVSpeechUtterance?
     private var watchdog: Task<Void, Never>?
+    // Создаёт `AppleVoiceOutput` и подготавливает его начальное состояние.
     public override init() { super.init(); synthesizer.delegate = self }
+    // Подготавливает результат вывода.
     public func prepare(locale: Locale) throws {
         voice = AVSpeechSynthesisVoice(language: locale.identifier.replacingOccurrences(of: "_", with: "-"))
         guard voice != nil else { throw VoiceFailure.voiceUnavailable }
     }
+    // Обрабатывает `speak` с данными `text`.
     public func speak(_ text: String) async throws {
         try Task.checkCancellation()
         guard let voice else { throw VoiceFailure.voiceUnavailable }
@@ -31,6 +36,7 @@ import Foundation
             }
         } onCancel: { Task { @MainActor [weak self] in self?.stop() } }
     }
+    // Останавливает результат вывода.
     public func stop() {
         watchdog?.cancel(); watchdog = nil
         utterance = nil
@@ -38,14 +44,17 @@ import Foundation
         synthesizer.stopSpeaking(at: .immediate)
         reply?.resume(throwing: CancellationError())
     }
+    // Обрабатывает `speechSynthesizer` с данными `synthesizer`, `utterance`.
     nonisolated public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor [weak self] in self?.finished(id) }
     }
+    // Обрабатывает `speechSynthesizer` с данными `synthesizer`, `utterance`.
     nonisolated public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor [weak self] in self?.finished(id) }
     }
+    // Обрабатывает `finished` с данными `id`.
     private func finished(_ id: ObjectIdentifier) {
         guard utterance.map(ObjectIdentifier.init) == id else { return }
         watchdog?.cancel(); watchdog = nil

@@ -1,7 +1,10 @@
+// Проверяет, когда нажатие в интерфейсе Mac должно запускать действие.
+
 import Foundation
 
 @main
 struct VerifyMacPressActivation {
+    // Запускает сценарий `VerifyMacPressActivation` из точки входа.
     @MainActor static func main() {
         let interaction = MacTeamPressState()
         var selections = 0

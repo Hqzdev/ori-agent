@@ -1,3 +1,5 @@
+// Собирает параметры нового агента и передаёт их рабочему пространству при создании.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -24,6 +26,7 @@ struct MacAgentCreationView: View {
         .task { nameFocused = true }
     }
 
+    // Формирует `editor` для показа на экране.
     @ViewBuilder private func editor(width: CGFloat) -> some View {
         Group {
             if width >= 720 {
@@ -140,6 +143,7 @@ struct MacAgentCreationView: View {
         }
     }
 
+    // Выполняет действие `randomizeIdentity` в `MacAgentCreationView`.
     private func randomizeIdentity() {
         store.form.agent.name = nameGenerator.next(
             language: store.language,
@@ -153,6 +157,7 @@ struct MacAgentCreationView: View {
         }
     }
 
+    // Сохраняет результат операции `save`.
     private func save() {
         guard !store.busy, !store.form.agent.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         _Concurrency.Task {

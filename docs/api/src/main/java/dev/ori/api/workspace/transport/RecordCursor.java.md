@@ -2,6 +2,6 @@
 
 Кодирует и читает позицию для пагинации списков записей. Контроллер переносит эту позицию в следующий запрос к хранилищу.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/transport/RecordCursor.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/transport/RecordCursor.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/transport/RecordCursor.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/transport/RecordCursor.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Транспортные типы](index.md).

@@ -1,3 +1,5 @@
+// Определяет доступные разделы настроек и переходы между ними.
+
 import OriDesign
 import Foundation
 
@@ -8,6 +10,7 @@ enum MacSettingsCatalog {
         let keywords: [String]
         var id: WorkspaceRoute { route }
 
+        // Сверяет текущее значение с `query`.
         func matches(_ query: String, translate: (String) -> String) -> Bool {
             let text = ([route.title] + keywords).flatMap { [$0, translate($0)] }.joined(separator: " ")
             return query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedStandardContains(String($0)) }
@@ -30,10 +33,12 @@ enum MacSettingsCatalog {
         .init(route: .language, glyph: .language, keywords: ["Русский", "English"])
     ]
 
+    // Определяет результат `glyph` по `route`.
     static func glyph(for route: WorkspaceRoute) -> OriGlyph {
         entries.first { $0.route == route }?.glyph ?? .sliders
     }
 
+    // Определяет результат `glyph` по `title`.
     static func glyph(forSetting title: String) -> OriGlyph {
         switch title {
         case "Language": .language

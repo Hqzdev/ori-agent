@@ -2,7 +2,7 @@
 
 Перечисляет роли ранней команды агентов. Профиль и политика возможностей используют эти значения.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/AgentRole.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/AgentRole.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/AgentRole.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/AgentRole.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

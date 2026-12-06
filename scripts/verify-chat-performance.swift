@@ -1,3 +1,5 @@
+// Измеряет работу представлений чата на нагрузке из подготовленных сообщений.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -8,8 +10,10 @@ import Synchronization
 
 @MainActor @main
 struct VerifyChatPerformance {
+    // Запускает сценарий `VerifyChatPerformance` из точки входа.
     static func main() throws {
         let owner = UUID(), workspace = UUID(), conversation = UUID(), now = Date()
+        // Возвращает метаданные по `id`.
         func metadata(_ id: UUID = UUID()) throws -> OriV3.RecordMetadata {
             try .init(id: id, ownerId: owner, workspaceId: workspace, version: 1, createdAt: now, updatedAt: now)
         }
@@ -41,6 +45,7 @@ struct VerifyChatPerformance {
             .init(agentID: first.metadata.id, name: first.name, task: "Implement"),
             .init(agentID: second.metadata.id, name: second.name, task: "Review")])
         let planID = UUID()
+        // Формирует сообщение из `text`.
         func planMessage(_ text: String) throws -> OriV3.Message {
             try .init(metadata: metadata(planID), conversationId: conversation, role: .assistant, content: text, delivery: .completed,
                       commandId: UUID(), artifactIds: [], authorAgentId: first.metadata.id)
@@ -53,6 +58,7 @@ struct VerifyChatPerformance {
         let response = snapshot.messages[1]
         let mail = AppleToolCatalog.all.first { $0.plugin == .mail }!.definition.name
         let calendar = AppleToolCatalog.all.first { $0.plugin == .calendar }!.definition.name
+        // Возвращает шаг по `name`.
         func step(_ name: String) throws -> OriV3.ModelStep {
             let request = try JSONSerialization.data(withJSONObject: ["messages": [["role": "tool", "toolCallID": "call", "name": name, "content": String(repeating: "recorded output ", count: 1000)]]])
             return try .init(metadata: metadata(planID), conversationId: conversation, sourceMessageId: snapshot.messages[0].metadata.id,

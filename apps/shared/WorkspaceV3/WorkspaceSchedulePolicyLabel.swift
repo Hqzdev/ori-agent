@@ -1,3 +1,5 @@
+// Объясняет пользователю режим выполнения расписания на устройстве.
+
 import OriDomain
 import SwiftUI
 
@@ -8,6 +10,7 @@ struct WorkspaceSchedulePolicyLabel: View {
     private var title: String {
         Self.title(policy, russian: store.language == "ru")
     }
+    // Подбирает заголовок для отображения с учётом `policy`.
     static func title(_ policy: OriV3.MissedRunPolicy, russian: Bool) -> String {
         switch policy {
         case .coalesce: return russian ? "Один запуск за всё пропущенное" : "One combined missed run"

@@ -1,3 +1,5 @@
+// Объединяет сетевые операции, общие для клиентов облака Ori.
+
 import Foundation
 
 public enum WorkspaceCloudError: Error, Equatable, Sendable {
@@ -6,6 +8,7 @@ public enum WorkspaceCloudError: Error, Equatable, Sendable {
 }
 
 private final class CloudRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
@@ -16,6 +19,7 @@ public actor WorkspaceCloudHTTP {
     private let origin: URL
     private let session: URLSession
 
+    // Создаёт `WorkspaceCloudHTTP` с указанными значениями `origin`, `allowLoopbackHTTP`.
     public init(origin: URL, allowLoopbackHTTP: Bool = false) throws {
         guard origin.host != nil, origin.user == nil, origin.password == nil, origin.query == nil, origin.fragment == nil,
               origin.path.isEmpty || origin.path == "/",
@@ -30,6 +34,7 @@ public actor WorkspaceCloudHTTP {
         self.session = URLSession(configuration: configuration, delegate: CloudRedirectPolicy(), delegateQueue: nil)
     }
 
+    // Запрашивает данные для `request` с учётом `type`.
     public func request<Response: Decodable & Sendable>(_ type: Response.Type, method: String, path: [String],
         query: [String: String] = [:], body: Data? = nil, accessToken: String? = nil) async throws -> Response {
         let data = try await perform(method: method, path: path, query: query, body: body, accessToken: accessToken)
@@ -37,21 +42,25 @@ public actor WorkspaceCloudHTTP {
         catch { throw WorkspaceCloudError.invalidResponse }
     }
 
+    // Обрабатывает `empty` с данными `method`, `path`.
     public func empty(method: String, path: [String], query: [String: String] = [:], body: Data? = nil, accessToken: String? = nil) async throws {
         _ = try await perform(method: method, path: path, query: query, body: body, accessToken: accessToken)
     }
 
+    // Освобождает метаданные.
     public func releaseMetadata(platform: String, channel: String) async throws -> Data? {
         guard ["macos", "ios"].contains(platform), ["stable", "beta"].contains(channel) else { throw WorkspaceCloudError.invalidConfiguration }
         let data = try await perform(method: "GET", path: ["v1", "releases", "latest"], query: ["platform": platform, "channel": channel], body: nil, accessToken: nil)
         return data.isEmpty ? nil : data
     }
 
+    // Определяет результат `publicationURL` по `token`.
     public func publicationURL(_ token: String) throws -> URL {
         guard token.range(of: #"^[A-Za-z0-9_-]{43}$"#, options: .regularExpression) != nil else { throw WorkspaceCloudError.invalidConfiguration }
         return origin.appendingPathComponent("v1/collaboration/share").appendingPathComponent(token)
     }
 
+    // Выполняет данные для `perform` с учётом `method`.
     private func perform(method: String, path: [String], query: [String: String], body: Data?, accessToken: String?) async throws -> Data {
         guard !path.isEmpty, path.allSatisfy({ !$0.isEmpty && !$0.contains("/") && $0 != "." && $0 != ".." }),
               ["GET", "POST", "PUT", "DELETE"].contains(method), (body?.count ?? 0) <= 1_048_576,
@@ -85,28 +94,34 @@ public actor WorkspaceCloudHTTP {
 }
 
 public protocol WorkspaceCloudAuthorization: Sendable {
+    // Возвращает токен доступа.
     func accessToken() async throws -> String
 }
 
 public struct WorkspaceCloudSyncTransport: WorkspaceSyncTransport {
     private let http: WorkspaceCloudHTTP
     private let authorization: any WorkspaceCloudAuthorization
+    // Создаёт `WorkspaceCloudSyncTransport` с указанными значениями `http`, `authorization`.
     public init(http: WorkspaceCloudHTTP, authorization: any WorkspaceCloudAuthorization) {
         self.http = http; self.authorization = authorization
     }
+    // Проверяет условие `hasAccepted` для `changeID`.
     public func hasAccepted(changeID: UUID) async throws -> Bool {
         struct Receipt: Decodable, Sendable { let accepted: Bool }
         return try await http.request(Receipt.self, method: "GET", path: ["v1", "relay", "changes", changeID.uuidString, "receipt"], accessToken: authorization.accessToken()).accepted
     }
+    // Отправляет пакет данных.
     public func upload(_ packet: WorkspaceEncryptedPacket) async throws -> UUID {
         struct Receipt: Decodable, Sendable { let changeID: UUID }
         return try await http.request(Receipt.self, method: "POST", path: ["v1", "relay", "changes"],
             body: JSONEncoder().encode(packet), accessToken: authorization.accessToken()).changeID
     }
+    // Получает курсор.
     public func pull(after cursor: Int64, limit: Int) async throws -> WorkspaceRelayBatch {
         try await http.request(WorkspaceRelayBatch.self, method: "GET", path: ["v1", "relay", "changes"],
             query: ["after": String(cursor), "limit": String(limit)], accessToken: authorization.accessToken())
     }
+    // Подтверждает получение курсор.
     public func acknowledge(upTo cursor: Int64) async throws {
         struct Ack: Encodable { let cursor: Int64 }
         try await http.empty(method: "POST", path: ["v1", "relay", "ack"], body: JSONEncoder().encode(Ack(cursor: cursor)), accessToken: authorization.accessToken())

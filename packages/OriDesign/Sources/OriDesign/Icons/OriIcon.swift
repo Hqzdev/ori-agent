@@ -1,3 +1,5 @@
+// Рисует выбранный знак в общих элементах интерфейса.
+
 import SwiftUI
 
 public enum OriIconSize {
@@ -13,16 +15,19 @@ public struct OriIcon: View {
     private let size: CGFloat
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
+    // Создаёт `OriIcon` с указанными значениями `glyph`, `size`.
     public init(_ glyph: OriGlyph, size: CGFloat = 20) {
         self.glyph = glyph
         self.size = size
     }
 
+    // Создаёт `OriIcon` с указанными значениями `symbol`, `size`.
     public init(symbol: String, size: CGFloat = 20) {
         self.glyph = OriGlyph(symbol: symbol)
         self.size = size
     }
 
+    // Возвращает изображение по `glyph`.
     public static func image(_ glyph: OriGlyph) -> Image {
         Image(glyph.assetName, bundle: .module).renderingMode(.template)
     }
@@ -39,6 +44,7 @@ public struct OriLabel: View {
     private let symbol: String
     private let size: CGFloat
 
+    // Создаёт `OriLabel` с указанными значениями `title`, `symbol`, `size`.
     public init(_ title: String, symbol: String, size: CGFloat = 20) {
         self.title = title; self.symbol = symbol; self.size = size
     }
@@ -54,6 +60,7 @@ public struct OriIconButton: View {
     private let action: () -> Void
     private let size: CGFloat
 
+    // Собирает исходные данные для `OriIconButton`, включая `title`, `symbol`, `size`.
     public init(_ title: String, symbol: String, size: CGFloat = OriIconSize.navigation, action: @escaping () -> Void) {
         self.title = title; self.symbol = symbol; self.size = size; self.action = action
     }

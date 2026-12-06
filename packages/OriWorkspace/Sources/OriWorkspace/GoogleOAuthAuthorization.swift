@@ -1,3 +1,5 @@
+// Готовит данные для браузерного запроса разрешений Google.
+
 import CryptoKit
 import Foundation
 import Security
@@ -9,6 +11,7 @@ public struct GoogleOAuthAuthorization: Sendable {
     private let state: String
     private let verifier: String
 
+    // Создаёт `GoogleOAuthAuthorization` с указанными значениями `configuration`, `access`.
     public init(configuration: GoogleOAuthConfiguration, access: Set<GoogleAccess>) throws {
         guard !access.isEmpty else { throw GoogleOAuthError.invalidScopes }
         if configuration.usesLoopback, configuration.redirectURI.port == nil { throw GoogleOAuthError.invalidConfiguration }
@@ -30,6 +33,7 @@ public struct GoogleOAuthAuthorization: Sendable {
         self.url = components.url!
     }
 
+    // Отбирает подходящие элементы для `tokenRequest`.
     public func tokenRequest(callback: URL) throws -> URLRequest {
         guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
               components.scheme == configuration.redirectURI.scheme,
@@ -51,6 +55,7 @@ public struct GoogleOAuthAuthorization: Sendable {
         return GoogleOAuthTokenClient.request(fields)
     }
 
+    // Возвращает результат `random` для текущего состояния `GoogleOAuthAuthorization`.
     private static func random() throws -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
@@ -58,6 +63,7 @@ public struct GoogleOAuthAuthorization: Sendable {
         }
         return base64URL(Data(bytes))
     }
+    // Определяет результат `base64URL` по `data`.
     private static func base64URL(_ data: Data) -> String {
         data.base64EncodedString().replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")

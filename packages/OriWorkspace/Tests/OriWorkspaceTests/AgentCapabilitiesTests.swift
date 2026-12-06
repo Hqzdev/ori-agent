@@ -1,3 +1,5 @@
+// Проверяет, что агент получает только возможности, разрешённые его ролью и конфигурацией.
+
 import OriDomain
 import Foundation
 import Testing
@@ -9,6 +11,7 @@ private struct CapabilityFixture: Sendable {
     let identity: WorkspaceIdentity
     let agent: UUID
     let source: UUID
+    // Создаёт `CapabilityFixture` с указанными значениями `request`, `toolIDs`.
     init(request: String = "Create and reuse a budget skill, and connect Notes when needed.", toolIDs: [String] = ["read"]) async throws {
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("capabilities.sqlite"))
         identity = try await repository.localIdentity()
@@ -23,6 +26,7 @@ private struct CapabilityFixture: Sendable {
     var creator: ChatToolCall { .init(id: "save-budget", name: "skill_create", arguments: .object([
         "name": .string("Budget check"), "instructions": .string("Check {{budget}} and report the total."),
         "parameters": .array([.object(["name": .string("budget"), "required": .bool(true)])]), "tool_ids": .array([.string("read")])])) }
+    // Получает результат `pendingCard` через сервис.
     func pendingCard() async throws -> OriV3.ConversationCard {
         for _ in 0..<200 {
             if let card = try await repository.projection(identity: identity).cards.first { return card }
@@ -34,21 +38,26 @@ private struct CapabilityFixture: Sendable {
 
 private struct CapabilityDirectory: WorkspacePluginDirectory {
     let fixture: CapabilityFixture
+    // Возвращает плагины.
     func plugins() async throws -> [WorkspacePluginDescriptor] {
         [.init(id: "notes", name: "Notes", summary: "Test integration", available: true),
          .init(id: "unavailable", name: "Unavailable", summary: "No setup", available: false)]
     }
+    // Проверяет условие `isConnected` для `pluginID`.
     func isConnected(pluginID: String, agentID: UUID) async throws -> Bool {
         try await fixture.repository.projection(identity: fixture.identity).connections.contains {
             $0.pluginId == pluginID && $0.deviceId == fixture.identity.deviceID && $0.state == .connected
         }
     }
+    // Подключает папку.
     func connect() async throws {
         try await WorkspaceExternalAccess(repository: fixture.repository, identity: fixture.identity).save(id: UUID(), plugin: "notes",
             service: "Notes", account: "test", scopes: ["read"])
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `agentStartsWithSkillCreatorAndCanSaveReadAndQueueItsOwnSkill`.
 @Test func agentStartsWithSkillCreatorAndCanSaveReadAndQueueItsOwnSkill() async throws {
     let f = try await CapabilityFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let tools = WorkspaceSkillTools(repository: f.repository, identity: f.identity)
@@ -75,6 +84,8 @@ private struct CapabilityDirectory: WorkspacePluginDirectory {
     #expect(try await f.repository.projection(identity: f.identity).tasks.first?.goal == "Check 12000 + 28000 and report the total.")
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `skillCreatorCannotGrantToolsOrIgnoreReadOnlyRequests`.
 @Test func skillCreatorCannotGrantToolsOrIgnoreReadOnlyRequests() async throws {
     let f = try await CapabilityFixture(request: "Read only. Do not create or change anything.")
     defer { cleanupWorkspaceTestStorage(f.directory) }
@@ -92,6 +103,8 @@ private struct CapabilityDirectory: WorkspacePluginDirectory {
     #expect(try await writable.repository.projection(identity: writable.identity).skills.isEmpty)
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `skillCreatorReplayDoesNotRestoreAnAssignmentRevokedByTheOwner`.
 @Test func skillCreatorReplayDoesNotRestoreAnAssignmentRevokedByTheOwner() async throws {
     let f = try await CapabilityFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let tools = WorkspaceSkillTools(repository: f.repository, identity: f.identity)
@@ -104,6 +117,8 @@ private struct CapabilityDirectory: WorkspacePluginDirectory {
     #expect(!WorkspaceSkillAccess.assignments(try await f.repository.projection(identity: f.identity).grants).contains { $0.assigned })
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `pluginConnectionCardWaitsAndRejectsAnUnverifiedConnectedAnswer`.
 @Test func pluginConnectionCardWaitsAndRejectsAnUnverifiedConnectedAnswer() async throws {
     let f = try await CapabilityFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let tools = WorkspacePluginTools(repository: f.repository, identity: f.identity, directory: CapabilityDirectory(fixture: f))
@@ -120,6 +135,8 @@ private struct CapabilityDirectory: WorkspacePluginDirectory {
     #expect(try await f.repository.projection(identity: f.identity).connections.isEmpty)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `pluginConnectionDismissalAndUnknownPluginsCannotCreateAccess`.
 @Test func pluginConnectionDismissalAndUnknownPluginsCannotCreateAccess() async throws {
     let f = try await CapabilityFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let tools = WorkspacePluginTools(repository: f.repository, identity: f.identity, directory: CapabilityDirectory(fixture: f))
@@ -136,15 +153,17 @@ private struct CapabilityDirectory: WorkspacePluginDirectory {
     #expect(try await f.repository.projection(identity: f.identity).connections.isEmpty)
 }
 
-private actor CapabilityCounter { var calls = 0; func called() { calls += 1 } }
+private actor CapabilityCounter { var calls = 0; /* Выполняет действие `called` в `CapabilityCounter`. */ func called() { calls += 1 } }
 private struct CapabilityReadTool: WorkspaceToolExecuting {
     let enabled: Bool
     let counter: CapabilityCounter
     var definitions: [ChatToolDefinition] { enabled ? [.init(name: "new_read", description: "Read test data", parameters: .object(["type": .string("object"), "properties": .object([:])]))] : [] }
+    // Выполняет инструмент.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON { await counter.called(); return .object(["result": .string("real tool result")]) }
 }
 private actor CapabilityModel: ChatModel {
     var turn = 0
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         defer { turn += 1 }
         if turn == 0 { return [.toolCall(.init(id: "catalog", name: "plugin_catalog", arguments: .object(["query": .string("Notes")]))), .finished(.toolCalls)] }
@@ -155,6 +174,7 @@ private actor CapabilityModel: ChatModel {
         }
         return [.text("Done"), .finished(.stop)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = _Concurrency.Task { for event in await self.events(request) { continuation.yield(event) }; continuation.finish() }
@@ -167,7 +187,9 @@ private actor RequiredSkillModel: ChatModel {
     let create: ChatToolCall
     let ignoresTools: Bool
     private(set) var selected: [String] = []
+    // Создаёт `RequiredSkillModel` с указанными значениями `create`, `ignoresTools`.
     init(create: ChatToolCall, ignoresTools: Bool = false) { self.create = create; self.ignoresTools = ignoresTools }
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         if let name = request.requiredTool { selected.append(name) }
         if ignoresTools { return [.text("Saved fake"), .finished(.stop)] }
@@ -177,6 +199,7 @@ private actor RequiredSkillModel: ChatModel {
         default: return [.text("Saved"), .finished(.stop)]
         }
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = _Concurrency.Task { for event in await self.events(request) { continuation.yield(event) }; continuation.finish() }
@@ -185,6 +208,7 @@ private actor RequiredSkillModel: ChatModel {
     }
 }
 
+// Проверяет модель в сценарии `skillCreationRequiresRealCallsInsteadOfModelPromises`.
 @Test(arguments: [false, true]) func skillCreationRequiresRealCallsInsteadOfModelPromises(ignoresTools: Bool) async throws {
     let f = try await CapabilityFixture(request: "Создай и сохрани навык проверки бюджета. Только сохрани, не запускай его.")
     defer { cleanupWorkspaceTestStorage(f.directory) }
@@ -211,6 +235,8 @@ private actor RequiredSkillModel: ChatModel {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `runtimeResumesOriginalTaskWithFreshToolsAfterConfirmedPluginConnection`.
 @Test func runtimeResumesOriginalTaskWithFreshToolsAfterConfirmedPluginConnection() async throws {
     // The test adapter declares its synthetic tool; a confirmed connection gates availability.
     let f = try await CapabilityFixture(toolIDs: ["read", "new_read"]); defer { cleanupWorkspaceTestStorage(f.directory) }

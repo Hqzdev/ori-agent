@@ -1,3 +1,5 @@
+// Подключает операции над страницами к каталогу инструментов агента.
+
 import OriDomain
 import Foundation
 
@@ -5,11 +7,13 @@ public struct WorkspacePageTools: WorkspaceToolExecuting {
     private let service: WorkspacePageService
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspacePageTools` с переданными зависимостями для выполнения его операций.
     public init(service: WorkspacePageService, repository: WorkspaceRepository, identity: WorkspaceIdentity) {
         self.service = service; self.repository = repository; self.identity = identity
     }
     public var definitions: [ChatToolDefinition] {
         let string: ChatJSON = .object(["type": .string("string")])
+        // Возвращает инструмент по `name`.
         func tool(_ name: String, _ detail: String, _ fields: [String], _ required: [String]) -> ChatToolDefinition {
             .init(name: name, description: detail, parameters: .object(["type": .string("object"), "properties": .object(Dictionary(uniqueKeysWithValues: fields.map { ($0, string) })), "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))
         }
@@ -18,6 +22,7 @@ public struct WorkspacePageTools: WorkspaceToolExecuting {
                 tool("page_create", "Create a saved Page/report/tracker. Supply content as text, or blocks_json as JSON array of blocks: kind text/table/metric/link, title,text,columns,rows. No executable HTML or JavaScript.", ["title", "content", "blocks_json"], ["title"]),
                 tool("page_update", "Update the same Page using its exact current revision_id. Preserve blocks not changed by the user. Use content for a text page or blocks_json for structured blocks. Concurrent edits fail; read the latest page before continuing.", ["page_id", "revision_id", "title", "content", "blocks_json"], ["page_id", "revision_id", "title"])]
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         let observe: Bool
         if let id = context.agentID {
@@ -25,6 +30,7 @@ public struct WorkspacePageTools: WorkspaceToolExecuting {
         } else { observe = false }
         return definitions.filter { context.allowedToolIDs.contains($0.name) && (!observe || ["page_list", "page_read"].contains($0.name)) }
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard try await availableDefinitions(context: context).contains(where: { $0.name == call.name }),
               let source = try await repository.record(OriV3.Message.self, id: context.sourceMessageID, workspaceID: identity.workspaceID) else { throw WorkspaceStorageError.permissionDenied }
@@ -49,6 +55,7 @@ public struct WorkspacePageTools: WorkspaceToolExecuting {
         return try await save(call, context: context, source: source, id: id, revision: revision)
     }
     private struct BlockInput: Decodable { let kind: WorkspacePageDocument.Block.Kind?; let title: String?; let text: String?; let columns: [String]?; let rows: [[String]]? }
+    // Сохраняет инструменты.
     private func save(_ call: ChatToolCall, context: WorkspaceToolContext, source: OriV3.Message, id: UUID, revision: UUID?) async throws -> ChatJSON {
         guard WorkspaceToolRestrictions(userRequest: source.content).allows(operation: "create"), let title = call.arguments.mcpFields["title"]?.mcpString else { throw WorkspaceStorageError.permissionDenied }
         let blocks: [WorkspacePageDocument.Block]

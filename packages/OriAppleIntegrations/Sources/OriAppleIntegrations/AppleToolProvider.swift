@@ -1,3 +1,5 @@
+// Связывает инструментальный вызов с соответствующей системной интеграцией Apple.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -8,10 +10,12 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let controller: any AppleIntegrationExecuting
+    // Создаёт `AppleToolProvider` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, controller: any AppleIntegrationExecuting) {
         self.repository = repository; self.identity = identity; self.controller = controller
     }
     public var definitions: [ChatToolDefinition] { AppleToolCatalog.all.map(\.definition) }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         let projection = try await repository.projection(identity: identity)
         guard let agentID = context.agentID,
@@ -30,6 +34,7 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
         }
         return available
     }
+    // Проверяет условие `recordedDiscovery` для `plugin`.
     private func recordedDiscovery(_ plugin: ApplePluginID, context: WorkspaceToolContext, projection: WorkspaceProjection) -> Bool {
         let configurations = Set(projection.configurations.filter { $0.agentId == context.agentID }.map(\.metadata.id))
         let name = "apple_" + plugin.rawValue.dropFirst(6) + "_resources"
@@ -44,6 +49,7 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
             }
         }
     }
+    // Выполняет инструмент.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         do { return try await perform(call, context: context) }
         catch is CancellationError { throw CancellationError() }
@@ -54,6 +60,7 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
         }
         catch { return appleObject(["state": "failed", "error": "Действие не завершено. Проверьте доступ и состояние приложения."]) }
     }
+    // Выполняет инструмент.
     private func perform(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard let tool = AppleToolCatalog.all.first(where: { $0.definition.name == call.name }) else { throw AppleIntegrationError.unavailable }
         let a = try AppleArguments(call.arguments)
@@ -164,16 +171,19 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
             throw AppleIntegrationError.uncertainResult
         }
     }
+    // Определяет результат `callArguments` по `saved`.
     private static func callArguments(_ saved: ChatJSON) -> ChatJSON {
         if case .object(let values) = saved, let original = values["arguments"], values["review"] != nil { return original }
         return saved
     }
+    // Формирует черновик из `preview`.
     private static func mailDraft(_ preview: ChatJSON?) -> WorkspaceCardContent.MailDraft? {
         guard case .object(let values) = preview,
               case .string(let sender) = values["sender"], case .string(let recipient) = values["recipient"],
               case .string(let subject) = values["subject"], case .string(let body) = values["body"] else { return nil }
         return .init(sender: sender, recipient: recipient, subject: subject, body: body)
     }
+    // Проверяет право выполнить `authorize` с параметром `tool`.
     private func authorize(_ tool: AppleTool, arguments a: AppleArguments, context: WorkspaceToolContext) async throws -> OriV3.Connection {
         let projection = try await repository.projection(identity: identity)
         guard let source = projection.messages.first(where: { $0.metadata.id == context.sourceMessageID }), source.metadata.ownerId == identity.ownerID,
@@ -195,6 +205,7 @@ public struct AppleToolProvider: WorkspaceToolExecuting {
         }
         return connection
     }
+    // Определяет результат `stableID` по `source`, `callID`.
     private func stableID(source: UUID, callID: String) -> UUID {
         WorkspaceToolCallIdentity.actionID(workspaceID: identity.workspaceID, sourceID: source, callID: callID)
     }
@@ -205,9 +216,12 @@ private actor AppleToolDiscovery {
     private struct Scope: Hashable {
         let sourceID: UUID
         let agentID: UUID?
+        // Создаёт `Scope` из `context`.
         init(_ context: WorkspaceToolContext) { sourceID = context.sourceMessageID; agentID = context.agentID }
     }
     private var expanded: [Scope: Set<ApplePluginID>] = [:]
+    // Проверяет, входит ли `plugin` в этот набор.
     func contains(_ plugin: ApplePluginID, context: WorkspaceToolContext) -> Bool { expanded[Scope(context)]?.contains(plugin) == true }
+    // Разворачивает плагин.
     func expand(_ plugin: ApplePluginID, context: WorkspaceToolContext) { expanded[Scope(context), default: []].insert(plugin) }
 }

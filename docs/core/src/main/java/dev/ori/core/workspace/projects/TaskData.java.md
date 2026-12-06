@@ -2,7 +2,7 @@
 
 Хранит задачу локального рабочего процесса v2. Описывает критерии, зависимости, роль, доступные пути, статус и связи с сессиями и артефактом.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/projects/TaskData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/projects/TaskData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/projects/TaskData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/projects/TaskData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель проекта v2](index.md).
 

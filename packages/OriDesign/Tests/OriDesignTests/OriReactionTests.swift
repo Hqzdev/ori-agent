@@ -1,3 +1,5 @@
+// Проверяет, как события интерфейса переводятся в реакции персонажа.
+
 import Foundation
 import Testing
 @testable import OriDesign
@@ -5,10 +7,12 @@ import Testing
 /// Manual clock for reaction timing.
 private final class Clock {
     var date = Date(timeIntervalSinceReferenceDate: 1_000)
+    // Меняет время тестовых часов для проверки сценария.
     func advance(_ seconds: Double) { date.addTimeInterval(seconds) }
 }
 
 @Suite struct OriReactionTests {
+    // Проверяет ожидаемое поведение в сценарии `failureIsNotHiddenByTyping`.
     @Test func failureIsNotHiddenByTyping() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -17,6 +21,7 @@ private final class Clock {
         #expect(reactions.state(over: .idle) == .error)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `failureReplacesSent`.
     @Test func failureReplacesSent() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -26,6 +31,7 @@ private final class Clock {
         #expect(reactions.current == .sendFailed)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `sentReplacesTypingAndReplays`.
     @Test func sentReplacesTypingAndReplays() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -38,6 +44,7 @@ private final class Clock {
         #expect(reactions.generation == before + 2)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `typingExtendsWithoutReplaying`.
     @Test func typingExtendsWithoutReplaying() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -51,6 +58,7 @@ private final class Clock {
         #expect(reactions.generation == generation)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `reactionsExpire`.
     @Test func reactionsExpire() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -63,6 +71,7 @@ private final class Clock {
         #expect(reactions.receive(.typing))
     }
 
+    // Проверяет ожидаемое поведение в сценарии `cancelClearsImmediately`.
     @Test func cancelClearsImmediately() {
         let clock = Clock()
         let reactions = OriReactionController(now: { clock.date })
@@ -73,6 +82,7 @@ private final class Clock {
         #expect(reactions.receive(.typing))
     }
 
+    // Проверяет ожидаемое поведение в сценарии `attentionStatesWin`.
     @Test(arguments: [OriState.waiting, .blocked, .error])
     func attentionStatesWin(_ base: OriState) {
         let reactions = OriReactionController()
@@ -82,6 +92,7 @@ private final class Clock {
 }
 
 @Suite struct OriDirectorTests {
+    // Проверяет ожидаемое поведение в сценарии `failureInterruptsAndTypingWaitsForIt`.
     @Test func failureInterruptsAndTypingWaitsForIt() {
         let clock = Clock()
         let director = OriDirector(now: { clock.date }, random: { $0.lowerBound })
@@ -97,6 +108,7 @@ private final class Clock {
         #expect(director.act == .listening)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `sleepsAfterFiveIdleMinutesAndWakesOnTyping`.
     @Test func sleepsAfterFiveIdleMinutesAndWakesOnTyping() {
         let clock = Clock()
         let director = OriDirector(now: { clock.date }, random: { $0.lowerBound })
@@ -110,6 +122,7 @@ private final class Clock {
         #expect(director.act == .wakeUp)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `noPointerMeansNoPointerReactions`.
     @Test func noPointerMeansNoPointerReactions() {
         let clock = Clock()
         let director = OriDirector(now: { clock.date }, random: { $0.lowerBound })
@@ -121,6 +134,7 @@ private final class Clock {
 }
 
 @Suite struct OriMotionTests {
+    // Проверяет ожидаемое поведение в сценарии `restingPoseIsStill`.
     @Test(arguments: OriState.allCases)
     func restingPoseIsStill(_ state: OriState) {
         let pose = OriMotion.restingPose(state: state)
@@ -128,10 +142,12 @@ private final class Clock {
         #expect(pose.scaleX == 1 && pose.scaleY == 1)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `errorRestsSad`.
     @Test func errorRestsSad() {
         #expect(OriMotion.restingPose(state: .error).sad)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `everyRoleHasAccessoryEntry`.
     @Test func everyRoleHasAccessoryEntry() {
         for role in OriRole.allCases { #expect(OriGeometry.accessories[role] != nil) }
     }

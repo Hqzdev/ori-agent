@@ -2,7 +2,7 @@
 
 Контракт временного права устройства выполнять задачу. Хранит выбранное устройство, поколение и срок аренды.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ExecutionLease.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ExecutionLease.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ExecutionLease.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ExecutionLease.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

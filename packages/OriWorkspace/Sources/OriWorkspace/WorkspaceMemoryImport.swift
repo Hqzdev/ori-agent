@@ -1,8 +1,11 @@
+// Преобразует входные данные в записи памяти, которые понимает рабочее пространство.
+
 import OriDomain
 import Foundation
 
 /// An import is an explicit, reviewed set of facts, never executable instructions.
 public struct WorkspaceMemoryImport: Sendable {
+    // Определяет результат `facts` по `text`.
     public static func facts(from text: String) -> [String] {
         var seen: Set<String> = []
         return text.components(separatedBy: .newlines).compactMap { line in
@@ -13,6 +16,7 @@ public struct WorkspaceMemoryImport: Sendable {
         }
     }
 
+    // Сохраняет идентификатор команды.
     public static func save(commandID: UUID, facts: [String], sourceID: UUID,
                             repository: WorkspaceRepository, identity: WorkspaceIdentity) async throws {
         struct Input: Encodable { let facts: [String]; let sourceID: UUID }

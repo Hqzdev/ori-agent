@@ -1,3 +1,5 @@
+# Собирает проверенный Gradle-артефакт облака и упаковывает его в отдельный контейнер для запуска Java-сервера.
+
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 COPY backend/ ./

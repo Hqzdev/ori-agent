@@ -2,7 +2,7 @@
 
 Очереди, генерации, задачи, инструменты и обработка прерываний.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

@@ -1,3 +1,5 @@
+// Проверяет компоновку и поведение настольного интерфейса разговора.
+
 import AppKit
 import OriAppleIntegrations
 import OriDesign
@@ -7,6 +9,7 @@ import SwiftUI
 
 @MainActor
 enum VerifyMacChatInterface {
+    // Отображает папку.
     static func render(to directory: URL) async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let base = WorkspaceStore(mode: .preview, route: .chat)
@@ -14,6 +17,7 @@ enum VerifyMacChatInterface {
         var snapshot = base.snapshot
         snapshot.messages = []; snapshot.cards = []; snapshot.tasks = []; snapshot.preparedActions = []
         snapshot.ownerID = chat.metadata.ownerId; snapshot.localDeviceID = ConversationCardSamples.device
+        // Возвращает метаданные по `id`.
         func metadata(_ id: UUID, _ offset: TimeInterval = 0) throws -> OriV3.RecordMetadata {
             let date = Date(timeIntervalSince1970: 1_794_909_600).addingTimeInterval(offset)
             return try .init(id: id, ownerId: chat.metadata.ownerId, workspaceId: chat.metadata.workspaceId, version: 1, createdAt: date, updatedAt: date)
@@ -104,6 +108,7 @@ enum VerifyMacChatInterface {
         try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]).write(to: directory.appendingPathComponent("manifest.json"))
         print("PASS: native chat, computer-panel toggle and resizing; \(manifest.count) complete native chat frames.")
     }
+    // Обрабатывает `frame` с данными `snapshot`, `chat`.
     private static func frame(snapshot: WorkspaceSnapshot, chat: OriV3.Conversation, agent: OriV3.AgentProfile,
                               dark: Bool, width: CGFloat, height: CGFloat, filename: String, directory: URL, manifest: inout [[String: String]],
                               panelWidths: (Double, Double)? = nil, thinking: Bool = false) async throws {
@@ -162,16 +167,19 @@ enum VerifyMacChatInterface {
         }
         window.contentView = nil; window.close()
     }
+    // Обрабатывает `click` с данными `window`, `point`.
     private static func click(_ window: NSWindow, at point: CGPoint) async throws {
         try await sendMouseEvents([(.leftMouseDown, point), (.leftMouseUp, point)], to: window)
     }
 
+    // Обрабатывает `drag` с данными `window`, `start`.
     private static func drag(_ window: NSWindow, from start: CGPoint, to end: CGPoint) async throws {
         try await sendMouseEvents([(.leftMouseDown, start),
             (.leftMouseDragged, CGPoint(x: start.x + (end.x - start.x) / 2, y: start.y)),
             (.leftMouseDragged, end), (.leftMouseUp, end)], to: window)
     }
 
+    // Отправляет данные для `sendMouseEvents` с учётом `events`.
     private static func sendMouseEvents(_ events: [(NSEvent.EventType, CGPoint)], to window: NSWindow) async throws {
         // Deliver events only to this isolated test window.
         for (index, item) in events.enumerated() {
@@ -183,17 +191,20 @@ enum VerifyMacChatInterface {
         }
     }
 
+    // Копирует агента.
     private static func copy(_ agent: OriV3.AgentProfile, color: String) throws -> OriV3.AgentProfile {
         try .init(metadata: agent.metadata, name: agent.name, roleId: agent.roleId, avatarShape: agent.avatarShape,
             avatarColor: color, instructions: agent.instructions, modelId: agent.modelId, accessMode: agent.accessMode)
     }
 
+    // Проверяет данные для `verifyMessageColors` с учётом `agent`.
     private static func verifyMessageColors(agent: OriV3.AgentProfile) throws {
         for scheme in [ColorScheme.light, .dark] {
             var environment = EnvironmentValues(); environment.colorScheme = scheme
             for key in ["white", "brown", "red", "blue", "pink", "orange", "green", "amber", "gray", "purple", "teal", "black", "#FFFFFF", "#18F5C3"] {
                 let profile = try copy(agent, color: key)
                 let color = WorkspaceChatStyle.outgoing(agent: profile, group: false, environment: environment).resolve(in: environment)
+                // Определяет результат `linear` по `component`.
                 func linear(_ component: Float) -> Double {
                     let value = Double(component)
                     return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
@@ -206,6 +217,7 @@ enum VerifyMacChatInterface {
         }
     }
 
+    // Проверяет результат операции `verifyPanelSizing`.
     private static func verifyPanelSizing() {
         let left = MacWorkspacePanelResize(bounds: 220...480)
         precondition(left.width(initial: 300, translation: 80) == 380)

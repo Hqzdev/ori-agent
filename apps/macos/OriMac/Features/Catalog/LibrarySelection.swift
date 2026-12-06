@@ -1,3 +1,5 @@
+// Хранит выбор объекта библиотеки для перехода к его содержимому.
+
 import OriDesign
 import Foundation
 import Observation
@@ -7,6 +9,7 @@ import Observation
 final class LibrarySelection {
     var selectedID: UUID?
     var search = ""
+    // Очищает выбор.
     func clear() {
         selectedID = nil
         search = ""

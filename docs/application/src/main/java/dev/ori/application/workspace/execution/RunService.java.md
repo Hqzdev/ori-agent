@@ -2,7 +2,7 @@
 
 Управляет жизненным циклом локального запуска: созданием, уточнениями, предложением и утверждением плана, управлением выполнением. Проверяет структуру плана и зависимостей.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/RunService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/RunService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/RunService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/RunService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

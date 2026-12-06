@@ -2,7 +2,7 @@
 
 Состояние бюджета v2: лимит, резерв, потраченные токены и признак неизвестного расхода.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/billing/BudgetData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/billing/BudgetData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/billing/BudgetData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/billing/BudgetData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель бюджета v2](index.md).
 

@@ -1,3 +1,5 @@
+// Извлекает доступный текст из файлов для передачи его в контекст.
+
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -10,6 +12,7 @@ public struct WorkspaceExtractedText: Codable, Equatable, Sendable {
     public let nextPage: Int?
     public let usedOCR: Bool
     public let truncated: Bool
+    // Определяет результат `limited` по `maximumCharacters`.
     public func limited(to maximumCharacters: Int) throws -> Self {
         guard (1...48_000).contains(maximumCharacters) else { throw WorkspaceStorageError.invalidParameters }
         return .init(content: String(content.prefix(maximumCharacters)), startPage: startPage, totalPages: totalPages,
@@ -20,8 +23,10 @@ public struct WorkspaceExtractedText: Codable, Equatable, Sendable {
 /// Parses text and rasterizes only pages without a text layer. A read covers at most 20 pages.
 public struct WorkspaceFileTextExtractor: Sendable {
     private let recognizer: any WorkspaceTextRecognizing
+    // Создаёт `WorkspaceFileTextExtractor` из `recognizer`.
     public init(recognizer: any WorkspaceTextRecognizing = WorkspaceVisionTextRecognizer()) { self.recognizer = recognizer }
 
+    // Проверяет входные данные по `data` и отклоняет неподходящие значения.
     public func validate(_ data: Data, mediaType: String) throws {
         if WorkspaceFileFormat.isText(mediaType) {
             guard String(data: data, encoding: .utf8) != nil else { throw WorkspaceFileError.invalidText }
@@ -30,6 +35,7 @@ public struct WorkspaceFileTextExtractor: Sendable {
         else { throw WorkspaceFileError.unsupportedType }
     }
 
+    // Извлекает данные.
     public func extract(_ data: Data, mediaType: String, startPage: Int = 1, pageCount: Int = 20) throws -> WorkspaceExtractedText {
         guard (1...1_000).contains(startPage), (1...20).contains(pageCount) else { throw WorkspaceStorageError.invalidParameters }
         try _Concurrency.Task.checkCancellation()
@@ -82,10 +88,12 @@ public struct WorkspaceFileTextExtractor: Sendable {
             usedOCR: usedOCR, truncated: truncated || nextPage != nil)
     }
 
+    // Определяет результат `pdf` по `data`.
     private func pdf(_ data: Data) throws -> PDFDocument {
         guard let document = PDFDocument(data: data), !document.isLocked, (1...1_000).contains(document.pageCount) else { throw WorkspaceFileError.unreadablePDF }
         return document
     }
+    // Определяет результат `imageSource` по `data`.
     private func imageSource(_ data: Data) throws -> CGImageSource {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               (1...1_000).contains(CGImageSourceGetCount(source)) else { throw WorkspaceFileError.unreadableImage }
@@ -96,6 +104,7 @@ public struct WorkspaceFileTextExtractor: Sendable {
         }
         return source
     }
+    // Отображает страницу.
     private func render(_ page: CGPDFPage) throws -> CGImage {
         let bounds = page.getBoxRect(.cropBox)
         guard bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { throw WorkspaceFileError.unreadablePDF }

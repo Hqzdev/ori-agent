@@ -1,9 +1,13 @@
+// Ограничивает набор Apple-инструментов параметрами текущей задачи.
+
 import OriWorkspace
 import Foundation
 
 /// Narrows a delegated task to the Apple apps named in its own brief.
 public struct AppleTaskToolScope: Sendable {
+    // Создаёт `AppleTaskToolScope` с исходными настройками.
     public init() {}
+    // Отбирает подходящие элементы для `toolIDs`.
     public func toolIDs(task: String, assigned: Set<String>) -> Set<String> {
         let plugins = plugins(in: task)
         guard !plugins.isEmpty else { return assigned }
@@ -11,8 +15,10 @@ public struct AppleTaskToolScope: Sendable {
         return assigned.filter { !$0.hasPrefix("apple_") || appleIDs.contains($0) }
     }
     /// Concrete app operations must have matching results before their plan row can be checked.
+    /// Проверяет, соответствует ли `requiredTools` ожидаемым условиям.
     public func requiredTools(task: String, discoveryOnly: Bool) -> Set<String> {
         let text = brief(task)
+        // Сверяет текущее значение с `pattern`.
         func matches(_ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
         let operation: String
         if discoveryOnly { operation = "resources" }
@@ -36,12 +42,14 @@ public struct AppleTaskToolScope: Sendable {
             return "apple_" + plugin.rawValue.dropFirst(6) + "_" + action
         })
     }
+    // Отбирает подходящие элементы для `brief`.
     private func brief(_ task: String) -> String {
         task.components(separatedBy: ". ").filter { sentence in
             let text = sentence.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return !["не ", "ничего ", "каждый ", "ответ"].contains { text.hasPrefix($0) }
         }.joined(separator: ". ")
     }
+    // Возвращает плагины по `task`.
     private func plugins(in task: String) -> Set<ApplePluginID> {
         let brief = brief(task)
         let patterns: [ApplePluginID: String] = [

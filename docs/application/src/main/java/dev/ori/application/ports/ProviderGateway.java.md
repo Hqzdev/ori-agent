@@ -2,6 +2,6 @@
 
 Порт модельного провайдера: запрос, ответ, поток текста, вызовы функций и использование токенов. Через него прикладной слой также узнаёт модели и оценивает размер контекста.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/ProviderGateway.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/ProviderGateway.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/ProviderGateway.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/ProviderGateway.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).

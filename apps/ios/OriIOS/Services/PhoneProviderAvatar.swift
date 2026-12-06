@@ -1,3 +1,5 @@
+// Подготавливает изображение профиля, полученное от провайдера входа.
+
 import Foundation
 
 nonisolated struct PhoneProviderAvatarRequest: Equatable {
@@ -6,12 +8,14 @@ nonisolated struct PhoneProviderAvatarRequest: Equatable {
 }
 
 nonisolated final class PhoneProviderAvatar: NSObject, URLSessionTaskDelegate, Sendable {
+    // Проверяет поддержку `url` в текущей конфигурации.
     static func allows(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
         return host == "googleusercontent.com" || host.hasSuffix(".googleusercontent.com")
             || host == "ggpht.com" || host.hasSuffix(".ggpht.com") || host == "avatars.yandex.net"
     }
+    // Загружает адрес.
     func load(_ url: URL) async throws -> Data {
         guard Self.allows(url) else { throw URLError(.badURL) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
@@ -34,6 +38,7 @@ nonisolated final class PhoneProviderAvatar: NSObject, URLSessionTaskDelegate, S
         let imageData = data
         return try await Task.detached(priority: .utility) { try PhoneAvatarImage.prepare(imageData) }.value
     }
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
         completionHandler(request.url.map(Self.allows) == true ? request : nil)

@@ -1,3 +1,5 @@
+// Подключает редактор сообщения Mac к возможностям активного рабочего пространства.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -192,11 +194,13 @@ struct MacWorkspaceComposer: View {
         return MacComposerSkillQuery(draft: store.form.composer.draft, selection: selection)
     }
 
+    // Отбирает подходящие элементы для `matchingSkills`.
     private func matchingSkills(_ query: MacComposerSkillQuery) -> [OriV3.Skill] {
         (store.snapshot.skills ?? []).filter { !$0.archived && (query.text.isEmpty || $0.name.localizedCaseInsensitiveContains(query.text)) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    // Перемещает данные для `moveSkillSelection` с учётом `direction`.
     private func moveSkillSelection(by direction: Int) -> KeyPress.Result {
         guard let query = skillQuery else { return .ignored }
         let count = matchingSkills(query).count
@@ -205,6 +209,7 @@ struct MacWorkspaceComposer: View {
         return .handled
     }
 
+    // Обрабатывает `insertSkill` с данными `name`, `query`.
     private func insertSkill(_ name: String, at query: MacComposerSkillQuery) {
         var draft = store.form.composer.draft
         let needsSpace = draft[query.range.upperBound...].first?.isWhitespace != true
@@ -233,6 +238,7 @@ struct MacWorkspaceComposer: View {
         }.scrollIndicators(.hidden)
     }
 
+    // Отправляет результат операции `send`.
     private func send() {
         guard canSend else { return }
         onSend?()

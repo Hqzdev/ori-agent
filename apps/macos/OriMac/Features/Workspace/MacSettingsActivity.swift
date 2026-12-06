@@ -1,3 +1,5 @@
+// Готовит данные активности для отображения в настройках.
+
 import OriDomain
 import Foundation
 
@@ -11,6 +13,7 @@ struct MacSettingsActivity {
     let peakTokens: Int
     let dailyTokens: [Date: Int]
 
+    // Создаёт `MacSettingsActivity` с указанными значениями `snapshot`, `calendar`.
     init(snapshot: WorkspaceSnapshot, calendar: Calendar = .current) {
         let steps = snapshot.modelSteps ?? []
         inputTokens = steps.reduce(0) { $0 + ($1.inputTokens ?? 0) }

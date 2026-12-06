@@ -1,3 +1,5 @@
+// Хранит данные, которые компоненты командного интерфейса используют при отображении.
+
 import OriDesign
 import Foundation
 import SwiftUI
@@ -10,6 +12,8 @@ extension MacDemoAgent {
         get { WorkspaceAvatar.ShapeKind(rawValue: avatarShape) ?? .round }
         set { avatarShape = newValue.rawValue }
     }
+    // Передаёт параметры основному конструктору `MacDemoAgent`, подставляя значения этой
+    // перегрузки.
     init(
         id: String, name: String, role: String, instructions: String, color: String,
         shape: WorkspaceAvatar.ShapeKind, preview: String, unread: Bool = false,

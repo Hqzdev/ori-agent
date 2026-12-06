@@ -1,5 +1,7 @@
 # Website sign-in and Apple handoff
 
+Общий код веб-входа и передачи результата авторизации из браузера в приложение.
+
 `/login` supports email registration, verification, password recovery, Google and Yandex ID sign-in. `/register` opens registration. With `DATABASE_URL`, the account service runs in the website's Node.js Vercel Functions and stores accounts in PostgreSQL. No separately hosted Java service is required.
 
 ## Server configuration

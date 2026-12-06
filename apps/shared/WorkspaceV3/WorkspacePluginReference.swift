@@ -1,3 +1,5 @@
+// Представляет запись каталога и её логотип для экранов выбора интеграций.
+
 import OriAppleIntegrations
 import OriWorkspace
 import Foundation
@@ -35,6 +37,7 @@ struct WorkspacePluginReference: Identifiable {
         }
         return Array(Set([entry.name] + aliases)).sorted().map { Self(entry: entry, name: $0) }
     }
+    // Возвращает плагин при наличии данных.
     static func plugin(forTool name: String) -> Self? {
         if let google = WorkspaceGoogleCatalog.plugin(name), let entry = PluginCatalog.external.first(where: { $0.id == google.rawValue }) {
             return Self(entry: entry, name: entry.name)
@@ -43,6 +46,7 @@ struct WorkspacePluginReference: Identifiable {
               let entry = PluginCatalog.apple.first(where: { $0.appleID == plugin }) else { return nil }
         return Self(entry: entry, name: entry.name)
     }
+    // Преобразует входные данные в результат `mentionedIDs`.
     static func mentionedIDs(in text: String) -> Set<String> {
         let content = WorkspaceMarkdownCache.content(text)
         let plain = String(content.characters)

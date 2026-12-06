@@ -1,3 +1,5 @@
+// Выбирает и координирует реакции персонажа по событиям интерфейса.
+
 //
 //  OriDirector.swift
 //  OriDesign
@@ -29,6 +31,7 @@ nonisolated public struct OriStimulusEvent: Sendable, Equatable {
     public var kind: OriStimulusKind
     public var id: Int
 
+    // Создаёт `OriStimulusEvent` с указанными значениями `kind`, `id`.
     public init(kind: OriStimulusKind, id: Int) {
         self.kind = kind
         self.id = id
@@ -65,6 +68,7 @@ public final class OriDirector {
     @ObservationIgnored private let wait: (Duration) async throws -> Void
     @ObservationIgnored private var nextBigAllowed = Date.distantPast
 
+    // Создаёт `OriDirector` с указанными значениями `now`, `random`, `wait`.
     public init(now: @escaping () -> Date = { Date() },
                 random: @escaping (ClosedRange<Double>) -> Double = { Double.random(in: $0) },
                 wait: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
@@ -74,6 +78,7 @@ public final class OriDirector {
     }
 
     /// Advances scheduling once. Tests provide a clock and repeat this without real waits.
+    /// Выполняет очередную проверку и обновляет состояние фоновой работы.
     public func tick(_ behavior: OriBehavior) {
         let protected = [.error, .wakeUp, .happy, .jump, .wink].contains(act)
         if behavior == .lively && queue.isEmpty && (!protected || now() >= busyUntil) { react() }
@@ -89,6 +94,7 @@ public final class OriDirector {
 
     // MARK: Loop
 
+    // Запускает данные для `run` с учётом `behavior`.
     public func run(_ behavior: OriBehavior, intro: Bool) async {
         let waking = act == .sleep || act == .doze || now().timeIntervalSince(lastInteraction) >= 300
         lastInteraction = now()
@@ -109,6 +115,7 @@ public final class OriDirector {
 
     // MARK: Stimuli
 
+    // Обрабатывает `stimulate` с данными `kind`.
     public func stimulate(_ kind: OriStimulusKind) {
         let wasAsleep = act == .sleep || act == .doze
         lastInteraction = now()
@@ -132,6 +139,7 @@ public final class OriDirector {
     }
 
     /// Clicked or tapped: wakes up if asleep, otherwise a little double hop.
+    /// Выполняет действие `poke` в `OriDirector`.
     public func poke() {
         let wasAsleep = act == .sleep || act == .doze
         lastInteraction = now()
@@ -139,11 +147,13 @@ public final class OriDirector {
         lastBig = now()
     }
 
+    // Прерывает данные для `interrupt` с учётом `beats`.
     private func interrupt(_ beats: [(OriState, Double)]) {
         queue = beats
         busyUntil = .distantPast
     }
 
+    // Обрабатывает `play` с данными `beat`, `duration`.
     private func play(_ beat: OriState, for duration: Double) {
         act = beat
         actStart = now()
@@ -155,6 +165,7 @@ public final class OriDirector {
 
     // MARK: Reactions (lively only)
 
+    // Выполняет действие `react` в `OriDirector`.
     private func react() {
         // Typing in the composer: watch it, then go back to normal life.
         if now() < typingUntil {
@@ -191,6 +202,7 @@ public final class OriDirector {
         }
     }
 
+    // Преобразует входные данные в результат `pointerState`.
     private func pointerState() -> (distance: Double, inside: Bool, moved: Bool)? {
         guard frame != .zero, let point = pointer?() else { return nil }
         let eye = OriDrawing.eyeCenter(in: frame, framing: framing)
@@ -204,6 +216,7 @@ public final class OriDirector {
 
     // MARK: Choosing the next beat
 
+    // Выбирает данные для `choose` с учётом `behavior`.
     private func choose(_ behavior: OriBehavior) -> (OriState, Double) {
         if behavior == .subtle { return chooseSubtle() }
         if now().timeIntervalSince(lastInteraction) >= 300 { return (.sleep, 4) }
@@ -218,6 +231,7 @@ public final class OriDirector {
         return (state, next.duration)
     }
 
+    // Выбирает результат операции `chooseSubtle`.
     private func chooseSubtle() -> (OriState, Double) {
         let bigAllowed = now().timeIntervalSince(lastBig) > 25
         let table: [(OriState, Double)] = [(.idle, 62), (.glance, 20), (.wink, 5), (.nod, 5), (.curious, 4), (.happy, bigAllowed ? 3 : 0)]
@@ -226,6 +240,7 @@ public final class OriDirector {
     }
 
     /// Beat length = motion length plus a short hold so the pose reads.
+    /// Определяет результат `length` по `beat`.
     private func length(of beat: OriState) -> Double {
         switch beat {
         case .happy: 1.3
@@ -236,6 +251,7 @@ public final class OriDirector {
         }
     }
 
+    // Определяет результат `weighted` по `table`.
     private func weighted(_ table: [(OriState, Double)]) -> OriState {
         let total = table.reduce(0) { $0 + $1.1 }
         guard total > 0 else { return .idle }

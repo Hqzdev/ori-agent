@@ -1,3 +1,5 @@
+// Размещает карточки агентов для просмотра и выбора.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -32,6 +34,7 @@ struct MacAgentCardGallery: View {
 
 @MainActor
 private enum MacAgentCardGalleryData {
+    // Формирует результат операции `makeStore`.
     static func makeStore() throws -> WorkspaceStore {
         let base = WorkspaceStore(mode: .preview, route: .chat)
         guard let original = base.snapshot.agents.first, let originalChat = base.snapshot.conversations.first else {
@@ -39,6 +42,7 @@ private enum MacAgentCardGalleryData {
         }
         let owner = original.metadata.ownerId, workspace = original.metadata.workspaceId
         let device = UUID(), connection = UUID(), now = Date()
+        // Возвращает метаданные по `id`.
         func metadata(_ id: UUID, offset: TimeInterval = 0) throws -> OriV3.RecordMetadata {
             try .init(id: id, ownerId: owner, workspaceId: workspace, version: 1,
                 createdAt: now.addingTimeInterval(offset), updatedAt: now.addingTimeInterval(offset))

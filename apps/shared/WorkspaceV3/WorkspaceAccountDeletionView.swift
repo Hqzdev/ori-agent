@@ -1,3 +1,5 @@
+// Запрашивает явное подтверждение перед удалением облачного аккаунта.
+
 import SwiftUI
 
 struct WorkspaceAccountDeletionButton: View {
@@ -41,6 +43,7 @@ private struct WorkspaceAccountDeletionView: View {
         .frame(width: 520, height: 420)
         #endif
     }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (any WorkspaceAccountDeleting) async throws -> Void) {
         guard !busy, let service = store.accountDeletion else { return }; busy = true; failure = nil
         _Concurrency.Task {

@@ -1,3 +1,5 @@
+// Собирает содержимое файлового раздела iPhone.
+
 import OriDesign
 import OriDomain
 import Foundation

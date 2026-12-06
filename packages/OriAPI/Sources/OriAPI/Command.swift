@@ -1,3 +1,5 @@
+// Определяет общий формат команды, отправляемой локальному серверу.
+
 import Foundation
 import OriDomain
 
@@ -12,9 +14,11 @@ public struct Command: Codable, Equatable, Sendable {
     public let commandId: UUID
     public let payload: CommandPayload
     public let expectedVersion: Int64?
+    // Создаёт `Command` с указанными значениями `commandId`, `payload`, `expectedVersion`.
     public init(commandId: UUID = UUID(), payload: CommandPayload, expectedVersion: Int64? = nil) { self.commandId = commandId; self.payload = payload; self.expectedVersion = expectedVersion }
     private enum CodingKeys: String, CodingKey { case schemaVersion, commandId, type, payload, projectId, expectedVersion }
     private struct Goal: Codable { let goal: String }
+    // Восстанавливает `Command` из сохранённого представления через декодер.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         guard try c.decode(Int.self, forKey: .schemaVersion) == 1 else {
@@ -31,6 +35,7 @@ public struct Command: Codable, Equatable, Sendable {
         default: throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "Unsupported command type")
         }
     }
+    // Передаёт поля `Command` кодировщику для сохранения или обмена.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(1, forKey: .schemaVersion)

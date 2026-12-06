@@ -1,8 +1,12 @@
+// Проверяет границы инструментов, авторизации и повторного выполнения в сценариях рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `googleMailEncodingRejectsHeaderInjectionAndPreservesUnicode`.
 @Test func googleMailEncodingRejectsHeaderInjectionAndPreservesUnicode() throws {
     let draft = WorkspaceCardContent.MailDraft(sender: "owner@example.org", recipient: "recipient@example.org", subject: "Проверка", body: "Привет\nМир")
     let encoded = try WorkspaceGoogleTools.mime(draft)
@@ -17,6 +21,8 @@ import Testing
     #expect(throws: WorkspaceStorageError.invalidParameters) { try WorkspaceGoogleTools.mime(injected) }
 }
 
+// Проверяет, что реализация выбирает нужную ветку обработки в сценарии
+// `messagingOAuthUsesPKCEAndStrictCallbackWithoutAClientSecret`.
 @Test func messagingOAuthUsesPKCEAndStrictCallbackWithoutAClientSecret() throws {
     for provider in WorkspaceMessagingProvider.allCases {
         let callback = URL(string: "blot-agent-macos:/plugins/" + provider.rawValue)!
@@ -33,6 +39,7 @@ import Testing
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии `taughtTasksRejectUnidentifiedSecureOrMalformedTargets`.
 @Test func taughtTasksRejectUnidentifiedSecureOrMalformedTargets() throws {
     let task = WorkspaceTaughtTask(bundleID: "com.example.TeachingFixture", application: "Fixture", duration: 10,
         steps: [.init(action: .press, target: .init(role: "AXButton", title: "Save", identifier: "save"))])
@@ -43,6 +50,8 @@ import Testing
     #expect(throws: WorkspaceStorageError.invalidParameters) { try invalid.validate() }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `teamBotTasksAreDeduplicatedAndFreezeRestrictedInstructionsWithoutChangingTheAgent`.
 @Test func teamBotTasksAreDeduplicatedAndFreezeRestrictedInstructionsWithoutChangingTheAgent() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -68,6 +77,7 @@ import Testing
     #expect(agent.configurationId != configuration.metadata.id)
 }
 
+// Проверяет контекст в сценарии `rejectingSuggestedMemoryKeepsItsSourceInConversationContext`.
 @Test func rejectingSuggestedMemoryKeepsItsSourceInConversationContext() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -84,6 +94,7 @@ import Testing
     #expect(try WorkspaceContextBuilder().messages(for: source, projection: projection).last?.content == "Original request")
 }
 
+// Проверяет инструмент в сценарии `pageToolRetriesDoNotDuplicateArtifactsOrResultCards`.
 @Test func pageToolRetriesDoNotDuplicateArtifactsOrResultCards() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

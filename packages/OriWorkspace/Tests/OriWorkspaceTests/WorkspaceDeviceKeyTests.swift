@@ -1,3 +1,5 @@
+// Проверяет работу с ключами, которые рабочее пространство использует для идентификации устройств.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -6,11 +8,16 @@ import Testing
 
 private actor DeviceTestCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values.removeValue(forKey: name) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `deviceAgreementTransfersHistoryKeysOnlyToBoundRecipientAndPersists`.
 @Test func deviceAgreementTransfersHistoryKeysOnlyToBoundRecipientAndPersists() async throws {
     let owner = UUID(), workspace = UUID()
     let firstID = WorkspaceIdentity(ownerID: owner, workspaceID: workspace, deviceID: UUID())

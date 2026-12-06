@@ -1,3 +1,5 @@
+// Перечисляет файловые операции и параметры, доступные в сессии.
+
 import Foundation
 
 public enum WorkspaceSessionFileCatalog {
@@ -12,7 +14,9 @@ public enum WorkspaceSessionFileCatalog {
         tool("workspace_request_directory", "Request read/write access elsewhere through a native folder picker. Explain purpose. Optional folder_name creates that folder inside the parent chosen by the user. The user does not need Finder or plugin settings. Cancellation is a denial; never retry automatically.", ["purpose": string, "folder_name": string], ["purpose"])
     ]
     public static var toolIDs: Set<String> { Set(definitions.map(\.name)) }
+    // Проверяет условие `writes` для `name`.
     static func writes(_ name: String) -> Bool { ["workspace_write_file", "workspace_create_directory", "workspace_request_directory"].contains(name) }
+    // Возвращает инструмент по `name`.
     private static func tool(_ name: String, _ description: String, _ fields: [String: ChatJSON], _ required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(fields), "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))
     }

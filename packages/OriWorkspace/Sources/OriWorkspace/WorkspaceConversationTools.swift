@@ -1,3 +1,5 @@
+// Даёт агенту доступ к операциям над разговором через контракт инструментов.
+
 import Foundation
 import OriDomain
 
@@ -6,6 +8,7 @@ public struct WorkspaceConversationTools: WorkspaceToolExecuting {
     public static let toolIDs = ["conversation_ask", "subscription_plans", "connection_status", "secure_input_request"]
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConversationTools` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
     public var definitions: [ChatToolDefinition] {
         [.init(name: "connection_status", description: "Show the actual state of an installed MCP app. Omit connection_id to list account app IDs first. Added does not mean authenticated or connected.", parameters: .object([
@@ -22,6 +25,7 @@ public struct WorkspaceConversationTools: WorkspaceToolExecuting {
          .init(name: "subscription_plans", description: "Show Ori subscription plans and a link to the website checkout. Never request card details in chat.",
                parameters: .object(["type": .string("object"), "properties": .object([:]), "required": .array([])]))]
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         let service = WorkspaceConversationCardService(repository: repository, identity: identity)
         let id = WorkspaceToolCallIdentity.actionID(workspaceID: identity.workspaceID, sourceID: context.sourceMessageID, callID: call.id)

@@ -1,3 +1,5 @@
+// Преобразует состояние работы агента в подпись для разговора на Mac.
+
 import OriDesign
 import SwiftUI
 

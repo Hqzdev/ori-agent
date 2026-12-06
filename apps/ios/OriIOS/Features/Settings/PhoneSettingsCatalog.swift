@@ -1,3 +1,5 @@
+// Группирует маршруты настроек для меню на iPhone.
+
 import Foundation
 
 enum PhoneSettingsCatalog {
@@ -26,6 +28,7 @@ enum PhoneSettingsCatalog {
         .init(route: .models, title: "AI models", detail: "Models and provider connections.", symbol: "cpu", group: "Integrations"),
         .init(route: .settingsUpdates, title: "Updates", detail: "Installed application version.", symbol: "arrow.down.circle", group: "Integrations"),
     ]
+    // Подбирает заголовок для отображения с учётом `route`.
     static func title(for route: WorkspaceRoute) -> String? {
         if [.account, .usage].contains(route) { return "Profile" }
         return items.first { $0.route == route }?.title
@@ -40,6 +43,7 @@ enum PhoneSettingsPreferenceKey {
 
 @MainActor
 extension WorkspaceStore {
+    // Определяет результат `settingsText` по `text`.
     func settingsText(_ text: String) -> String {
         language == "ru" ? PhoneSettingsCopy.russian[text] ?? t(text) : text
     }

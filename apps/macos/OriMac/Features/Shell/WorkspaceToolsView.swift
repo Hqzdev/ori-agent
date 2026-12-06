@@ -1,3 +1,5 @@
+// Показывает доступные инструменты и вход в каждый из них.
+
 import OriDesign
 import SwiftUI
 

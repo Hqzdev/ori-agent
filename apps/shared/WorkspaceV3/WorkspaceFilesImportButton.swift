@@ -1,3 +1,5 @@
+// Запрашивает выбор файла через системный интерфейс, прежде чем передать его рабочему пространству.
+
 import OriDesign
 import SwiftUI
 import UniformTypeIdentifiers

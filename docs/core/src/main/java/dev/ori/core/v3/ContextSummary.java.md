@@ -2,7 +2,7 @@
 
 Краткое изложение диалога с узнаваемыми исходными записями и признаком актуальности. Предназначено для восстановления контекста модели.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ContextSummary.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ContextSummary.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ContextSummary.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ContextSummary.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

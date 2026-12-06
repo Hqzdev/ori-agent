@@ -1,3 +1,5 @@
+// Связывает состояние клиента с загрузкой изменений и событиями сервера.
+
 import Foundation
 
 public enum BackendUpdate: Sendable {
@@ -9,8 +11,10 @@ public enum BackendUpdate: Sendable {
 /// Холодный старт получает snapshot; обрыв соединения продолжает события с последней позиции.
 public struct BackendSynchronization: Sendable {
     private let client: BackendClient
+    // Создаёт `BackendSynchronization` с переданными зависимостями для выполнения его операций.
     public init(client: BackendClient) { self.client = client }
 
+    // Передаёт новые значения подписчику по мере их появления.
     public func updates() -> AsyncThrowingStream<BackendUpdate, any Error> {
         AsyncThrowingStream { continuation in
             let task = _Concurrency.Task {

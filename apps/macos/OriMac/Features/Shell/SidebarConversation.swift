@@ -1,3 +1,5 @@
+// Готовит данные разговора для использования в списке боковой панели.
+
 import OriDesign
 import Foundation
 
@@ -29,6 +31,7 @@ extension AppState {
         return nil
     }
 
+    // Открывает разговор.
     func openConversation(_ item: SidebarConversation) {
         switch item.kind {
         case .chat: openWorkChat(item.taskID)
@@ -37,6 +40,7 @@ extension AppState {
         }
     }
 
+    // Переименовывает разговор.
     func renameConversation(_ item: SidebarConversation, to title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }

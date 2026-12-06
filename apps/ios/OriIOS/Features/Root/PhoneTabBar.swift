@@ -1,3 +1,5 @@
+// Переключает основные разделы рабочего пространства на iPhone.
+
 import OriDesign
 import SwiftUI
 
@@ -20,8 +22,10 @@ struct PhoneTabBar: View {
     @State private var availableWidth: CGFloat = 340
     @ScaledMetric(relativeTo: .subheadline) private var minimumLabeledWidth: CGFloat = 340
 
+    // Проверяет условие `isTab` для `route`.
     static func isTab(_ route: WorkspaceRoute) -> Bool { items.contains { $0.route == route } }
 
+    // Проверяет условие `isVisible` для `route`.
     static func isVisible(on route: WorkspaceRoute) -> Bool {
         !route.isAuthentication && ![WorkspaceRoute.chat, .search, .newChat, .createAgent, .editAgent,
                                     .createSchedule, .pair, .browser, .approval, .review, .connections].contains(route)
@@ -78,6 +82,7 @@ struct PhoneTabBar: View {
 
     private var showsInlineTitle: Bool { !dynamicTypeSize.isAccessibilitySize && availableWidth >= minimumLabeledWidth }
 
+    // Показывает вкладку в нужной части интерфейса.
     private func tab(_ item: Item) -> some View {
         let selected = store.tab == item.route
         let showsTitle = showsInlineTitle && selected

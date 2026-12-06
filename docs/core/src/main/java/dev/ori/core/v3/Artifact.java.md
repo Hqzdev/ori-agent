@@ -2,7 +2,7 @@
 
 Метаданные результата работы. Задают тип, размер, путь, контрольный хеш и эпоху шифрования.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Artifact.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Artifact.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Artifact.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Artifact.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

@@ -1,3 +1,5 @@
+// Перечисляет доступные модели нативных операций для инструментов исполнителя.
+
 import Foundation
 
 public enum WorkspaceNativeCatalog {
@@ -21,6 +23,7 @@ public enum WorkspaceNativeCatalog {
     ]
     public static var toolIDs: [String] { definitions.map(\.name) }
     public static let trustedClasses = ["file.write", "process.run", "git.branch", "git.commit"]
+    // Возвращает операцию по `name`.
     static func operation(_ name: String) throws -> NativeRequest.Operation {
         let mapping: [String: NativeRequest.Operation] = ["project_read_file": .fileRead, "project_search": .fileSearch, "project_write_file": .fileWrite,
             "process_run": .start, "process_status": .status, "process_stop": .stop, "git_status": .gitStatus, "git_diff": .gitDiff,
@@ -28,10 +31,13 @@ public enum WorkspaceNativeCatalog {
             "git_prepare_push": .gitPreparePush, "git_push": .gitPush]
         guard let value = mapping[name] else { throw WorkspaceToolError.unknownTool }; return value
     }
+    // Проверяет условие `writes` для `name`.
     static func writes(_ name: String) -> Bool { ["project_write_file", "process_run", "git_branch", "git_commit", "git_push"].contains(name) }
+    // Определяет результат `operationClass` по `name`.
     static func operationClass(_ name: String) -> String {
         ["project_write_file": "file.write", "process_run": "process.run", "git_branch": "git.branch", "git_commit": "git.commit", "git_push": "git.push"][name] ?? "read"
     }
+    // Возвращает инструмент по `name`.
     private static func tool(_ name: String, _ description: String, _ properties: [String: ChatJSON], _ required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(properties), "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))
     }
@@ -58,8 +64,11 @@ struct WorkspaceNativeState: Codable {
 }
 
 public struct NativeUnavailableExecutor: NativeExecuting {
+    // Создаёт `NativeUnavailableExecutor` с исходными настройками.
     public init() {}
+    // Запрашивает запрос.
     public func request(_ request: NativeRequest) async throws -> ChatJSON { throw NativeExecutionError.unavailable }
+    // Останавливает работу `NativeUnavailableExecutor`.
     public func stopAll() async {}
 }
 

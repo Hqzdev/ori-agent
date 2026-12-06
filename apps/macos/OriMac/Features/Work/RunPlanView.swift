@@ -1,3 +1,5 @@
+// Показывает запланированные шаги и их состояние в выбранном запуске.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -150,6 +152,7 @@ struct RunTasksView: View {
         }
     }
 
+    // Отбирает подходящие элементы для `progress`.
     private func progress(_ tasks: [WorkspaceRow]) -> String {
         let done = tasks.filter { BackendStatus($0.data.text("status")).tone == .success }.count
         return "\(done) of \(tasks.count) done"

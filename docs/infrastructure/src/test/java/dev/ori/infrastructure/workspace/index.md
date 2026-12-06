@@ -2,7 +2,7 @@
 
 Тесты Git, VM, истории, TLS, очередей и транзакций.
 
-[Папка исходников](../../../../../../../../../backend/infrastructure/src/test/java/dev/ori/infrastructure/workspace) · [Оглавление модуля](../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../backend/infrastructure/test/dev/ori/infrastructure/workspace) · [Оглавление модуля](../../../../../../../README.md)
 
 ## Файлы
 

@@ -1,3 +1,5 @@
+// Собирает параметры MCP-подключения раздельно для локального процесса и сетевого сервера.
+
 import OriWorkspace
 import SwiftUI
 import UniformTypeIdentifiers
@@ -10,6 +12,7 @@ struct MCPConfigurationFields: View {
     @State private var picking = MCPPath.executable
     @State private var importing = false
     @State private var headersJSON = "{}"
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { russian ? ru : en }
     private var transports: [WorkspaceChoiceOption<MCPConfiguration.Transport>] {
         #if os(macOS)

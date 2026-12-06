@@ -2,7 +2,7 @@
 
 Интеграция принятых изменений, финальные проверки и итоговая приёмка.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/integrations) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/integrations) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

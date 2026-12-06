@@ -1,3 +1,5 @@
+// Собирает параметры установки, нужные локальному рабочему пространству Apple.
+
 import Foundation
 
 /// Build-managed credentials have a separate namespace from user connections and device identity.
@@ -28,10 +30,12 @@ public struct AppleInstallationConfiguration: Codable, Sendable {
         case profile = "Profile", revision = "Revision", accountServiceURL = "AccountServiceURL", gigaChat = "GigaChat"
         case googleClientIDs = "GoogleClientIDs", providerCA = "ProviderCA"
     }
+    // Загружает конфигурацию.
     public static func load(bundle: Bundle = .main) throws -> Self {
         guard let url = bundle.url(forResource: "AppleInstallation", withExtension: "plist") else { throw ChatModelError.invalidConfiguration }
         return try decode(Data(contentsOf: url))
     }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public static func decode(_ data: Data) throws -> Self {
         guard var object = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
             throw ChatModelError.invalidConfiguration
@@ -58,10 +62,12 @@ public struct AppleInstallationConfiguration: Codable, Sendable {
         throw ChatModelError.invalidConfiguration
         #endif
     }
+    // Устанавливает учётные данные.
     public func install(credentials: any WorkspaceCredentialStore) async throws {
         // Replace only this managed item. No enumeration, deletion or migration of user OAuth tokens.
         try await credentials.write(PropertyListEncoder().encode(self), name: "apple-installation")
     }
+    // Формирует модель.
     public func makeModel() throws -> GigaChatModel {
         guard let key = gigaChat.authorizationKey else { throw ChatModelError.invalidConfiguration }
         let hosts = Set([gigaChat.apiURL.host!, gigaChat.oauthURL.host!])

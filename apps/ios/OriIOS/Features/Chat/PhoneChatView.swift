@@ -1,3 +1,5 @@
+// Представляет отдельный маршрут чата в навигации iPhone.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -98,6 +100,7 @@ struct PhoneChatView: View {
         }
     }
 
+    // Обновляет чат.
     private func refresh() async {
         defer { loading = false }
         do {
@@ -109,6 +112,7 @@ struct PhoneChatView: View {
         catch { loadError = error.localizedDescription }
     }
 
+    // Отправляет чат.
     private func send() {
         guard !sending else { return }
         let id = pending ?? UUID()

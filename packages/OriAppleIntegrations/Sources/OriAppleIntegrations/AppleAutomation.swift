@@ -1,3 +1,5 @@
+// Объединяет вызовы системных сценариев Apple через один слой интеграции.
+
 #if os(macOS)
 import AppKit
 import Carbon
@@ -7,13 +9,17 @@ import OriWorkspace
 @MainActor
 final class AppleAutomation {
     private let running: (String) -> Bool
+    // Создаёт `AppleAutomation` из `running`.
     init(running: @escaping (String) -> Bool = { id in
         NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { !$0.isTerminated && $0.isFinishedLaunching }
     }) { self.running = running }
+    // Проверяет условие `isRunning` для `plugin`.
     func isRunning(_ plugin: ApplePluginID) -> Bool { running(plugin.bundleID) }
+    // Возвращает обязательное значение `requireRunning` по `plugin` или сообщает об ошибке.
     func requireRunning(_ plugin: ApplePluginID) throws {
         guard isRunning(plugin) else { throw AppleIntegrationError.applicationRequired(plugin.name) }
     }
+    // Проверяет условие `authorized` для `plugin`.
     func authorized(_ plugin: ApplePluginID, request: Bool = false) async -> Bool {
         guard [.mail, .notes].contains(plugin), isRunning(plugin) else { return false }
         let bundleID = plugin.bundleID
@@ -23,6 +29,7 @@ final class AppleAutomation {
             return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, request) == noErr
         }.value
     }
+    // Определяет результат `resources` по `plugin`.
     func resources(_ plugin: ApplePluginID) async throws -> [AppleResource] {
         try _Concurrency.Task.checkCancellation()
         try requireRunning(plugin)
@@ -34,6 +41,7 @@ final class AppleAutomation {
             return .init(id: row[0], name: row[1])
         }
     }
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments a: AppleArguments, preview: Bool = false) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         try requireRunning(tool.plugin)
@@ -50,6 +58,7 @@ final class AppleAutomation {
         let objects = rows(result).map { row in appleObject(Dictionary(uniqueKeysWithValues: zip(names, row))) }
         return objects.first ?? appleObject(["state": "succeeded"])
     }
+    // Определяет результат `mailDraft` по `operation`, `arguments`.
     func mailDraft(operation: String, arguments: AppleArguments) async throws -> ChatJSON {
         guard ["update_draft", "discard_draft"].contains(operation) else { throw AppleIntegrationError.invalidArguments }
         try requireRunning(.mail)
@@ -59,6 +68,7 @@ final class AppleAutomation {
             arguments["subject"] ?? "", arguments["body"] ?? "", "", arguments["recipient"] ?? ""])
         return appleObject(["state": result.stringValue ?? "updated"])
     }
+    // Выполняет действие `compileScripts` в `AppleAutomation`.
     func compileScripts() throws {
         try requireRunning(.notes); try requireRunning(.mail)
         for source in [Self.notesScript, Self.mailScript] {
@@ -67,6 +77,7 @@ final class AppleAutomation {
             guard script.compileAndReturnError(&error) else { throw AppleIntegrationError.system(error?.description ?? "AppleScript compilation failed") }
         }
     }
+    // Запускает плагин.
     private func run(_ plugin: ApplePluginID, values: [String]) throws -> NSAppleEventDescriptor {
         try requireRunning(plugin)
         guard [.mail, .notes].contains(plugin), let script = NSAppleScript(source: plugin == .notes ? Self.notesScript : Self.mailScript) else { throw AppleIntegrationError.unavailable }
@@ -88,6 +99,7 @@ final class AppleAutomation {
         }
         return result
     }
+    // Возвращает строки по `descriptor`.
     private func rows(_ descriptor: NSAppleEventDescriptor) -> [[String]] {
         guard descriptor.numberOfItems > 0 else { return [] }
         return (1...min(100, descriptor.numberOfItems)).compactMap { index in
@@ -95,6 +107,7 @@ final class AppleAutomation {
             return (1...row.numberOfItems).map { String((row.atIndex($0)?.stringValue ?? "").prefix(24000)) }
         }
     }
+    // Определяет результат `html` по `text`.
     private static func html(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>")

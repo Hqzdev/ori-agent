@@ -1,3 +1,5 @@
+// Связывает выполнение команд с жизненным циклом виртуальной машины.
+
 import OriDesign
 import Foundation
 import Virtualization
@@ -13,6 +15,7 @@ final class VirtualMachineExecution {
     private var state: [String: Any] = [:]
     var isBusy: Bool { id != nil }
 
+    // Запускает выполнение.
     func start(_ arguments: [String: Any]) throws -> [String: Any] {
         guard id == nil, !VirtualMachinePreparation.shared.isBusy else { throw VirtualMachineConfiguration.error("VM уже используется") }
         guard let id = arguments["id"] as? String, UUID(uuidString: id) != nil,
@@ -31,11 +34,13 @@ final class VirtualMachineExecution {
         return state
     }
 
+    // Возвращает статус по `requested`.
     func status(_ requested: String) throws -> [String: Any] {
         guard requested == id else { throw VirtualMachineConfiguration.error("Задание VM не найдено") }
         return state
     }
 
+    // Освобождает выполнение.
     func release(_ requested: String) async throws {
         guard requested == id else { throw VirtualMachineConfiguration.error("Задание VM не найдено") }
         task?.cancel()
@@ -46,8 +51,10 @@ final class VirtualMachineExecution {
         id = nil; job = nil; task = nil; state = [:]
     }
 
+    // Выполняет действие `shutdown` в `VirtualMachineExecution`.
     func shutdown() async { if let id { try? await release(id) } }
 
+    // Выполняет выполнение.
     private func execute(job: URL, id: String, timeout: Int) async {
         do {
             let disk = job.appendingPathComponent("machine", isDirectory: true)
@@ -90,6 +97,7 @@ final class VirtualMachineExecution {
         }
     }
 
+    // Останавливает выполнение.
     private func stop() async throws {
         guard let machine else { return }
         if machine.canStop { try await machine.stop() }

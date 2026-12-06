@@ -2,7 +2,7 @@
 
 Проверяет перенос файлов, ограничения области, обработку подмены пути и конфликтов между хостом и гостем.
 
-[Исходник: `backend/infrastructure/src/test/java/dev/ori/infrastructure/workspace/VmWorkspaceTransferTest.java`](../../../../../../../../../backend/infrastructure/src/test/java/dev/ori/infrastructure/workspace/VmWorkspaceTransferTest.java)
+[Исходник: `backend/infrastructure/test/dev/ori/infrastructure/workspace/VmWorkspaceTransferTest.java`](../../../../../../../../../backend/infrastructure/test/dev/ori/infrastructure/workspace/VmWorkspaceTransferTest.java)
 
 Модуль: [infrastructure](../../../../../../../README.md). Раздел: [Проверки адаптеров и сценариев](index.md).
 

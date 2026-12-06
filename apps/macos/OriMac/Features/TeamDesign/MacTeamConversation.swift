@@ -1,3 +1,5 @@
+// Собирает представление чата команды из истории, действий и редактора сообщения.
+
 import OriDesign
 import SwiftUI
 
@@ -12,6 +14,7 @@ struct MacTeamConversation: View {
     @State private var nearBottom = true
     @State private var scrollPosition = ScrollPosition(edge: .bottom)
 
+    // Создаёт `MacTeamConversation` из `initialMessages`.
     init(initialMessages: [MacDemoMessage]) {
         _timeline = State(initialValue: MacTeamMessageTimeline(messages: initialMessages))
     }

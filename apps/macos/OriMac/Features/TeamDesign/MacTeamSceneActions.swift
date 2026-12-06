@@ -1,3 +1,5 @@
+// Передаёт действия экрана в состояние и навигацию командного пространства.
+
 import SwiftUI
 
 struct MacTeamSceneActions {

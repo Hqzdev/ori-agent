@@ -1,3 +1,5 @@
+// Даёт просматривать и редактировать ботов, доступных в команде.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -107,15 +109,21 @@ struct WorkspaceTeamBotsView: View {
         .frame(minWidth: 620, minHeight: 640)
         #endif
     }
+    // Перечитывает работу `WorkspaceTeamBotsView`.
     private func reload() async { do { teams = try await store.collaborationCommands?.collaborationClient().teams() ?? []; if !teams.contains(where: { $0.id == teamID }) { teamID = teams.first?.id }; await loadTeam() } catch { failure = WorkspaceFailureCopy.message(error) } }
+    // Загружает команду.
     private func loadTeam() async {
         guard let id = teamID, let commands = store.collaborationCommands else { return }
         do { let client = commands.collaborationClient(); bots = try await client.bots(id); members = try await client.members(id) }
         catch { failure = WorkspaceFailureCopy.message(error) }
     }
+    // Создаёт команду.
     private func createTeam() { perform { client in let created = try await client.createTeam(name); teamID = created.id; name = "" } }
+    // Фиксирует получение результат операции `accept`.
     private func accept() { perform { try await $0.accept(token); token = "" } }
+    // Выполняет действие `invite` в `WorkspaceTeamBotsView`.
     private func invite() { guard let teamID else { return }; perform { invitation = try await $0.invite(teamID, email: email, role: role) } }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspaceCollaborationClient) async throws -> Void) {
         guard !working, let commands = store.collaborationCommands else { return }; working = true; failure = nil
         _Concurrency.Task { defer { working = false }; do { try await action(commands.collaborationClient()); await reload() } catch { failure = WorkspaceFailureCopy.message(error) } }
@@ -186,11 +194,14 @@ private struct WorkspaceTeamBotEditor: View {
         .frame(minWidth: 600, minHeight: 650)
         #endif
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         guard let agentID, let deviceID else { return }
         perform { client in _ = try await client.saveBot(team.id, id: initial?.id ?? UUID(), version: initial?.version ?? 0, configuration: .init(name: name, agentID: agentID, executorDeviceID: deviceID, instructions: instructions, allowedTools: tools.sorted(), channels: channels, enabled: enabled)) }
     }
+    // Удаляет результат операции `remove`.
     private func remove() { guard let initial else { return }; perform { try await $0.deleteBot(initial) } }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspaceCollaborationClient) async throws -> Void) {
         guard !working, let commands = store.collaborationCommands else { return }; working = true
         _Concurrency.Task { defer { working = false }; do { try await action(commands.collaborationClient()); dismiss() } catch { failure = WorkspaceFailureCopy.message(error) } }

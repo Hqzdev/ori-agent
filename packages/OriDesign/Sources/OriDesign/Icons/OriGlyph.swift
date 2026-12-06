@@ -1,3 +1,5 @@
+// Описывает графические знаки, доступные компонентам интерфейса.
+
 import Foundation
 
 /// Ori’s rounded template icons. Source vectors live in OriIcons.xcassets.
@@ -25,8 +27,10 @@ nonisolated public enum OriGlyph: String, CaseIterable, Sendable {
     public var assetName: String { "OriIcon-" + rawValue }
 
     /// Existing model keys resolve to one outline family, including their former filled variants.
+    /// Создаёт `OriGlyph` из `symbol`.
     public init(symbol: String) { self = Self.resolve(symbol: symbol) ?? .document }
 
+    // Определяет данные для `resolve` из `symbol`.
     public static func resolve(symbol: String) -> Self? {
         switch symbol {
         case "waveform.path.ecg": return .activity

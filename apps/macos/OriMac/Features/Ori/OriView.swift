@@ -1,3 +1,5 @@
+// Связывает отображение персонажа с текущей реакцией в интерфейсе.
+
 //
 //  OriView.swift
 //  OriMac
@@ -56,6 +58,7 @@ struct OriView: View {
 /// Mouse location in the key window's content coordinates (top-left origin), which matches the
 /// `.global` frames SwiftUI reports for views in that window.
 enum MacPointer {
+    // Возвращает результат `location` для текущего состояния `MacPointer`.
     static func location() -> CGPoint? {
         guard let window = NSApp.keyWindow, let content = window.contentView else { return nil }
         let mouse = window.mouseLocationOutsideOfEventStream
@@ -69,6 +72,7 @@ extension AgentRole {
 }
 
 extension OriState {
+    // Определяет результат `from` по `state`.
     static func from(_ state: WorkState) -> OriState {
         switch state {
         case .running, .writing: .working

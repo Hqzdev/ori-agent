@@ -1,3 +1,5 @@
+// Связывает запуск и изменение сохранённой регулярной операции с её экраном.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -35,6 +37,7 @@ struct WorkspaceRoutineEditor: View {
     @State private var draft: WorkspaceScheduleForm
     @State private var failure: String?
     private var ru: Bool { store.language == "ru" }
+    // Создаёт `WorkspaceRoutineEditor` из `schedule`.
     init(schedule: OriV3.Automation) {
         self.schedule = schedule
         var form = WorkspaceScheduleForm()
@@ -110,6 +113,7 @@ struct WorkspaceRoutineEditor: View {
         values += store.snapshot.devices.filter { $0.metadata.id != store.snapshot.localDeviceID }.map { .init($0.metadata.id, $0.name) }
         return values
     }
+    // Определяет результат `dayName` по `day`.
     private func dayName(_ day: Int) -> String {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: ru ? "ru_RU" : "en_GB")
         return formatter.weekdaySymbols[day % 7]

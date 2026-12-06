@@ -1,3 +1,5 @@
+// Оформляет ответ агента для общего интерфейса истории чата.
+
 import OriDesign
 import OriDomain
 import SwiftUI

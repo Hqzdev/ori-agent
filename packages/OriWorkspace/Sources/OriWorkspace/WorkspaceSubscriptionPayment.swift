@@ -1,3 +1,5 @@
+// Связывает оформление подписки с состоянием оплаты.
+
 import OriDomain
 import Foundation
 
@@ -10,6 +12,7 @@ public struct WorkspaceSubscriptionPayment: Codable, Equatable, Sendable {
 
 extension WorkspaceConversationCardService {
     /// Called only with the authenticated billing server's response, never a browser redirect.
+    /// Применяет данные для `applyVerifiedPayment` с учётом `cardID`.
     public func applyVerifiedPayment(cardID: UUID, payment: WorkspaceSubscriptionPayment) async throws {
         guard payment.test, ["premium", "super", "ultra"].contains(payment.plan),
               ["pending", "waiting_for_capture", "succeeded", "canceled"].contains(payment.status) else { throw WorkspaceStorageError.invalidParameters }

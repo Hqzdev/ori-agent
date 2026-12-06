@@ -1,20 +1,27 @@
+// Проверяет выбор сроков и запусков расписания с управляемым временем.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Планирует данные для `scheduleInstant` с учётом `text`.
 private func scheduleInstant(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
 
 private actor ScheduleClock: WorkspaceScheduleClock {
     private var instant: Date
     private var waiting: [UUID: (Date, CheckedContinuation<Void, Error>)] = [:]
+    // Создаёт `ScheduleClock` из `instant`.
     init(_ instant: Date) { self.instant = instant }
+    // Возвращает время, установленное для проверки сценария.
     func now() -> Date { instant }
     var sleepers: Int { waiting.count }
+    // Переводит тестовые часы к указанной дате.
     func advance(to date: Date) {
         instant = date
         for (id, value) in waiting where value.0 <= date { waiting.removeValue(forKey: id)?.1.resume() }
     }
+    // Обрабатывает `sleep` с данными `date`.
     func sleep(until date: Date) async throws {
         let id = UUID()
         try await withTaskCancellationHandler {
@@ -25,6 +32,7 @@ private actor ScheduleClock: WorkspaceScheduleClock {
             }
         } onCancel: { _Concurrency.Task { await self.cancel(id) } }
     }
+    // Отменяет данные для `cancel` с учётом `id`.
     private func cancel(_ id: UUID) { waiting.removeValue(forKey: id)?.1.resume(throwing: CancellationError()) }
 }
 
@@ -33,6 +41,7 @@ private struct ScheduleFixture: Sendable {
     let repository: WorkspaceRepository
     let identity: WorkspaceIdentity
     let agent: UUID
+    // Создаёт `ScheduleFixture` и подготавливает его начальное состояние.
     init() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("schedules.sqlite"))
@@ -42,20 +51,25 @@ private struct ScheduleFixture: Sendable {
     }
     var service: WorkspaceScheduleService { .init(repository: repository, identity: identity) }
     var runner: WorkspaceScheduleRunner { .init(repository: repository, identity: identity) }
+    // Возвращает черновик по `at`.
     func draft(at: Date? = nil, policy: OriV3.MissedRunPolicy = .coalesce, enabled: Bool = true, executor: UUID? = nil) -> WorkspaceScheduleDraft {
         .init(name: "Digest", goal: "Write a short result", agentID: agent, executorDeviceID: executor ?? identity.deviceID,
             timezone: "UTC", localTime: "09:00", weekdays: [1, 2, 3, 4, 5, 6, 7], scheduledAt: at,
             missedRunPolicy: policy, maximumCatchUpRuns: 3, enabled: enabled)
     }
+    // Возвращает запуски.
     func runs() async throws -> [OriV3.AutomationRun] { try await repository.records(OriV3.AutomationRun.self, workspaceID: identity.workspaceID) }
 }
 
+// Дожидается данные для `waitForSchedule` с учётом `condition`.
 private func waitForSchedule(_ condition: @Sendable () async throws -> Bool) async throws {
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
     while try await !condition(), ContinuousClock.now < deadline { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
     #expect(try await condition())
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `scheduleEngineRunsAtTheDeadlineWithoutAnyViewOrPollingCaller`.
 @Test func scheduleEngineRunsAtTheDeadlineWithoutAnyViewOrPollingCaller() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), due = start.addingTimeInterval(10)
@@ -74,6 +88,8 @@ private func waitForSchedule(_ condition: @Sendable () async throws -> Bool) asy
     #expect(await clock.sleepers == 0)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `scheduleEngineObservesEditsAndDisablingWithoutChangingScreens`.
 @Test func scheduleEngineObservesEditsAndDisablingWithoutChangingScreens() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), clock = ScheduleClock(start)
@@ -96,6 +112,8 @@ private func waitForSchedule(_ condition: @Sendable () async throws -> Bool) asy
     await engine.stop()
 }
 
+// Проверяет, что реализация восстанавливает состояние после сбоя или перезапуска в сценарии
+// `scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks`.
 @Test(arguments: [OriV3.MissedRunPolicy.coalesce, .catch_up, .skip])
 func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.MissedRunPolicy) async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -115,6 +133,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try await fixture.runs().count == expected + 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `scheduleConcurrentChecksAndRestoredReplicasNeverDuplicateAnOccurrence`.
 @Test func scheduleConcurrentChecksAndRestoredReplicasNeverDuplicateAnOccurrence() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), due = start.addingTimeInterval(10)
@@ -133,6 +153,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try await restored.records(OriV3.AutomationRun.self, workspaceID: fixture.identity.workspaceID).count == 1)
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `scheduleManualRunDoesNotConsumeAutomaticOccurrenceAndRemoteSchedulesStayRemote`.
 @Test func scheduleManualRunDoesNotConsumeAutomaticOccurrenceAndRemoteSchedulesStayRemote() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), due = scheduleInstant("2026-11-06T09:00:00Z")
@@ -145,6 +167,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try await fixture.runs().filter { $0.trigger == .scheduled }.count == 1)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `scheduleEnableStartsFromTheNewRevisionAndStaleChecksCannotFireOldGoals`.
 @Test func scheduleEnableStartsFromTheNewRevisionAndStaleChecksCannotFireOldGoals() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-01T00:00:00Z"), enabledAt = scheduleInstant("2026-11-06T12:00:00Z")
@@ -159,6 +183,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try await fixture.runs().count == 1)
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `scheduleInvalidConfigurationDoesNotBlockHealthySchedulesAndCanRecover`.
 @Test func scheduleInvalidConfigurationDoesNotBlockHealthySchedulesAndCanRecover() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), now = scheduleInstant("2026-11-06T12:00:00Z")
@@ -184,6 +210,7 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     await engine.stop()
 }
 
+// Проверяет ожидаемое поведение в сценарии `scheduleStopCancelsTheTimerAndReopeningCatchesUpOnce`.
 @Test func scheduleStopCancelsTheTimerAndReopeningCatchesUpOnce() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let start = scheduleInstant("2026-11-06T08:00:00Z"), due = start.addingTimeInterval(10), clock = ScheduleClock(start)
@@ -199,6 +226,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     await engine.stop()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `scheduleRejectsMalformedTimeAndDoesNotRunTwiceInTheRepeatedDSTHour`.
 @Test func scheduleRejectsMalformedTimeAndDoesNotRunTwiceInTheRepeatedDSTHour() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     var draft = fixture.draft()
@@ -216,6 +245,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try WorkspaceScheduleCalculator().nextRun(for: stored, after: scheduleInstant("2026-11-01T05:45:00Z")) == scheduleInstant("2026-11-08T06:30:00Z"))
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `deletingRoutineStopsFutureRunsAndPreservesExistingTasks`.
 @Test func deletingRoutineStopsFutureRunsAndPreservesExistingTasks() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let now = Date()
@@ -231,6 +262,8 @@ func scheduleMissedRunPolicySurvivesRestartAndRepeatedChecks(_ policy: OriV3.Mis
     #expect(try await fixture.runner.enqueueDueRuns(now: now.addingTimeInterval(172800)).taskIDs.isEmpty)
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `editingRoutineChangesItsNextRunAndRejectsStaleEdits`.
 @Test func editingRoutineChangesItsNextRunAndRejectsStaleEdits() async throws {
     let fixture = try await ScheduleFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let now = scheduleInstant("2026-11-18T08:00:00Z")

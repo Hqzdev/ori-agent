@@ -1,3 +1,5 @@
+// Проверяет доступ к файлам и операции в пределах выбранной сессии.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,22 +8,29 @@ import Testing
 #if os(macOS)
 private actor SessionCredentials: WorkspaceCredentialStore {
     var data: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { data[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { data[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { data[name] = nil }
 }
 private actor SessionExecutor: NativeExecuting {
     let implementation: NativeExecutor
     private(set) var requests = 0
     private var loseReply = false
+    // Создаёт `SessionExecutor` из `home`.
     init(home: URL) { implementation = NativeExecutor(workspaceHome: home) }
+    // Выполняет действие `dropWriteReply` в `SessionExecutor`.
     func dropWriteReply() { loseReply = true }
+    // Запрашивает запрос.
     func request(_ request: NativeRequest) async throws -> ChatJSON {
         requests += 1
         let value = try await implementation.request(request)
         if loseReply && request.operation == .workspaceWrite { loseReply = false; throw NativeExecutionError.unknown }
         return value
     }
+    // Останавливает работу `SessionExecutor`.
     func stopAll() async { await implementation.stopAll() }
 }
 private struct SessionFixture {
@@ -35,6 +44,7 @@ private struct SessionFixture {
     let agent: UUID
     let conversation: UUID
     let source: UUID
+    // Создаёт `SessionFixture` с указанными значениями `request`, `choice`, `observe`.
     init(request: String = "Create files in my Ori folder", choice: WorkspaceDirectoryChoice? = nil, observe: Bool = false) async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("OriSessionFiles-" + UUID().uuidString).resolvingSymlinksInPath()
         home = folder.appendingPathComponent("Home")
@@ -51,7 +61,9 @@ private struct SessionFixture {
         tools = WorkspaceSessionFileTools(service: files, repository: repository, identity: identity)
     }
     var context: WorkspaceToolContext { .init(sourceMessageID: source, taskID: nil, allowedToolIDs: WorkspaceSessionFileCatalog.toolIDs, agentID: agent) }
+    // Определяет результат `call` по `name`, `fields`.
     func call(_ name: String, _ fields: [String: ChatJSON], id: String = UUID().uuidString) -> ChatToolCall { .init(id: id, name: name, arguments: .object(fields)) }
+    // Получает результат `root` через сервис.
     func root() async throws -> URL {
         let result = try await tools.execute(call("workspace_directory", [:]), context: context)
         #expect(result.mcpFields["path"]?.mcpString?.hasPrefix("~/Blot/") == true)
@@ -60,6 +72,8 @@ private struct SessionFixture {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `automaticSessionFilesCreateDirectoriesWriteWithCASAndReplayWithoutAPlugin`.
 @Test func automaticSessionFilesCreateDirectoriesWriteWithCASAndReplayWithoutAPlugin() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root()
@@ -94,6 +108,7 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет файл в сценарии `fileChangeUndoPreservesNewerUserEdits`.
 @Test func fileChangeUndoPreservesNewerUserEdits() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root()
@@ -107,6 +122,8 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `sessionFilesDenyTraversalSymlinksManagedHashAndForeignDirectories`.
 @Test func sessionFilesDenyTraversalSymlinksManagedHashAndForeignDirectories() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root(), outside = f.folder.appendingPathComponent("Outside")
@@ -127,6 +144,8 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `directoryPickerDenialAndObserveModeDoNotGrantWriteAccess`.
 @Test func directoryPickerDenialAndObserveModeDoNotGrantWriteAccess() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let result = try await f.tools.execute(f.call("workspace_request_directory", ["purpose": .string("Create a report elsewhere"), "folder_name": .string("Reports")]), context: f.context)
@@ -145,6 +164,7 @@ private struct SessionFixture {
     await f.files.suspend(); await reader.files.suspend()
 }
 
+// Проверяет сеанс в сценарии `sessionMirrorWritesChangedFinalRecordsAndPreservesWorkingFiles`.
 @Test func sessionMirrorWritesChangedFinalRecordsAndPreservesWorkingFiles() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root(), session = root.deletingLastPathComponent()
@@ -166,6 +186,7 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии `builtInToolsDoNotConsumeAssignedPluginCapacity`.
 @Test func builtInToolsDoNotConsumeAssignedPluginCapacity() throws {
     let plugins = (0..<100).map { "plugin_\($0)" }
     let builtIn = WorkspaceSessionFileCatalog.toolIDs.union(WorkspaceBrowserCatalog.toolIDs)
@@ -173,6 +194,7 @@ private struct SessionFixture {
     #expect(throws: Error.self) { try WorkspaceAgentDraft(name: "Worker", instructions: "Work", toolIDs: plugins + ["one_more"] + builtIn.sorted()).validate() }
 }
 
+// Проверяет ожидаемое поведение в сценарии `externalDirectoryGrantIsBoundToTheChatAndCanBeRevoked`.
 @Test func externalDirectoryGrantIsBoundToTheChatAndCanBeRevoked() async throws {
     let f = try await SessionFixture(choice: .init(path: "/owner-selected/Folder", bookmark: Data())); defer { cleanupWorkspaceTestStorage(f.folder) }
     let request = f.call("workspace_request_directory", ["purpose": .string("Use the selected folder")], id: "choose")
@@ -191,6 +213,8 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `sessionMirrorCopiesBinaryArtifactsWithoutOverwritingUserEdits`.
 @Test func sessionMirrorCopiesBinaryArtifactsWithoutOverwritingUserEdits() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root(), session = root.deletingLastPathComponent()
@@ -210,6 +234,7 @@ private struct SessionFixture {
     await f.files.suspend()
 }
 
+// Проверяет ответ в сценарии `lostSessionWriteReplyRequiresVerificationAndDoesNotRepeatTheWrite`.
 @Test func lostSessionWriteReplyRequiresVerificationAndDoesNotRepeatTheWrite() async throws {
     let f = try await SessionFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let root = try await f.root(); await f.executor.dropWriteReply()

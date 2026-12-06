@@ -1,3 +1,5 @@
+// Собирает данные для обзора рабочего пространства и переходы к связанным записям.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -15,6 +17,7 @@ struct PhoneOverviewContent {
     let upcoming: [Upcoming]
     let files: [OriV3.Artifact]
 
+    // Создаёт `PhoneOverviewContent` с указанными значениями `snapshot`, `now`.
     init(snapshot: WorkspaceSnapshot, now: Date) {
         let tasks = (snapshot.tasks ?? []).sorted { $0.metadata.updatedAt > $1.metadata.updatedAt }
         let attentionStates: Set<OriV3.TaskState> = [.waiting_approval, .waiting_user, .interrupted, .failed]

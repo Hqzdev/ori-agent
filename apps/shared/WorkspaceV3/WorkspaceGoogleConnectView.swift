@@ -1,23 +1,28 @@
+// Связывает форму подключения Google с возможностями активного рабочего пространства.
+
 import OriAppleIntegrations
 import OriDomain
 import OriDesign
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspaceGoogleProviding { func googleService() async throws -> WorkspaceGoogleService }
+@MainActor protocol WorkspaceGoogleProviding { /* Возвращает `googleService` для `WorkspaceGoogleProviding`. */ func googleService() async throws -> WorkspaceGoogleService }
 extension LocalWorkspaceService: WorkspaceGoogleProviding {
+    // Получает результат `googleService` через сервис.
     func googleService() async throws -> WorkspaceGoogleService {
         if let google { return google }
         let identity = try await context()
         if let google { return google }
         let value = WorkspaceGoogleService(repository: repository, identity: identity, credentials: mcpCredentials); google = value; return value
     }
+    // Получает результат `googleTools` через сервис.
     func googleTools() async throws -> WorkspaceGoogleTools {
         let center = appleIntegrations.interactions
         return WorkspaceGoogleTools(service: try await googleService(), repository: repository, identity: try await context(), files: try await fileService()) { title, detail in try await center.confirm(title: title, details: detail) }
     }
 }
 extension WorkspaceAccountApplicationService: WorkspaceGoogleProviding {
+    // Получает результат `googleService` через сервис.
     func googleService() async throws -> WorkspaceGoogleService {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }; return try await local.googleService()
     }
@@ -73,6 +78,7 @@ struct WorkspaceGoogleConnectView: View {
         .frame(minWidth: 480, minHeight: 420)
         #endif
     }
+    // Возвращает конфигурацию.
     private func configuration() throws -> GoogleOAuthConfiguration {
         guard let url = Bundle.main.url(forResource: "GoogleOAuth", withExtension: "plist"), let id = Bundle.main.bundleIdentifier else { throw GoogleOAuthError.notConfigured }
         #if os(macOS)
@@ -82,17 +88,21 @@ struct WorkspaceGoogleConnectView: View {
         #endif
         return try .load(plist: Data(contentsOf: url), platform: platform, bundleID: id)
     }
+    // Перечитывает работу `WorkspaceGoogleConnectView`.
     private func reload() async {
         do { accounts = try await store.googleCommands?.googleService().accounts().filter { $0.plugin == plugin } ?? [] }
         catch { failure = ru ? "Не удалось прочитать подключения Google." : "Could not read Google connections." }
     }
+    // Подключает результат операции `connect`.
     private func connect() {
         perform { service in
             let (authorization, callback) = try await browser.signIn(configuration: configuration(), access: plugin.access)
             try await service.connect(plugin: plugin, authorization: authorization, callback: callback)
         }
     }
+    // Отключает аккаунт.
     private func disconnect(_ account: WorkspaceGoogleAccount) { perform { try await $0.disconnect(account.id) } }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspaceGoogleService) async throws -> Void) {
         guard !working, let commands = store.googleCommands else { return }; working = true; failure = nil
         operation = _Concurrency.Task {
@@ -101,5 +111,6 @@ struct WorkspaceGoogleConnectView: View {
             catch { failure = WorkspaceGoogleFailure.message(error, russian: ru) }
         }
     }
+    // Отменяет работу `WorkspaceGoogleConnectView`.
     private func cancel() { operation?.cancel(); browser.cancel() }
 }

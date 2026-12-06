@@ -2,7 +2,7 @@
 
 Членство агента или пользователя в чате. Хранит участника и признак его удаления.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ConversationParticipant.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ConversationParticipant.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ConversationParticipant.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ConversationParticipant.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

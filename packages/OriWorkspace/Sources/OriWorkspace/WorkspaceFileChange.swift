@@ -1,3 +1,5 @@
+// Описывает изменение файла для просмотра результата и сравнения версий.
+
 import CryptoKit
 import Foundation
 
@@ -17,8 +19,11 @@ public struct WorkspaceFileChange: Codable, Sendable, Identifiable {
     public var created: Bool { expectedHash == "missing" }
     public var canUndo: Bool { !created && before != nil }
     public var difference: WorkspaceTextDifference { .init(before: before ?? "", after: after) }
+    // Хеширует текст.
     public static func hash(_ text: String) -> String { SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined() }
+    // Определяет результат `artifactName` по `id`.
     public static func artifactName(_ id: UUID) -> String { "ori-change-" + id.uuidString + ".json" }
+    // Проверяет условие `isInternalArtifact` для `name`.
     public static func isInternalArtifact(name: String) -> Bool {
         name.range(of: #"^ori-change-[A-Fa-f0-9-]{36}\.json$"#, options: .regularExpression) != nil
     }
@@ -27,7 +32,9 @@ public struct WorkspaceFileChange: Codable, Sendable, Identifiable {
 public struct WorkspaceTextDifference: Sendable {
     public let added: Int
     public let removed: Int
+    // Создаёт `WorkspaceTextDifference` с указанными значениями `before`, `after`.
     public init(before: String, after: String) {
+        // Определяет результат `lines` по `text`.
         func lines(_ text: String) -> [String] {
             guard !text.isEmpty else { return [] }
             var lines = text.components(separatedBy: "\n")

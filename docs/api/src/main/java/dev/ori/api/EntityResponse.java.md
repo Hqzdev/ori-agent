@@ -2,6 +2,6 @@
 
 Явно преобразует ранние сущности проекта, запуска, спецификации и задачи в сериализуемые поля HTTP-ответа. Преобразует UUID, даты и пути в строки и поддерживает списки.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/EntityResponse.java`](../../../../../../../../backend/api/src/main/java/dev/ori/api/EntityResponse.java)
+[Исходник: `backend/api/src/dev/ori/api/EntityResponse.java`](../../../../../../../../backend/api/src/dev/ori/api/EntityResponse.java)
 
 Модуль: [api](../../../../../../README.md). Раздел: [Запуск сервера и ответы](index.md).

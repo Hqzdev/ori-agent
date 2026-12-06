@@ -1,3 +1,5 @@
+// Собирает общие настройки приложения на iPhone.
+
 import OriDesign
 import SwiftUI
 import UIKit
@@ -29,6 +31,7 @@ struct PhoneGeneralSettingsView: View {
 }
 
 enum PhoneSystemSettings {
+    // Открывает настройки.
     @MainActor static func open() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)

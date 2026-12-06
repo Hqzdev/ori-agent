@@ -1,14 +1,18 @@
+// Определяет профили просмотра, между которыми разделяется браузерное состояние.
+
 import OriWorkspace
 import Foundation
 import WebKit
 
 extension WorkspaceBrowserController {
+    // Создаёт профиль.
     public func createProfile(name: String) throws {
         guard dataStore.isPersistent, profiles.count < 16, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw WorkspaceBrowserError.denied }
         let profile = WorkspaceBrowserProfileInfo(id: UUID(), name: String(name.prefix(80)))
         profiles.append(profile)
         do { try selectProfile(profile.id) } catch { profiles.removeAll { $0.id == profile.id }; throw error }
     }
+    // Выбирает профиль.
     public func selectProfile(_ id: UUID) throws {
         guard profiles.contains(where: { $0.id == id }), sessionTabs.allSatisfy({ !$0.unsaved && !$0.loading }),
               !manualSessions.contains(activeSession) else { throw WorkspaceBrowserError.denied }
@@ -21,11 +25,14 @@ extension WorkspaceBrowserController {
         if let selectedID { try select(selectedID) }
     }
     public var selectedProfileID: UUID { sessionProfiles[activeSession] ?? legacyProfileID }
+    // Сохраняет сеанс.
     func store(for session: WorkspaceBrowserSessionKey) -> WKWebsiteDataStore {
         guard let id = sessionProfiles[session], id != legacyProfileID else { return dataStore }
         return WKWebsiteDataStore(forIdentifier: id)
     }
+    // Возвращает `browserProfiles` для `WorkspaceBrowserController`.
     public func browserProfiles() async -> [WorkspaceBrowserProfileInfo] { profiles }
+    // Копирует данные для `copyCookies` с учётом `transfer`.
     public func copyCookies(_ transfer: WorkspaceCardContent.CookieTransfer) async throws -> Int {
         guard dataStore.isPersistent, profiles.contains(where: { $0.id == transfer.sourceProfileID }), profiles.contains(where: { $0.id == transfer.destinationProfileID }),
               transfer.sourceProfileID != transfer.destinationProfileID, !transfer.domains.isEmpty else { throw WorkspaceBrowserError.denied }

@@ -2,6 +2,6 @@
 
 Порт доступа к Git. Определяет операции чтения репозитория, применения изменений, работы с изолированными каталогами и удалённым репозиторием.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/GitGateway.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/GitGateway.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/GitGateway.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/GitGateway.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).

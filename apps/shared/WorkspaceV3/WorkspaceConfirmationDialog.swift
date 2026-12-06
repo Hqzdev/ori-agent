@@ -1,9 +1,12 @@
+// Использует общую панель подтверждения для действий с последствиями.
+
 import OriDesign
 import SwiftUI
 
 /// Application confirmations use the same opaque surfaces as editors. OS permission
 /// prompts and document pickers remain owned by the operating system.
 extension View {
+    // Формирует `workspaceConfirmationDialog` для показа на экране.
     func workspaceConfirmationDialog<Actions: View, Message: View>(_ title: String, isPresented: Binding<Bool>,
         titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> Actions,
         @ViewBuilder message: @escaping () -> Message) -> some View {
@@ -11,10 +14,12 @@ extension View {
             WorkspaceConfirmationPanel(title: title, isPresented: isPresented, actions: actions, message: message)
         }
     }
+    // Формирует `workspaceConfirmationDialog` для показа на экране.
     func workspaceConfirmationDialog<Actions: View>(_ title: String, isPresented: Binding<Bool>,
         titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> Actions) -> some View {
         workspaceConfirmationDialog(title, isPresented: isPresented, actions: actions, message: { EmptyView() })
     }
+    // Формирует `workspaceConfirmationDialog` для показа на экране.
     func workspaceConfirmationDialog<Data, Actions: View, Message: View>(_ title: String, isPresented: Binding<Bool>,
         titleVisibility: Visibility = .automatic, presenting data: Data?, @ViewBuilder actions: @escaping (Data) -> Actions,
         @ViewBuilder message: @escaping (Data) -> Message) -> some View {
@@ -24,6 +29,7 @@ extension View {
             }
         }
     }
+    // Формирует `workspaceConfirmationDialog` для показа на экране.
     func workspaceConfirmationDialog<Data, Actions: View>(_ title: String, isPresented: Binding<Bool>,
         titleVisibility: Visibility = .automatic, presenting data: Data?, @ViewBuilder actions: @escaping (Data) -> Actions) -> some View {
         workspaceConfirmationDialog(title, isPresented: isPresented, presenting: data, actions: actions, message: { _ in EmptyView() })
@@ -55,6 +61,8 @@ private struct WorkspaceConfirmationPanel<Actions: View, Message: View>: View {
 /// Trigger before dismissal: actions may depend on the selected record in the binding.
 private struct WorkspaceConfirmationActionStyle: PrimitiveButtonStyle {
     let close: () -> Void
+    // Формирует представление `WorkspaceConfirmationActionStyle` из содержимого и состояния
+    // элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role) { configuration.trigger(); close() } label: {
             configuration.label.frame(maxWidth: .infinity)

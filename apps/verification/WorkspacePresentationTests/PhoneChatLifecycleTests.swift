@@ -1,3 +1,5 @@
+// Проверяет переходы состояния разговора при действиях пользователя на iPhone.
+
 import OriDomain
 import OriWorkspace
 import SwiftUI
@@ -8,6 +10,7 @@ import XCTest
 /// preview store. Never opens or changes the signed-in user's workspace.
 @MainActor
 final class PhoneChatLifecycleTests: XCTestCase {
+    // Проверяет черновик в сценарии `testPullToRefreshSynchronizesChatsAndPreservesDraftOnFailure`.
     func testPullToRefreshSynchronizesChatsAndPreservesDraftOnFailure() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))
@@ -48,6 +51,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testRootProvidesStoreWithoutAnAncestorEnvironment`.
     func testRootProvidesStoreWithoutAnAncestorEnvironment() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previousWindow = scene.windows.first(where: \.isKeyWindow)
@@ -63,6 +67,8 @@ final class PhoneChatLifecycleTests: XCTestCase {
         }
     }
 
+    // Проверяет, что реализация сохраняет состояние между действиями в сценарии
+    // `testEachAgentKeepsOneChatAcrossRepeatedOpenAndPickerChanges`.
     func testEachAgentKeepsOneChatAcrossRepeatedOpenAndPickerChanges() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))
@@ -107,6 +113,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testThinkingDotsActuallyAnimate`.
     func testThinkingDotsActuallyAnimate() async throws {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -119,6 +126,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         window.makeKeyAndVisible()
         defer { window.isHidden = true; window.rootViewController = nil; previousWindow?.makeKeyAndVisible() }
         await settle(window)
+        // Захватывает результат операции `capture`.
         func capture() -> Data? {
             UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
                 host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
@@ -130,6 +138,8 @@ final class PhoneChatLifecycleTests: XCTestCase {
         XCTAssertNotEqual(first, second, "Thinking dots must change size and brightness over time")
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testReplyStaysBehindThinkingIndicatorUntilFinished`.
     func testReplyStaysBehindThinkingIndicatorUntilFinished() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let channel = AsyncThrowingStream<ChatModelEvent, Error>.makeStream()
@@ -171,6 +181,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testRapidTabChangesAndDraftEdits`.
     func testRapidTabChangesAndDraftEdits() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))
@@ -201,6 +212,8 @@ final class PhoneChatLifecycleTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testPinnedChatsOnlyAppearInTheTopStripAndReturnWhenUnpinned`.
     func testPinnedChatsOnlyAppearInTheTopStripAndReturnWhenUnpinned() async throws {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         let ids = store.snapshot.conversations.map(\.metadata.id)
@@ -232,6 +245,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         XCTAssertEqual(store.snapshot.conversations.count, ids.count)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testDeletePinnedAndLastChatsThenSwitchTabs`.
     func testDeletePinnedAndLastChatsThenSwitchTabs() async throws {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         // Presentation fixtures may contain only archived pins. Explicitly seed
@@ -292,12 +306,14 @@ final class PhoneChatLifecycleTests: XCTestCase {
         }
     }
 
+    // Фиксирует данные для `settle` с учётом `window`.
     private func settle(_ window: UIWindow) async {
         window.layoutIfNeeded()
         try? await _Concurrency.Task.sleep(for: .milliseconds(120))
         window.layoutIfNeeded()
     }
 
+    // Прикрепляет данные для `attach` с учётом `window`.
     private func attach(_ window: UIWindow, name: String) {
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
@@ -308,6 +324,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         add(attachment)
     }
 
+    // Обрабатывает `assertRowCount` с данными `expected`, `window`.
     private func assertRowCount(_ expected: Int, in window: UIWindow, file: StaticString = #filePath, line: UInt = #line) async {
         let deadline = Date().addingTimeInterval(2)
         var counts: [Int] = []
@@ -322,6 +339,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
         XCTFail("Expected \(expected) rows, mounted lists: \(counts)", file: file, line: line)
     }
 
+    // Формирует `collections` для показа на экране.
     private func collections(in view: UIView) -> [UICollectionView] {
         (view as? UICollectionView).map { [$0] } ?? view.subviews.flatMap { collections(in: $0) }
     }
@@ -329,6 +347,7 @@ final class PhoneChatLifecycleTests: XCTestCase {
 
 private struct ControlledPhoneReply: ChatModel {
     let events: AsyncThrowingStream<ChatModelEvent, Error>
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> { events }
 }
 
@@ -339,11 +358,15 @@ private final class RefreshablePhoneWorkspace: WorkspaceService, WorkspaceComman
     private(set) var refreshCount = 0
     var failure: (any Error)?
 
+    // Создаёт `RefreshablePhoneWorkspace` с переданными зависимостями для выполнения его операций.
     init(local: LocalWorkspaceService) { self.local = local }
+    // Загружает рабочее пространство.
     func load() async throws -> WorkspaceSnapshot? { try await local.load() }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         try await local.execute(request, snapshot: snapshot)
     }
+    // Синхронизирует аккаунт.
     func synchronizeAccount() async throws {
         refreshCount += 1
         if let failure { throw failure }

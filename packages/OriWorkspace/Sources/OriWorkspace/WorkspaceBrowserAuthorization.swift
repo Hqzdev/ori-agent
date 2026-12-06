@@ -1,3 +1,5 @@
+// Определяет, когда агенту доступна операция в браузере, с учётом выданных прав.
+
 import CryptoKit
 import Foundation
 import Security
@@ -16,6 +18,8 @@ public struct WorkspaceBrowserAuthorization: Sendable {
     private let state: String
     private let verifier: String
     private let clientID: String
+    // Создаёт `WorkspaceBrowserAuthorization` с указанными значениями `loginURL`, `platform`,
+    // `registering`.
     public init(loginURL: URL, platform: String, registering: Bool = false) throws {
         guard loginURL.scheme == "https", loginURL.host != nil, loginURL.user == nil, loginURL.password == nil,
               loginURL.fragment == nil, loginURL.query == nil, ["macos", "ios"].contains(platform) else {
@@ -31,6 +35,7 @@ public struct WorkspaceBrowserAuthorization: Sendable {
             .init(name: "code_challenge_method", value: "S256"), .init(name: "intent", value: registering ? "register" : "login")]
         url = components.url!
     }
+    // Обменивает обратный вызов.
     public func exchange(callback: URL) throws -> WorkspaceBrowserTokenExchange {
         guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
               components.scheme == callbackURL.scheme, components.host == nil, components.path == callbackURL.path,
@@ -44,11 +49,13 @@ public struct WorkspaceBrowserAuthorization: Sendable {
         }
         return .init(code: code, codeVerifier: verifier, clientID: clientID, redirectURI: callbackURL.absoluteString)
     }
+    // Возвращает результат `random` для текущего состояния `WorkspaceBrowserAuthorization`.
     private static func random() throws -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { throw WorkspaceCloudError.invalidConfiguration }
         return base64URL(Data(bytes))
     }
+    // Определяет результат `base64URL` по `data`.
     private static func base64URL(_ data: Data) -> String {
         data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }

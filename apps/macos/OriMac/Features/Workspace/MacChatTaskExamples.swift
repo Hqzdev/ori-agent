@@ -1,3 +1,5 @@
+// Хранит примеры запросов, предлагаемых пользователю в начале работы.
+
 import OriDesign
 import OriDomain
 import Foundation
@@ -7,7 +9,9 @@ struct MacChatTaskExample {
     let prompt: String
     let glyph: OriGlyph
 
+    // Преобразует входные данные в результат `suggestions`.
     static func suggestions(for agent: OriV3.AgentProfile?, skills: [String], group: Bool, russian: Bool) -> [Self] {
+        // Возвращает задачу по `glyph`.
         func task(_ glyph: OriGlyph, _ ru: String, _ en: String, _ ruPrompt: String, _ enPrompt: String) -> Self {
             .init(title: russian ? ru : en, prompt: russian ? ruPrompt : enPrompt, glyph: glyph)
         }
@@ -29,6 +33,7 @@ struct MacChatTaskExample {
             let title = WorkspaceCopy.text(skill, language: russian ? "ru" : "en")
             return Self(title: title, prompt: russian ? "Помоги с задачей «\(title)». Уточни, какие материалы нужны для начала." : "Help me with this task: \(title). Ask what information you need to get started.", glyph: .skill)
         }
+        // Определяет результат `specialtyTasks` по `specialty`.
         func specialtyTasks(for specialty: Specialty?) -> [Self] {
             switch specialty {
             case .editor:
@@ -98,6 +103,7 @@ struct MacChatTaskExample {
             }
         }
 
+        // Создаёт `Specialty` из `agent`.
         init?(_ agent: OriV3.AgentProfile) {
             for field in [agent.roleId, agent.name, agent.instructions] {
                 if let match = Self.allCases.first(where: { role in role.keywords.contains(where: field.localizedCaseInsensitiveContains) }) {

@@ -1,3 +1,5 @@
+// Связывает пользовательские настройки уведомлений с доступными возможностями iPhone.
+
 import OriDomain
 import OriDesign
 import SwiftUI

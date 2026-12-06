@@ -1,3 +1,5 @@
+// Преобразует запросы модели в вызовы браузерных инструментов.
+
 import OriDomain
 import Foundation
 
@@ -7,20 +9,24 @@ public struct WorkspaceBrowserTools: WorkspaceToolExecuting {
     private let identity: WorkspaceIdentity
     private let files: WorkspaceFileService
     private let confirm: @Sendable (String, String) async throws -> Bool
+    // Создаёт `WorkspaceBrowserTools` с переданными зависимостями для выполнения его операций.
     public init(service: WorkspaceBrowserService, repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService,
                 confirm: @escaping @Sendable (String, String) async throws -> Bool) {
         self.service = service; self.repository = repository; self.identity = identity; self.files = files; self.confirm = confirm
     }
     public var definitions: [ChatToolDefinition] { WorkspaceBrowserCatalog.definitions }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         try await service.availableDefinitions(context: context)
     }
+    // Определяет результат `invalidArgumentsResult` по `call`.
     public func invalidArgumentsResult(for call: ChatToolCall) -> ChatJSON? {
         .object(["state": .string("failed"), "error": .string("invalid_arguments"),
                  "instruction": .string(call.name == "browser_attach"
                     ? "Call browser_attach with an empty object to request approval for the selected tab."
                     : "Check the argument schema. For element actions, get IDs from a fresh browser_snapshot.")])
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         do { return try await perform(call, context: context) }
         catch is CancellationError { throw CancellationError() }
@@ -31,6 +37,7 @@ public struct WorkspaceBrowserTools: WorkspaceToolExecuting {
                             "error": .string(failure?.localizedDescription ?? "Действие браузера не выполнено.")])
         }
     }
+    // Выполняет инструменты.
     private func perform(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         let authorized = try await service.authorize(call.name, context: context)
         let actionID = WorkspaceToolCallIdentity.actionID(workspaceID: identity.workspaceID, sourceID: context.sourceMessageID, callID: call.id, scope: .browser)
@@ -172,6 +179,7 @@ public struct WorkspaceBrowserTools: WorkspaceToolExecuting {
         var displayLabel: String? { label.isEmpty ? nil : label }
     }
     private struct Parameters: Codable { let arguments: ChatJSON; let binding: WorkspaceBrowserBinding }
+    // Копирует данные для `copyCookies` с учётом `call`.
     private func copyCookies(_ call: ChatToolCall, context: WorkspaceToolContext, command: WorkspaceBrowserCommand) async throws -> ChatJSON {
         guard case .object(let arguments) = call.arguments,
               case .string(let rawSource) = arguments["source_profile_id"], let sourceID = UUID(uuidString: rawSource),
@@ -225,6 +233,7 @@ public struct WorkspaceBrowserTools: WorkspaceToolExecuting {
             return result
         } catch { try? await permission.finish(commandID: UUID(), invocationID: invocation.resultID, state: .unknown); throw error }
     }
+    // Возвращает результат по `operation`.
     private func result(_ operation: WorkspaceBrowserResult, call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         switch operation {
         case .value(let value): return value

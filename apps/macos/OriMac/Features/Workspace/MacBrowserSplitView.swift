@@ -1,3 +1,5 @@
+// Даёт работать с браузером рядом с разговором в одном окне.
+
 import AppKit
 import SwiftUI
 
@@ -9,6 +11,7 @@ struct MacBrowserSplitLayout {
     static let minimumBrowserWidth: CGFloat = 300
     static let dividerWidth: CGFloat = 8
     let width: CGFloat
+    // Определяет результат `browserWidth` по `requested`.
     func browserWidth(_ requested: CGFloat) -> CGFloat {
         let maximum = max(0, width - Self.minimumChatWidth - Self.dividerWidth)
         return min(maximum, max(min(Self.minimumBrowserWidth, maximum), requested.isFinite ? requested : 500))
@@ -96,6 +99,7 @@ private struct MacBrowserDivider: View {
             .onDisappear { hover(false) }
     }
 
+    // Обрабатывает `hover` с данными `value`.
     private func hover(_ value: Bool) {
         guard value != hovering else { return }
         hovering = value

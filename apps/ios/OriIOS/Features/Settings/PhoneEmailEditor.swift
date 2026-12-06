@@ -1,3 +1,5 @@
+// Даёт изменить адрес в сценарии настроек аккаунта.
+
 import OriDesign
 import Foundation
 import SwiftUI
@@ -33,6 +35,7 @@ struct PhoneEmailEditor: View {
         .onAppear { email = store.profile.contactEmail ?? store.form.account.email; store.error = nil; focused = true }
     }
 
+    // Сохраняет результат операции `save`.
     private func save() {
         let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = value.split(separator: "@", omittingEmptySubsequences: false)

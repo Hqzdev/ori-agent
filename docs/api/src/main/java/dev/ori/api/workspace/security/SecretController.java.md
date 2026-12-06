@@ -2,7 +2,7 @@
 
 Принимает настройки ключа модельного провайдера и SMTP, а также выдаёт список доступных моделей. Делегирует хранение секретов серверным адаптерам.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/security/SecretController.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/security/SecretController.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/security/SecretController.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/security/SecretController.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Транспорт и секреты](index.md).
 

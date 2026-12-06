@@ -2,6 +2,6 @@
 
 Запускает локальные команды Git с параметрами, ограничениями и сбором результата. Используется как низкоуровневый исполнитель адаптеров Git.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/git/GitCommandRunner.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/git/GitCommandRunner.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/git/GitCommandRunner.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/git/GitCommandRunner.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Git и рабочие каталоги](index.md).

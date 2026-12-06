@@ -1,13 +1,17 @@
+// Даёт просматривать и редактировать правила, действующие при работе агента.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspaceRuleProviding { func ruleService() async throws -> WorkspaceRuleService }
+@MainActor protocol WorkspaceRuleProviding { /* Возвращает `ruleService` для `WorkspaceRuleProviding`. */ func ruleService() async throws -> WorkspaceRuleService }
 extension LocalWorkspaceService: WorkspaceRuleProviding {
+    // Получает результат `ruleService` через сервис.
     func ruleService() async throws -> WorkspaceRuleService { .init(repository: repository, identity: try await context()) }
 }
 extension WorkspaceAccountApplicationService: WorkspaceRuleProviding {
+    // Получает результат `ruleService` через сервис.
     func ruleService() async throws -> WorkspaceRuleService {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         return try await local.ruleService()
@@ -63,6 +67,7 @@ struct WorkspaceRulesView: View {
             Button(store.t("Cancel"), role: .cancel) {}
         }
     }
+    // Обновляет работу `WorkspaceRulesView`.
     private func refresh() async {
         do { rules = try await store.ruleCommands?.ruleService().rules() ?? []; failure = nil }
         catch { failure = WorkspaceFailureCopy.message(error) }

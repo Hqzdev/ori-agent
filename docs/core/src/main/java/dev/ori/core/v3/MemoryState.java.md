@@ -2,7 +2,7 @@
 
 Состояния факта памяти от кандидата до активного или удалённого значения.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/MemoryState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/MemoryState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/MemoryState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/MemoryState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

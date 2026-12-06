@@ -1,3 +1,5 @@
+// Позволяет выбрать фон, который применится к разговорам на Mac.
+
 import OriDesign
 import SwiftUI
 
@@ -44,6 +46,7 @@ struct MacChatWallpaperSettings: View {
         .accessibilityHidden(true)
     }
 
+    // Готовит предварительный просмотр сообщение.
     private func previewMessage(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.system(size: 13))
@@ -52,6 +55,7 @@ struct MacChatWallpaperSettings: View {
             .background(MacChatStyle.incoming, in: RoundedRectangle(cornerRadius: 16))
     }
 
+    // Формирует настройки для показа на экране.
     private func swatch(_ option: MacChatWallpaper) -> some View {
         let selected = wallpaper == option
         let title = option.title(russian: russian)

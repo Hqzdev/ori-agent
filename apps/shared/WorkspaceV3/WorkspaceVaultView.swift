@@ -1,10 +1,13 @@
+// Открывает хранилище рабочего пространства и управляет его записями через сервис.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
 import UniformTypeIdentifiers
 
-@MainActor protocol WorkspaceVaultProviding { func vaultService() async throws -> WorkspaceVaultService }
+@MainActor protocol WorkspaceVaultProviding { /* Возвращает `vaultService` для `WorkspaceVaultProviding`. */ func vaultService() async throws -> WorkspaceVaultService }
 extension LocalWorkspaceService: WorkspaceVaultProviding {
+    // Получает результат `vaultService` через сервис.
     func vaultService() async throws -> WorkspaceVaultService {
         if let vault { return vault }
         let ownerID = try await context().ownerID
@@ -14,6 +17,7 @@ extension LocalWorkspaceService: WorkspaceVaultProviding {
     }
 }
 extension WorkspaceAccountApplicationService: WorkspaceVaultProviding {
+    // Получает результат `vaultService` через сервис.
     func vaultService() async throws -> WorkspaceVaultService {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         return try await local.vaultService()
@@ -111,10 +115,12 @@ struct WorkspaceVaultView: View {
         .frame(minWidth: 500, minHeight: 480)
         #endif
     }
+    // Обновляет работу `WorkspaceVaultView`.
     private func refresh() async {
         do { items = try await store.vaultCommands?.vaultService().list() ?? []; failure = nil }
         catch { failure = WorkspaceFailureCopy.message(error) }
     }
+    // Определяет результат `kindTitle` по `kind`.
     private func kindTitle(_ kind: WorkspaceVaultItem.Kind) -> String {
         switch kind {
         case .login: ru ? "Пароль" : "Login"
@@ -123,6 +129,7 @@ struct WorkspaceVaultView: View {
         case .apiSecret: ru ? "Ключ API" : "API key"
         }
     }
+    // Определяет результат `symbol` по `kind`.
     private func symbol(_ kind: WorkspaceVaultItem.Kind) -> String {
         switch kind { case .login: "key"; case .card: "creditcard"; case .contact: "person.crop.circle"; case .apiSecret: "lock" }
     }
@@ -169,6 +176,7 @@ private struct WorkspaceVaultEditor: View {
         .frame(minWidth: 480, minHeight: 460)
         #endif
     }
+    // Выполняет данные для `perform` с учётом `deleting`.
     private func perform(deleting: Bool) {
         guard let commands = store.vaultCommands, !working else { return }
         working = true

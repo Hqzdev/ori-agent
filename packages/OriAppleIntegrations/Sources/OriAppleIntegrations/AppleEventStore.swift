@@ -1,3 +1,5 @@
+// Превращает операции Ori над календарями и напоминаниями в вызовы EventKit.
+
 @preconcurrency import EventKit
 import OriWorkspace
 import Foundation
@@ -5,18 +7,22 @@ import Foundation
 @MainActor
 final class AppleEventStore {
     private let store = EKEventStore()
+    // Проверяет право выполнить `authorize` с параметром `plugin`.
     func authorize(_ plugin: ApplePluginID) async throws {
         let granted = try await plugin == .calendar ? store.requestFullAccessToEvents() : store.requestFullAccessToReminders()
         guard granted else { throw AppleIntegrationError.permissionDenied }
     }
+    // Проверяет условие `authorized` для `plugin`.
     func authorized(_ plugin: ApplePluginID) -> Bool {
         EKEventStore.authorizationStatus(for: plugin == .calendar ? .event : .reminder) == .fullAccess
     }
+    // Преобразует входные данные в результат `resources`.
     func resources(_ plugin: ApplePluginID) -> [AppleResource] {
         store.calendars(for: plugin == .calendar ? .event : .reminder).map {
             .init(id: $0.calendarIdentifier, name: $0.title + " · " + $0.source.title + ($0.allowsContentModifications ? "" : " · Только чтение"))
         }
     }
+    // Готовит предварительный просмотр инструмент.
     func preview(_ tool: AppleTool, arguments a: AppleArguments) throws -> ChatJSON {
         let resource = try a.required("resource_id")
         if tool.plugin == .calendar {
@@ -25,6 +31,7 @@ final class AppleEventStore {
         guard let reminder = store.calendarItem(withIdentifier: try a.required("id")) as? EKReminder, reminder.calendar.calendarIdentifier == resource else { throw AppleIntegrationError.missingResource }
         return Self.reminderJSON(reminder)
     }
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments a: AppleArguments) async throws -> ChatJSON {
         guard authorized(tool.plugin), let calendar = store.calendar(withIdentifier: try a.required("resource_id")) else {
             throw AppleIntegrationError.permissionDenied
@@ -61,6 +68,7 @@ final class AppleEventStore {
         try store.save(reminder, commit: true)
         return Self.reminderJSON(reminder)
     }
+    // Возвращает событие по `operation`.
     private func event(_ operation: String, calendar: EKCalendar, a: AppleArguments) throws -> ChatJSON {
         if operation == "list" {
             let start = try a.date("start"), end = try a.date("end")
@@ -84,6 +92,7 @@ final class AppleEventStore {
         try store.save(event, span: .thisEvent, commit: true)
         return eventJSON(event)
     }
+    // Определяет событие.
     private func resolveEvent(_ a: AppleArguments, resource: String) throws -> EKEvent {
         let id = try a.required("id")
         if a["occurrence_start"] != nil {
@@ -97,12 +106,14 @@ final class AppleEventStore {
         guard !event.hasRecurrenceRules else { throw AppleIntegrationError.system("Для повторяющегося события укажите occurrence_start из результатов поиска.") }
         return event
     }
+    // Определяет результат `eventJSON` по `event`.
     private func eventJSON(_ event: EKEvent) -> ChatJSON {
         appleObject(["id": event.eventIdentifier ?? "", "resource_id": event.calendar.calendarIdentifier,
             "title": event.title ?? "", "start": ISO8601DateFormatter().string(from: event.startDate),
             "occurrence_start": ISO8601DateFormatter().string(from: event.startDate),
             "end": ISO8601DateFormatter().string(from: event.endDate), "notes": event.notes ?? "", "location": event.location ?? ""])
     }
+    // Преобразует входные данные в результат `reminderJSON`.
     nonisolated private static func reminderJSON(_ reminder: EKReminder) -> ChatJSON {
         appleObject(["id": reminder.calendarItemIdentifier, "resource_id": reminder.calendar.calendarIdentifier,
             "title": reminder.title ?? "", "notes": reminder.notes ?? "", "completed": String(reminder.isCompleted),

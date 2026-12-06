@@ -1,3 +1,5 @@
+// Выбирает сведения для дополнительной панели активного рабочего пространства.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -70,6 +72,7 @@ struct MacWorkspaceInspector: View {
         }.background(WorkspaceStyle.canvas)
     }
 
+    // Планирует данные для `scheduleDescription` с учётом `routine`.
     private func scheduleDescription(_ routine: OriV3.Automation) -> String {
         guard routine.enabled else { return store.t("Paused") }
         if Set(routine.weekdays) == Set(1...7) { return store.t("Every day") + " · " + routine.localTime }
@@ -81,6 +84,7 @@ struct MacWorkspaceInspector: View {
         }.joined(separator: ", ") + " · " + routine.localTime
     }
 
+    // Создаёт расписание.
     private func createSchedule() {
         store.form.schedule = WorkspaceScheduleForm()
         store.form.schedule.agentID = agent?.metadata.id

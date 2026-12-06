@@ -2,6 +2,6 @@
 
 Порт очистки внешних каталогов, созданных для работы с проектом. Адаптер возвращает результат очистки, который прикладной сервис может записать.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/WorkspaceCleaner.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/WorkspaceCleaner.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/WorkspaceCleaner.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/WorkspaceCleaner.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).

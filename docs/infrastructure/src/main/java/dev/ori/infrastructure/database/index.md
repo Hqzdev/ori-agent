@@ -2,7 +2,7 @@
 
 Транзакционный адаптер проектов, запусков, спецификаций и задач раннего API.
 
-[Папка исходников](../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/database) · [Оглавление модуля](../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/database) · [Оглавление модуля](../../../../../../../README.md)
 
 ## Файлы
 

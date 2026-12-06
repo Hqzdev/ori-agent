@@ -1,7 +1,10 @@
+// Проверяет, как ссылки сообщения указывают на сохраняемые результаты рабочего пространства.
+
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии `resultLinksOnlyResolveStableArtifactIDs`.
 @Test func resultLinksOnlyResolveStableArtifactIDs() throws {
     let id = UUID(), url = WorkspaceResultLink.url(for: id)
     #expect(WorkspaceResultLink.artifactID(from: url) == id)
@@ -10,6 +13,8 @@ import Testing
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `resultWebsiteCardsComeOnlyFromActualCredentialFreeLinksAndAreBounded`.
 @Test func resultWebsiteCardsComeOnlyFromActualCredentialFreeLinksAndAreBounded() {
     let text = "[Gallery](https://example.com/gallery) [Again](https://example.com/gallery) [Doc](blot-file://" + UUID().uuidString + ") [Secret](https://user:password@example.com/) [Two](https://example.com/two) [Three](https://example.com/three) [Four](https://example.com/four)"
     let cards = WorkspaceResultLink.websites(in: text)

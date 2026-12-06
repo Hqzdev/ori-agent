@@ -1,3 +1,5 @@
+// Связывает рабочее пространство с облачным API подписок и оплаты.
+
 import CryptoKit
 import Foundation
 
@@ -28,6 +30,7 @@ public actor WorkspaceBillingClient {
     private let authorization: any WorkspaceCloudAuthorization
     private let session: URLSession
     private let credentials: any WorkspaceCredentialStore
+    // Создаёт `WorkspaceBillingClient` с переданными зависимостями для выполнения его операций.
     public init(authorization: any WorkspaceCloudAuthorization, credentials: any WorkspaceCredentialStore) {
         self.credentials = credentials
         self.authorization = authorization
@@ -36,12 +39,14 @@ public actor WorkspaceBillingClient {
         configuration.timeoutIntervalForRequest = 30
         session = URLSession(configuration: configuration, delegate: BillingNoRedirects(), delegateQueue: nil)
     }
+    // Получает результат `overview` через сервис с параметрами `includePayments`.
     public func overview(includePayments: Bool = true) async throws -> WorkspaceBillingOverview {
         let data = try await request(includePayments ? "overview" : "overview?view=subscription", method: "GET")
         let result = try JSONDecoder().decode(WorkspaceBillingOverview.self, from: data)
         guard ["free", "premium", "super", "ultra", "team"].contains(result.plan), result.payments.count <= 100 else { throw WorkspaceCloudError.invalidResponse }
         return result
     }
+    // Отменяет работу `WorkspaceBillingClient`.
     public func cancel() async throws { _ = try await request("subscription", method: "DELETE") }
     #if os(macOS)
     private static let platform = "macos"
@@ -50,6 +55,7 @@ public actor WorkspaceBillingClient {
     #endif
     public static var callbackScheme: String { "blot-agent-" + platform }
 
+    // Запускает данные для `startCheckout` с учётом `cardID`.
     public func startCheckout(cardID: UUID? = nil) async throws -> URL {
         let verifier = SymmetricKey(size: .bits256).withUnsafeBytes { Self.base64URL(Data($0)) }
         let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
@@ -69,6 +75,7 @@ public actor WorkspaceBillingClient {
         url.queryItems = items
         return url.url!
     }
+    // Получает результат `redeem` через сервис с параметрами `url`.
     public func redeem(_ url: URL) async throws -> UUID? {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard url.scheme == Self.callbackScheme, url.host == "billing", url.path == "/return",
@@ -81,9 +88,11 @@ public actor WorkspaceBillingClient {
         try await credentials.remove("billing-return-" + id.uuidString)
         return try JSONDecoder().decode(Result.self, from: result).cardID
     }
+    // Определяет результат `base64URL` по `data`.
     private static func base64URL(_ data: Data) -> String {
         data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
+    // Запрашивает адрес сервиса.
     private func request(_ endpoint: String, method: String, fields: [String: String]? = nil) async throws -> Data {
         var request = URLRequest(url: URL(string: "https://blot-agent.vercel.app/app/api/billing/" + endpoint)!)
         request.httpMethod = method
@@ -99,5 +108,6 @@ public actor WorkspaceBillingClient {
     }
 }
 private final class BillingNoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }

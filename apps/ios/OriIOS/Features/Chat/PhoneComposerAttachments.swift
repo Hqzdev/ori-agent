@@ -1,3 +1,5 @@
+// Показывает вложения до отправки, пока их ещё можно удалить из черновика.
+
 import OriDesign
 import QuickLook
 import SwiftUI
@@ -29,6 +31,7 @@ struct PhoneComposerAttachments: View {
         }
     }
 
+    // Формирует вложения для показа на экране.
     private func photo(_ url: URL) -> some View {
         ZStack(alignment: .topTrailing) {
             Button { preview = url } label: {
@@ -45,6 +48,7 @@ struct PhoneComposerAttachments: View {
         }
     }
 
+    // Показывает файл в нужной части интерфейса.
     private func file(_ url: URL) -> some View {
         HStack(spacing: 0) {
             Button { preview = url } label: {
@@ -60,6 +64,7 @@ struct PhoneComposerAttachments: View {
         .background(WorkspaceStyle.surface, in: Capsule())
     }
 
+    // Удаляет адрес.
     private func remove(_ url: URL) {
         withKAnimation(reduceMotion) { urls.removeAll { $0 == url } }
     }

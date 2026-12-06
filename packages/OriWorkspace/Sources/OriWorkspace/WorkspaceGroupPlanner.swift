@@ -1,3 +1,5 @@
+// Формирует план работы группы на основе запроса и доступных участников.
+
 import OriDomain
 import Foundation
 
@@ -6,10 +8,12 @@ public struct WorkspaceGroupPlanner: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let pool: WorkspaceExecutorPool
+    // Создаёт `WorkspaceGroupPlanner` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, pool: WorkspaceExecutorPool) {
         self.repository = repository; self.identity = identity; self.pool = pool
     }
 
+    // Возвращает план по `source`.
     public func plan(source: OriV3.Message, responseID: UUID, request: ChatModelRequest,
                      model: any ChatModel, configuration: OriV3.AgentConfigurationRevision,
                      memberIDs: Set<UUID>, budgetTokenLimit: Int) async throws -> WorkspaceGroupPlan {
@@ -17,6 +21,7 @@ public struct WorkspaceGroupPlanner: Sendable {
             model: model, configuration: configuration, budgetTokenLimit: budgetTokenLimit), memberIDs: memberIDs)
     }
 
+    // Возвращает текст по `source`.
     public func text(source: OriV3.Message, responseID: UUID, request: ChatModelRequest,
                      model: any ChatModel, configuration: OriV3.AgentConfigurationRevision,
                      budgetTokenLimit: Int) async throws -> String {

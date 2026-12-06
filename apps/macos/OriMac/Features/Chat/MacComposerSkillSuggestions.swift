@@ -1,3 +1,5 @@
+// Показывает подходящие навыки, пока пользователь готовит запрос.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -7,6 +9,7 @@ struct MacComposerSkillQuery {
     let range: Range<String.Index>
     let text: String
 
+    // Создаёт `MacComposerSkillQuery` с указанными значениями `draft`, `selection`.
     init?(draft: String, selection: TextSelection?) {
         let caret: String.Index
         switch selection?.indices {
@@ -66,6 +69,7 @@ struct MacComposerSkillSuggestions: View {
             .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    // Формирует `skillLabel` для показа на экране.
     private func skillLabel(_ title: String) -> some View {
         Label { Text(title) } icon: { OriIcon(.skill, size: OriIconSize.control) }
     }

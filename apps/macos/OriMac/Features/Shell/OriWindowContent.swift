@@ -1,3 +1,5 @@
+// Собирает содержимое окна Ori из активного состояния приложения.
+
 import OriDesign
 import SwiftUI
 

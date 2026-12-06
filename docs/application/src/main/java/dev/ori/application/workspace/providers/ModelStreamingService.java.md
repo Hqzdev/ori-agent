@@ -2,7 +2,7 @@
 
 Передаёт запрос провайдеру и записывает порции ответа в состояние генерации. Связывает поток модели с сообщениями в локальном workspace.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/providers/ModelStreamingService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/providers/ModelStreamingService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/providers/ModelStreamingService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/providers/ModelStreamingService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Настройки и поток модели](index.md).
 

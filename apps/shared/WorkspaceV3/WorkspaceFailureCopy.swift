@@ -1,8 +1,11 @@
+// Преобразует ошибки рабочего пространства в текст, понятный пользователю.
+
 import OriWorkspace
 import Foundation
 
 /// Product errors contain no remote response bodies, tokens, addresses or secret values.
 enum WorkspaceFailureCopy {
+    // Подбирает сообщение для отображения с учётом `error`.
     static func message(_ error: any Error) -> String {
         if error is WorkspaceFileError { return WorkspaceFileFailure.text(error, russian: true) }
         if error as? WorkspaceTaskExecutionError == .uncertainToolResult {

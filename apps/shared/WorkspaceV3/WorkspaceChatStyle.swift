@@ -1,3 +1,5 @@
+// Задаёт общие правила оформления сообщений для интерфейсов чата.
+
 import OriDesign
 import OriDomain
 import Foundation
@@ -7,6 +9,7 @@ import SwiftUI
 enum WorkspaceChatStyle {
     static let avatarBaseline = VerticalAlignment(AvatarAlignment.self)
 
+    // Определяет результат `outgoing` по `agent`, `group`.
     static func outgoing(agent: OriV3.AgentProfile?, group: Bool, environment: EnvironmentValues) -> Color {
         guard !group, let agent else { return Color(white: 0.065) }
         var paletteEnvironment = environment
@@ -18,12 +21,15 @@ enum WorkspaceChatStyle {
         return Color(red: red * shade, green: green * shade, blue: blue * shade)
     }
 
+    // Определяет результат `contrast` по `red`, `green`.
     private static func contrast(_ red: Double, _ green: Double, _ blue: Double) -> Double {
+        // Определяет результат `linear` по `value`.
         func linear(_ value: Double) -> Double { value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
         return 1.05 / (0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) + 0.05)
     }
 
     private struct AvatarAlignment: AlignmentID {
+        // Определяет результат `defaultValue` по `context`.
         static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.bottom] }
     }
 }

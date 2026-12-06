@@ -1,12 +1,16 @@
+// Проверяет жест выбора сообщения для ответа на Mac.
+
 import Foundation
 
 @main enum VerifyReplySwipe {
     static var checks = 0
+    // Проверяет входные данные по `value` и отклоняет неподходящие значения.
     static func check(_ value: @autoclosure () -> Bool, _ title: String) {
         guard value() else { fatalError(title) }
         checks += 1
     }
 
+    // Запускает сценарий `VerifyReplySwipe` из точки входа.
     static func main() {
         check(MacTeamReplySwipeState.trackpadDelta(80, naturalScrolling: true) == -80,
               "fingers right moves the bubble left with natural scrolling")

@@ -1,3 +1,5 @@
+// Задаёт общие стили взаимодействия для элементов командного интерфейса.
+
 import OriDesign
 import SwiftUI
 
@@ -45,6 +47,7 @@ struct MacTeamNavigationButton<Label: View>: View {
 }
 
 struct MacTeamTextFieldStyle: TextFieldStyle {
+    // Формирует `_body` для показа на экране.
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration.textFieldStyle(OriTextFieldStyle())
     }
@@ -52,6 +55,7 @@ struct MacTeamTextFieldStyle: TextFieldStyle {
 
 struct MacTeamSwitchStyle: ToggleStyle {
     var showsLabel = true
+    // Формирует представление `MacTeamSwitchStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         Toggle(isOn: configuration.$isOn) { configuration.label }
             .toggleStyle(OriToggleStyle(showsLabel: showsLabel))
@@ -59,6 +63,8 @@ struct MacTeamSwitchStyle: ToggleStyle {
 }
 
 struct MacTeamCheckboxStyle: ToggleStyle {
+    // Формирует представление `MacTeamCheckboxStyle` из содержимого и состояния элемента
+    // управления.
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
@@ -85,6 +91,7 @@ struct MacTeamCheckboxStyle: ToggleStyle {
 }
 
 extension View {
+    // Формирует `teamControls` для показа на экране.
     func teamControls() -> some View {
         self.tint(OriColor.inverse)
             .textFieldStyle(MacTeamTextFieldStyle())

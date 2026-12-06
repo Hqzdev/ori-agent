@@ -1,3 +1,5 @@
+// Хранит введённые пользователем значения до отправки команды сервису.
+
 import OriWorkspace
 import OriDomain
 import Foundation
@@ -91,6 +93,7 @@ struct WorkspaceForm {
     var messageContext = WorkspaceMessageContext()
 
     /// Auth credentials cannot leak into a message, schedule or MCP operation.
+    /// Запрашивает входные данные.
     func requestInput(for action: WorkspaceAction) -> WorkspaceForm {
         var input = WorkspaceForm()
         switch action {

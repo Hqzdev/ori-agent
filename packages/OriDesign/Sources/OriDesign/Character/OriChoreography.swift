@@ -1,3 +1,5 @@
+// Задаёт последовательности движений для реакций персонажа.
+
 import Foundation
 
 /// Small authored scenes. Randomness affects expression direction, never the pacing.
@@ -29,5 +31,6 @@ nonisolated struct OriChoreography {
 
     var next: Beat { beats[index] }
 
+    // Продвигает результат операции `advance`.
     mutating func advance() { index = (index + 1) % beats.count }
 }

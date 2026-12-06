@@ -1,3 +1,5 @@
+// Собирает примеры входных карточек для повторяемых проверок интерфейса.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -17,6 +19,7 @@ enum ConversationCardSamples {
         subject: "Moving Friday’s design review to 2 PM",
         body: "Hi Sarah,\n\nCould we move Friday’s design review from 11 AM to 2 PM? A client call came up and I don’t want to rush our discussion.\n\nThanks,\nPeng")
 
+    // Возвращает результат `samples` для текущего состояния `ConversationCardSamples`.
     static func samples() throws -> [Sample] {
         guard let checkout = URL(string: "https://blot-agent.vercel.app/app/pricing"), let pullRequest = URL(string: "https://example.org/pull/42") else { throw WorkspaceStorageError.invalidParameters }
         return [
@@ -35,6 +38,7 @@ enum ConversationCardSamples {
             .init(reference: "09-widget-11", content: .mailFailure(.init(draft: draft, detail: "Mail didn't confirm sending. Your draft is saved.", outcomeUnknown: true))),
         ]
     }
+    // Возвращает карточку по `sample`.
     static func card(_ sample: Sample, index: Int, state: String = "pending", response: WorkspaceCardResponse? = nil) throws -> OriV3.ConversationCard {
         let id = UUID(uuidString: String(format: "63000000-0000-4000-8000-%012d", 100 + index))!
         let now = Date()
@@ -43,6 +47,7 @@ enum ConversationCardSamples {
             payloadJSON: String(decoding: JSONEncoder().encode(sample.content), as: UTF8.self),
             responseJSON: try response.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }, updatedByDeviceId: device)
     }
+    // Сохраняет результат операции `store`.
     static func store() throws -> WorkspaceStore {
         var snapshot = WorkspaceSnapshot()
         snapshot.ownerID = owner; snapshot.localDeviceID = device
@@ -56,6 +61,7 @@ enum ConversationCardSamples {
         store.language = "en"
         return store
     }
+    // Возвращает метаданные по `id`.
     private static func metadata(id: UUID) throws -> OriV3.RecordMetadata {
         try .init(id: id, ownerId: owner, workspaceId: owner, version: 1, createdAt: Date(), updatedAt: Date())
     }

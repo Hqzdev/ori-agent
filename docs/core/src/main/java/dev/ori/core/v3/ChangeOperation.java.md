@@ -2,7 +2,7 @@
 
 Вид операции репликации над записью. Отличает обновление или создание от удаления.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ChangeOperation.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ChangeOperation.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ChangeOperation.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ChangeOperation.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

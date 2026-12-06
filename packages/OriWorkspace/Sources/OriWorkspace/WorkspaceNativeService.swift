@@ -1,3 +1,5 @@
+// Связывает команды ядра с нативным исполнителем на текущем устройстве.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -23,6 +25,7 @@ public actor WorkspaceNativeService {
     private var jobs: [UUID: Job] = [:]
     private var monitors: [UUID: _Concurrency.Task<Void, Never>] = [:]
     private var preparations: [String: (UUID, UUID, ChatJSON)] = [:]
+    // Создаёт `WorkspaceNativeService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, files: WorkspaceFileService,
                 makeExecutor: @escaping @Sendable () -> any NativeExecuting = {
                     #if os(macOS)
@@ -34,20 +37,24 @@ public actor WorkspaceNativeService {
         self.repository = repository; self.identity = identity; self.credentials = credentials; self.files = files; self.makeExecutor = makeExecutor
     }
     private var key: String { "native-projects:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Загружает данные из сервиса для `WorkspaceNativeService`.
     private func load() async throws -> WorkspaceNativeState {
         if let state { return state }
         let data = try await credentials.read(key)
         let value = try data.map { try WorkspaceCoding.decode(WorkspaceNativeState.self, from: $0) } ?? WorkspaceNativeState()
         if state == nil { state = value }; return state ?? value
     }
+    // Сохраняет значение.
     private func save(_ value: WorkspaceNativeState) async throws {
         guard !suspended else { throw NativeExecutionError.unavailable }
         try await credentials.write(WorkspaceCoding.encode(value), name: key); state = value
     }
+    // Проверяет, есть ли проект.
     public func hasCommandApproval(project: WorkspaceNativeProject, context: WorkspaceToolContext, arguments: ChatJSON) async throws -> Bool {
         let digest = SHA256.hash(data: try WorkspaceCoding.encode(arguments)).map { String(format: "%02x", $0) }.joined()
         return try await load().exactApprovals?.contains { $0.projectID == project.id && $0.projectRevision == project.revision && $0.agentID == context.agentID && $0.argumentDigest == digest } ?? false
     }
+    // Обрабатывает `rememberCommandApproval` с данными `project`, `context`.
     public func rememberCommandApproval(project: WorkspaceNativeProject, context: WorkspaceToolContext, arguments: ChatJSON) async throws {
         guard let agentID = context.agentID, try await authorize("process_run", context: context).revision == project.revision else { throw NativeExecutionError.accessDenied }
         let digest = SHA256.hash(data: try WorkspaceCoding.encode(arguments)).map { String(format: "%02x", $0) }.joined()
@@ -58,17 +65,22 @@ public actor WorkspaceNativeService {
         approvals.append(.init(projectID: project.id, projectRevision: project.revision, agentID: agentID, argumentDigest: digest))
         value.exactApprovals = approvals; try await save(value)
     }
+    // Отзывает данные для `revokeCommandApprovals` с учётом `projectID`.
     public func revokeCommandApprovals(projectID: UUID) async throws {
         var value = try await load(); value.exactApprovals?.removeAll { $0.projectID == projectID }; try await save(value)
     }
+    // Возвращает проекты.
     public func projects() async throws -> [WorkspaceNativeProject] { try await load().projects }
+    // Получает результат `selectedProject` через сервис с параметрами `conversationID`.
     public func selectedProject(conversationID: UUID) async throws -> UUID? { try await load().conversations[conversationID.uuidString] }
+    // Выбирает идентификатор проекта.
     public func select(projectID: UUID?, conversationID: UUID) async throws {
         var value = try await load()
         if let projectID { guard value.projects.contains(where: { $0.id == projectID }) else { throw NativeExecutionError.accessDenied } }
         guard try await repository.record(OriV3.Conversation.self, id: conversationID, workspaceID: identity.workspaceID) != nil else { throw NativeExecutionError.accessDenied }
         value.conversations[conversationID.uuidString] = projectID; try await save(value)
     }
+    // Подключает имя.
     @discardableResult
     public func connect(name: String, root: URL, bookmark: Data?, agents: Set<UUID>, trustedClasses: Set<String> = [],
                         variables: [String: String] = [:], gitToken: String = "", gitCredentialURL: String = "", sshAuthSocket: String = "", trustedCLI: Bool) async throws -> UUID {
@@ -103,6 +115,7 @@ public actor WorkspaceNativeService {
         throw NativeExecutionError.unavailable
         #endif
     }
+    // Отключает данные для `disconnect` с учётом `id`.
     public func disconnect(_ id: UUID) async throws {
         guard !mutating else { throw NativeExecutionError.busy }; mutating = true; defer { mutating = false }
         var value = try await load()
@@ -122,6 +135,7 @@ public actor WorkspaceNativeService {
         }
         if let scope = scopes.removeValue(forKey: id) { scope.stopAccessingSecurityScopedResource() }
     }
+    // Обрабатывает `assign` с данными `tx`, `agentID`.
     private static func assign(_ tx: WorkspaceTransaction, agentID: UUID, adding: Bool, trusted: Bool = false) throws {
         guard let agent = try tx.record(OriV3.AgentProfile.self, id: agentID) else {
             if adding { throw WorkspaceStorageError.missingRecord }; return
@@ -137,6 +151,7 @@ public actor WorkspaceNativeService {
             avatarShape: agent.avatarShape, avatarColor: agent.avatarColor, instructions: agent.instructions, modelId: agent.modelId,
             accessMode: trusted && agent.accessMode != .observe ? .trusted_scope : agent.accessMode, configurationId: revisionID), expectedVersion: agent.metadata.version)
     }
+    // Проверяет право выполнить `authorize` с параметром `name`.
     func authorize(_ name: String, context: WorkspaceToolContext) async throws -> WorkspaceNativeProject {
         #if os(macOS)
         guard !suspended, !mutating, let agentID = context.agentID else { throw NativeExecutionError.accessDenied }
@@ -181,10 +196,12 @@ public actor WorkspaceNativeService {
         throw NativeExecutionError.unavailable
         #endif
     }
+    // Возвращает результат `activeExecutor` для текущего состояния `WorkspaceNativeService`.
     private func activeExecutor() throws -> any NativeExecuting {
         guard !suspended else { throw NativeExecutionError.unavailable }
         if let executor { return executor }; let value = makeExecutor(); executor = value; return value
     }
+    // Возвращает команду по `project`.
     func command(project: WorkspaceNativeProject, arguments: ChatJSON = .object([:]), id: UUID = UUID(), git: Bool = false) throws -> NativeCommand {
         let fields = arguments.mcpFields
         var env = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin", "LANG": "en_US.UTF-8"]
@@ -201,28 +218,36 @@ public actor WorkspaceNativeService {
         return NativeCommand(id: id, projectID: project.id, root: project.root, directory: fields["directory"]?.mcpString ?? ".",
             executable: fields["executable"]?.mcpString ?? "/usr/bin/git", arguments: args, environment: env, timeout: timeout)
     }
+    // Выполняет запрос в текущем контексте.
     func perform(_ request: NativeRequest) async throws -> ChatJSON { try await activeExecutor().request(request) }
+    // Обрабатывает `rememberPreparation` с данными `result`, `project`.
     func rememberPreparation(_ result: ChatJSON, project: UUID, source: UUID) {
         if let id = result.mcpFields["preparation_id"]?.mcpString { preparations[id] = (project, source, result) }
         if preparations.count > 200 { preparations.removeAll() }
     }
+    // Определяет результат `preparation` по `id`, `project`.
     func preparation(_ id: String, project: UUID, source: UUID) throws -> ChatJSON {
         guard let value = preparations[id], value.0 == project, value.1 == source else { throw NativeExecutionError.changed }; return value.2
     }
+    // Регистрирует команду.
     func register(command: NativeCommand, context: WorkspaceToolContext, taskID: UUID, invocationID: UUID, project: WorkspaceNativeProject) {
         jobs[command.id] = .init(command: command, taskID: taskID, sourceID: context.sourceMessageID, agentID: context.agentID!, invocationID: invocationID,
             actionOnly: context.taskID == nil, projectRevision: project.revision, secrets: ([project.gitToken] + Array(project.variables.values)).filter { !$0.isEmpty })
         monitors[command.id] = _Concurrency.Task { [weak self] in await self?.monitor(command.id) }
     }
+    // Обрабатывает снимки состояния.
     public func processSnapshots() -> [NativeProcessSnapshot] { jobs.values.compactMap(\.snapshot).sorted { $0.startedAt > $1.startedAt } }
+    // Останавливает процесс.
     public func stopProcess(_ id: UUID) async throws {
         guard let job = jobs[id] else { throw NativeExecutionError.unknown }; _ = try await perform(.init(.stop, command: job.command))
     }
+    // Проверяет идентификатор проекта.
     public func inspect(projectID: UUID, operation: NativeRequest.Operation) async throws -> String {
         guard [.gitStatus, .gitDiff, .gitLog].contains(operation), let project = try await load().projects.first(where: { $0.id == projectID }) else { throw NativeExecutionError.accessDenied }
         let result = try await perform(.init(operation, command: command(project: project, git: true)))
         return String(decoding: try WorkspaceCoding.encode(redact(result, project: project)), as: UTF8.self)
     }
+    // Обрабатывает данные для `process` с учётом `id`.
     func process(_ id: UUID, context: WorkspaceToolContext, stop: Bool) async throws -> ChatJSON {
         guard let job = jobs[id], job.sourceID == context.sourceMessageID, job.agentID == context.agentID,
               context.taskID == nil && job.actionOnly || context.taskID == job.taskID else { throw NativeExecutionError.accessDenied }
@@ -230,6 +255,7 @@ public actor WorkspaceNativeService {
         if let snapshot = jobs[id]?.snapshot { return summary(snapshot) }
         return .object(["process_id": .string(id.uuidString), "state": .string("running")])
     }
+    // Обрабатывает `monitor` с данными `id`.
     private func monitor(_ id: UUID) async {
         defer { monitors[id] = nil }
         guard let job = jobs[id] else { return }
@@ -266,15 +292,18 @@ public actor WorkspaceNativeService {
             try? await permission.finish(commandID: UUID(), invocationID: job.invocationID, state: .unknown)
         }
     }
+    // Возвращает сводку по `value`.
     private func summary(_ value: NativeProcessSnapshot) -> ChatJSON {
         .object(["process_id": .string(value.id.uuidString), "state": .string(value.finishedAt == nil ? "running" : value.state == .succeeded ? "succeeded" : "failed"),
             "process_state": .string(value.state.rawValue), "exitCode": value.exitCode.map { .number(Double($0)) } ?? .null,
             "stdout": .string(String(value.stdout.suffix(8000))), "stderr": .string(String(value.stderr.suffix(8000))),
             "truncated": .bool(value.truncated || value.stdout.count > 8000 || value.stderr.count > 8000)])
     }
+    // Скрывает значение.
     func redact(_ value: ChatJSON, project: WorkspaceNativeProject) -> ChatJSON {
         redact(value, secrets: ([project.gitToken] + Array(project.variables.values)).filter { !$0.isEmpty }, root: project.root)
     }
+    // Скрывает значение.
     private func redact(_ value: ChatJSON, secrets: [String], root: String) -> ChatJSON {
         switch value {
         case .string(let text): return .string(secrets.reduce(text.replacingOccurrences(of: root, with: "[project]")) { $0.replacingOccurrences(of: $1, with: "[redacted]") })
@@ -283,6 +312,7 @@ public actor WorkspaceNativeService {
         default: return value
         }
     }
+    // Выполняет действие `suspend` в `WorkspaceNativeService`.
     public func suspend() async {
         suspended = true
         await executor?.stopAll()
@@ -290,7 +320,9 @@ public actor WorkspaceNativeService {
         executor = nil
         for scope in scopes.values { scope.stopAccessingSecurityScopedResource() }; scopes = [:]
     }
+    // Возобновляет работу `WorkspaceNativeService`.
     public func resume() { suspended = false }
+    // Проверяет условие `checkRemote` для `invocationID`.
     public func checkRemote(invocationID: UUID) async throws -> Bool {
         let projection = try await repository.projection(identity: identity)
         guard let invocation = projection.invocations.first(where: { $0.metadata.id == invocationID && $0.state == .unknown && $0.execution.executorDeviceId == identity.deviceID }),
@@ -309,6 +341,7 @@ public actor WorkspaceNativeService {
             externalID: parameters["commit"], result: String(decoding: try WorkspaceCoding.encode(safe), as: UTF8.self))
         return true
     }
+    // Определяет данные для `resolve` из `invocationID`.
     public func resolve(invocationID: UUID, succeeded: Bool) async throws {
         let projection = try await repository.projection(identity: identity)
         guard let invocation = projection.invocations.first(where: { $0.metadata.id == invocationID && $0.state == .unknown && $0.execution.executorDeviceId == identity.deviceID }),

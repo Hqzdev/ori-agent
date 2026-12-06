@@ -2,7 +2,7 @@
 
 Сопоставление требований с шагами предлагаемого плана.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/requirements) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/requirements) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

@@ -2,7 +2,7 @@
 
 Тесты путей и связей требований с планом.
 
-[Папка исходников](../../../../../../../../../backend/application/src/test/java/dev/ori/application/workspace) · [Оглавление модуля](../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../backend/application/test/dev/ori/application/workspace) · [Оглавление модуля](../../../../../../../README.md)
 
 ## Файлы
 

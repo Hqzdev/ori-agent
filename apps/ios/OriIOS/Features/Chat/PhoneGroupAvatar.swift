@@ -1,3 +1,5 @@
+// Представляет группу в чате с помощью аватаров её участников.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -29,6 +31,7 @@ struct PhoneGroupAvatar: View {
             }
         }.frame(width: size, height: size).accessibilityHidden(true)
     }
+    // Определяет результат `offset` по `index`.
     private func offset(_ index: Int) -> CGSize {
         if agents.count == 2 { return .init(width: size * (index == 0 ? -0.16 : 0.16), height: size * (index == 0 ? -0.16 : 0.16)) }
         if agents.count == 3 {

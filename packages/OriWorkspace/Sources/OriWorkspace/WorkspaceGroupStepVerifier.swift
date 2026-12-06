@@ -1,10 +1,14 @@
+// Проверяет результат отдельного шага перед продолжением плана группы.
+
 import OriDomain
 import Foundation
 
 /// Evaluates one member's complete brief against only that execution's replies and tool evidence.
 public struct WorkspaceGroupStepVerifier: Sendable {
     private let planner: WorkspaceGroupPlanner
+    // Создаёт `WorkspaceGroupStepVerifier` из `planner`.
     public init(planner: WorkspaceGroupPlanner) { self.planner = planner }
+    // Проверяет условие `verify` для `source`.
     public func verify(source: OriV3.Message, responseID: UUID, task: String, replies: [String],
                        evidence: WorkspaceGroupExecutionEvidence, requiredTools: Set<String>,
                        configuration: OriV3.AgentConfigurationRevision, model: any ChatModel,

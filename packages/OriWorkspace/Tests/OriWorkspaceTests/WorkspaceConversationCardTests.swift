@@ -1,8 +1,12 @@
+// Проверяет сохранение карточек разговора и их привязку к операциям.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `allElevenCardKindsPreserveTheirResponsesAfterReopening`.
 @Test func allElevenCardKindsPreserveTheirResponsesAfterReopening() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -48,6 +52,8 @@ import Testing
     // This service records intent only; no Mail, Slack, browser, payment or Keychain adapter is installed.
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `cardSnapshotsPreserveLegacyHistoryAndExecutorMessageAuthorship`.
 @Test func cardSnapshotsPreserveLegacyHistoryAndExecutorMessageAuthorship() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -80,6 +86,8 @@ import Testing
     #expect(projection.messages.contains { $0.content == "Language?\nSwift" && $0.executorDeviceId == desktopID.deviceID })
 }
 
+// Проверяет, что реализация восстанавливает состояние после сбоя или перезапуска в сценарии
+// `cardAnswerIsAtomicIdempotentAndSurvivesRestart`.
 @Test func cardAnswerIsAtomicIdempotentAndSurvivesRestart() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -107,6 +115,8 @@ import Testing
     #expect(projection.messages.contains { $0.content == "Language?\nSwift" })
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `cardsRejectExpiredAnswersInvalidChoicesAndSecretValues`.
 @Test func cardsRejectExpiredAnswersInvalidChoicesAndSecretValues() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

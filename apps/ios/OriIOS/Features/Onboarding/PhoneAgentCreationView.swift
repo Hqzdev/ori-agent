@@ -1,3 +1,5 @@
+// Собирает настройки нового агента перед сохранением его в рабочем пространстве.
+
 import OriDesign
 import SwiftUI
 
@@ -81,6 +83,7 @@ struct PhoneAgentCreationView: View {
         }.frame(maxWidth: 276)
     }
 
+    // Создаёт результат операции `create`.
     private func create() {
         let role = store.form.agent.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !role.isEmpty else {
@@ -102,6 +105,7 @@ struct PhoneAgentCreationView: View {
         }
     }
 
+    // Закрывает работу `PhoneAgentCreationView`.
     private func close() {
         if isEditing {
             if store.agentAppearanceVisible { store.agentAppearanceVisible = false }

@@ -2,7 +2,7 @@
 
 Перечисляет состояния ранней сессии агента от подготовки до завершения или остановки.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/AgentSessionStatus.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/AgentSessionStatus.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/AgentSessionStatus.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/AgentSessionStatus.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

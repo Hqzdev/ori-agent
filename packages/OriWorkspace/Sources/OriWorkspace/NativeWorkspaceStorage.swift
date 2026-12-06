@@ -1,3 +1,5 @@
+// Хранит состояние нативной работы отдельно от пользовательских проектов.
+
 #if os(macOS)
 import Foundation
 
@@ -5,10 +7,12 @@ import Foundation
 struct NativeWorkspaceStorage {
     let home: URL
     var root: URL { home.appendingPathComponent("ori", isDirectory: true) }
+    // Определяет результат `identifier` по `key`, `parameters`.
     private func identifier(_ key: String, _ parameters: [String: String]) throws -> UUID {
         guard let text = parameters[key], let value = UUID(uuidString: text) else { throw NativeExecutionError.invalidRequest }
         return value
     }
+    // Подготавливает данные для `prepare` с учётом `parameters`.
     func prepare(_ parameters: [String: String]) throws -> ChatJSON {
         let files = try NativeScopedFiles(root: home); defer { files.closeRoot() }
         try files.mkdir("ori")
@@ -37,6 +41,7 @@ struct NativeWorkspaceStorage {
         }
         return .object(fields)
     }
+    // Удаляет данные для `erase` с учётом `parameters`.
     func erase(_ parameters: [String: String]) throws -> ChatJSON {
         let owner = try identifier("owner_id", parameters)
         let relative = "Blot/Sessions/" + owner.uuidString
@@ -49,6 +54,7 @@ struct NativeWorkspaceStorage {
         try FileManager.default.removeItem(at: target)
         return .object(["state": .string("succeeded")])
     }
+    // Записывает данные для `record` с учётом `parameters`.
     func record(_ parameters: [String: String], removing: Bool) throws -> ChatJSON {
         let prepared = try prepare(parameters).mcpFields
         guard let path = prepared["session_root"]?.mcpString else { throw NativeExecutionError.invalidRequest }
@@ -67,6 +73,7 @@ struct NativeWorkspaceStorage {
         }
         return .object(["state": .string("succeeded")])
     }
+    // Копирует артефакт.
     func copyArtifact(_ parameters: [String: String]) throws -> ChatJSON {
         let prepared = try prepare(parameters).mcpFields
         let artifact = try identifier("record_id", parameters)

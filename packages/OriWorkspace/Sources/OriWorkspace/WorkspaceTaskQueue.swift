@@ -1,3 +1,5 @@
+// Планирует выполнение задач и даёт прервать выполняющийся экземпляр по его идентификатору.
+
 import OriDomain
 import Foundation
 
@@ -14,12 +16,14 @@ public actor WorkspaceTaskQueue {
     private var stopped = true
     private var selecting = false
     private var wakeRequested = false
+    // Создаёт `WorkspaceTaskQueue` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity,
                 available: @escaping @Sendable (UUID) async -> Bool = { _ in true },
                 authorize: (@Sendable (OriV3.Task) async throws -> Void)? = nil,
                 execute: @escaping @Sendable (UUID) async throws -> Void) {
         self.repository = repository; self.identity = identity; self.available = available; self.execute = execute; self.authorize = authorize
     }
+    // Запускает очередь.
     public func start() async {
         guard stopped else { return }
         stopped = false
@@ -32,6 +36,7 @@ public actor WorkspaceTaskQueue {
         }
         await wake()
     }
+    // Будит очередь после изменения записей и выбирает задачу, доступную исполнителю.
     public func wake() async {
         guard !stopped else { return }
         if let currentID, let worker {
@@ -41,6 +46,7 @@ public actor WorkspaceTaskQueue {
             return
         }
         guard worker == nil else { return }
+        // Пока выбор задачи ждёт хранилище, новое уведомление должно запланировать повторную проверку.
         if selecting { wakeRequested = true; return }
         selecting = true
         defer {
@@ -52,6 +58,7 @@ public actor WorkspaceTaskQueue {
         }
         guard let projection = try? await repository.projection(identity: identity) else { return }
         for task in projection.tasks where WorkspaceTaskService.terminal(task.state) { try? await repository.rememberTerminalTask(task, identity: identity) }
+        // Список содержит ожидающие задачи текущего устройства. Действиями, требующими подтверждения, занимается другой путь.
         let candidates = projection.tasks.filter {
             $0.state == .queued && $0.execution.executorDeviceId == identity.deviceID && ($0.execution.originDeviceId == identity.deviceID && $0.executionMode == .local_owned || authorize != nil && $0.authorizationJSON != nil && $0.executionMode == .delegated) && !WorkspaceTaskLifecycle.isActionOnly($0, projection: projection)
         }.sorted { $0.metadata.createdAt == $1.metadata.createdAt ? $0.metadata.id.uuidString < $1.metadata.id.uuidString : $0.metadata.createdAt < $1.metadata.createdAt }
@@ -74,11 +81,13 @@ public actor WorkspaceTaskQueue {
             return
         }
     }
+    // Останавливает текущую работу, если она относится к переданной задаче или её потомку.
     public func interrupt(taskID: UUID) async {
         guard let currentID, let worker else { return }
         if currentID != taskID {
             guard let projection = try? await repository.projection(identity: identity) else { return }
             var ancestor = projection.tasks.first { $0.metadata.id == currentID }?.parentTaskId
+            // При повреждённой цепочке родителей множество посещённых ID останавливает обход.
             var visited: Set<UUID> = []
             while let id = ancestor, id != taskID, visited.insert(id).inserted { ancestor = projection.tasks.first { $0.metadata.id == id }?.parentTaskId }
             guard ancestor == taskID else { return }
@@ -86,12 +95,14 @@ public actor WorkspaceTaskQueue {
         worker.cancel()
         await worker.value
     }
+    // Останавливает очередь.
     public func stop() async {
         stopped = true
         observer?.cancel(); observer = nil
         let active = worker; active?.cancel()
         await active?.value
     }
+    // Выполняет действие `finished` в `WorkspaceTaskQueue`.
     private func finished() async {
         currentID = nil; worker = nil
         await wake()

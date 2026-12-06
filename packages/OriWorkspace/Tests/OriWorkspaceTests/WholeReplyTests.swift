@@ -1,3 +1,5 @@
+// Проверяет сбор целого ответа модели и сохранение результата для разговора.
+
 import OriDomain
 import Foundation
 import Synchronization
@@ -7,13 +9,16 @@ import Testing
 private final class ReplyEvents: Sendable {
     private let storage = Mutex<[OriV3.Message]>([])
     var messages: [OriV3.Message] { storage.withLock { $0 } }
+    // Дописывает сообщение.
     func append(_ message: OriV3.Message) { storage.withLock { $0.append(message) } }
 }
 
 private actor ReplyModel: ChatModel {
     private var turns: [[ChatModelEvent]]
     private(set) var requests: [ChatModelRequest] = []
+    // Создаёт `ReplyModel` из `turns`.
     init(_ turns: [[ChatModelEvent]]) { self.turns = turns }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -23,17 +28,20 @@ private actor ReplyModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Определяет результат `next` по `request`.
     private func next(_ request: ChatModelRequest) -> [ChatModelEvent] { requests.append(request); return turns.removeFirst() }
 }
 
 private struct ReplyTool: WorkspaceToolExecuting {
     let beforeExecution: @Sendable () async throws -> Void
     private let output: ChatJSON
+    // Создаёт `ReplyTool` с указанными значениями `beforeExecution`, `output`.
     init(beforeExecution: @escaping @Sendable () async throws -> Void, output: ChatJSON = .object(["result": .string("checked")])) {
         self.beforeExecution = beforeExecution; self.output = output
     }
     let definitions = [ChatToolDefinition(name: "inspect", description: "Inspect the requested item", parameters:
         .object(["type": .string("object"), "properties": .object([:])]))]
+    // Выполняет инструмент.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         try await beforeExecution()
         return output
@@ -48,6 +56,7 @@ private struct ReplyFixture {
     let source: OriV3.Message
     let responseID: UUID
 
+    // Создаёт `ReplyFixture` и подготавливает его начальное состояние.
     init() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("db.sqlite"))
@@ -63,6 +72,7 @@ private struct ReplyFixture {
         _ = try await WorkspaceResponseRecorder(repository: repository, identity: identity).begin(id: responseID, replyingTo: source, agentID: agentID)
     }
 
+    // Запускает модель.
     func run(_ model: any ChatModel, tool: ReplyTool, events: ReplyEvents, firstToolID: String? = nil, messages: [ChatModelMessage]? = nil, resolvedContext: String? = nil, operations: [WorkspaceToolOperation] = [], budgetTokenLimit: Int = 10000) async throws {
         let runtime = WorkspaceModelRuntime(repository: repository, identity: identity, pool: .init(), tools: try .init(providers: [tool]))
         try await runtime.generate(source: source, responseID: responseID,
@@ -72,6 +82,8 @@ private struct ReplyFixture {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `modelDeltasPublishOneWholeDurableReplyWithoutSplittingParagraphs`.
 @Test func modelDeltasPublishOneWholeDurableReplyWithoutSplittingParagraphs() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -87,6 +99,8 @@ private struct ReplyFixture {
     #expect(persisted.metadata.version == 2, "Chunks must not cause individual storage writes")
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `acknowledgementIsDurableBeforeToolAndResultArrivesAsSecondMessage`.
 @Test func acknowledgementIsDurableBeforeToolAndResultArrivesAsSecondMessage() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -113,6 +127,8 @@ private struct ReplyFixture {
     #expect(try await reopened.records(OriV3.Message.self, workspaceID: fixture.identity.workspaceID).filter { $0.role == .assistant }.count == 2)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `failedContinuationLeavesAcknowledgementCompletedAndEndsOnlyCurrentReply`.
 @Test func failedContinuationLeavesAcknowledgementCompletedAndEndsOnlyCurrentReply() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -132,6 +148,7 @@ private struct ReplyFixture {
     #expect(events.messages.allSatisfy { $0.delivery != .running || $0.content.isEmpty })
 }
 
+// Проверяет инструмент в сценарии `requiredFirstToolRejectsSimulatedSuccessAndUnassignedTools`.
 @Test func requiredFirstToolRejectsSimulatedSuccessAndUnassignedTools() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -146,6 +163,7 @@ private struct ReplyFixture {
     }
 }
 
+// Проверяет историю в сценарии `newToolWorkUsesResolvedAssignmentAndBuildsFreshFunctionHistory`.
 @Test func newToolWorkUsesResolvedAssignmentAndBuildsFreshFunctionHistory() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -168,6 +186,7 @@ private struct ReplyFixture {
     #expect(requests[1].messages.contains { $0.role == "tool" && $0.toolCallID == "fresh" })
 }
 
+// Проверяет ожидаемое поведение в сценарии `plannedOperationsRequireEveryStageBeforeFinalText`.
 @Test func plannedOperationsRequireEveryStageBeforeFinalText() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -188,6 +207,8 @@ private struct ReplyFixture {
     #expect(saved.messages.filter { $0.role == .assistant && $0.delivery == .completed }.count == 3)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `failedPlannedOperationCannotTriggerTheNextEffectOrRetry`.
 @Test func failedPlannedOperationCannotTriggerTheNextEffectOrRetry() async throws {
     let fixture = try await ReplyFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }

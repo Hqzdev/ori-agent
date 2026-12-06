@@ -1,3 +1,5 @@
+// Описывает состав плана группы и привязку его шагов к исполнителям.
+
 import Foundation
 
 /// The coordinator chooses an execution order, never new members or tool permissions.
@@ -6,8 +8,10 @@ public struct WorkspaceGroupPlan: Decodable, Sendable {
         public let agentID: UUID
         public let task: String
         public let dependsOn: [UUID]
+        // Создаёт `Assignment` с указанными значениями `agentID`, `task`, `dependsOn`.
         public init(agentID: UUID, task: String, dependsOn: [UUID] = []) { self.agentID = agentID; self.task = task; self.dependsOn = dependsOn }
         private enum CodingKeys: String, CodingKey { case agentID, task, dependsOn }
+        // Восстанавливает `Assignment` из сохранённого представления через декодер.
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             self.init(agentID: try c.decode(UUID.self, forKey: .agentID), task: try c.decode(String.self, forKey: .task), dependsOn: try c.decodeIfPresent([UUID].self, forKey: .dependsOn) ?? [])
@@ -16,6 +20,7 @@ public struct WorkspaceGroupPlan: Decodable, Sendable {
     public let summary: String
     public let assignments: [Assignment]
 
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public static func decode(_ text: String, memberIDs: Set<UUID>) throws -> Self {
         guard let first = text.firstIndex(of: "{"), let last = text.lastIndex(of: "}"), first <= last else {
             throw ChatModelError.invalidStream

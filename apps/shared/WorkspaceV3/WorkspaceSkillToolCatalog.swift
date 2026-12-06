@@ -1,9 +1,12 @@
+// Предоставляет варианты инструментов, которые можно указать при настройке навыка.
+
 import OriAppleIntegrations
 import OriWorkspace
 import Foundation
 
 enum WorkspaceSkillToolCatalog {
     /// Native operations require a resource discovery turn in the same task.
+    /// Определяет результат `includingDiscovery` по `ids`.
     static func includingDiscovery(_ ids: [String]) -> [String] {
         var result = Set(ids)
         for tool in AppleToolCatalog.all where result.contains(tool.definition.name) {
@@ -13,6 +16,7 @@ enum WorkspaceSkillToolCatalog {
         }
         return result.sorted()
     }
+    // Подбирает заголовок для отображения с учётом `id`.
     static func title(_ id: String, russian: Bool) -> String {
         let local = ["file_read": russian ? "Чтение вложений" : "Read attachments", "document_create": russian ? "Создание документов" : "Create documents",
                      "memory_candidate": russian ? "Предложение памяти" : "Suggest memory"]

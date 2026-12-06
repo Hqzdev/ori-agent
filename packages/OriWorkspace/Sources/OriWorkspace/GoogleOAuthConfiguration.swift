@@ -1,3 +1,5 @@
+// Хранит параметры клиента и адреса, используемые в авторизации Google.
+
 import Foundation
 
 public enum GoogleOAuthError: Error, Equatable, Sendable {
@@ -12,6 +14,8 @@ public struct GoogleOAuthConfiguration: Equatable, Sendable {
     let clientSecret: String?
     public var usesLoopback: Bool { redirectURI.scheme == "http" }
 
+    // Создаёт `GoogleOAuthConfiguration` с указанными значениями `clientID`, `redirectURI`,
+    // `clientSecret`.
     public init(clientID: String, redirectURI: URL, clientSecret: String? = nil) throws {
         let loopback = redirectURI.scheme == "http" && redirectURI.host == "127.0.0.1" && redirectURI.path == "/oauthredirect"
             && redirectURI.user == nil && redirectURI.password == nil && redirectURI.query == nil && redirectURI.fragment == nil
@@ -25,11 +29,13 @@ public struct GoogleOAuthConfiguration: Equatable, Sendable {
         self.clientSecret = clientSecret
     }
 
+    // Определяет результат `loopback` по `port`.
     public func loopback(port: UInt16) throws -> Self {
         guard usesLoopback, port > 0, let uri = URL(string: "http://127.0.0.1:\(port)/oauthredirect") else { throw GoogleOAuthError.invalidConfiguration }
         return try .init(clientID: clientID, redirectURI: uri, clientSecret: clientSecret)
     }
 
+    // Загружает конфигурацию.
     public static func load(plist: Data, platform: Platform, bundleID: String) throws -> Self {
         guard let root = try PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any] else {
             throw GoogleOAuthError.invalidConfiguration

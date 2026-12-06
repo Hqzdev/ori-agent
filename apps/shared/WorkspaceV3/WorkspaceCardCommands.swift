@@ -1,3 +1,5 @@
+// Передаёт действия из интерактивных карточек к сервисам рабочего пространства и подписки.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -5,12 +7,16 @@ import Foundation
 
 @MainActor
 protocol WorkspaceCardCommands {
+    // Повторяет данные для `retryMailCard` с учётом `id`.
     func retryMailCard(_ id: UUID) async throws
+    // Передаёт вызывающему коду результат обработки `id`.
     func respondToCard(_ id: UUID, version: Int, response: WorkspaceCardResponse) async throws
+    // Сохраняет данные для `saveCardSecret` с учётом `id`.
     func saveCardSecret(_ id: UUID, version: Int, secret: String) async throws
 }
 
 extension LocalWorkspaceService: WorkspaceCardCommands {
+    // Повторяет данные для `retryMailCard` с учётом `id`.
     func retryMailCard(_ id: UUID) async throws {
         let identity = try await context()
         guard cardWorkers[id] == nil,
@@ -32,6 +38,7 @@ extension LocalWorkspaceService: WorkspaceCardCommands {
         defer { cardWorkers[id] = nil }
         try await worker.value
     }
+    // Передаёт вызывающему коду результат обработки `id`.
     func respondToCard(_ id: UUID, version: Int, response: WorkspaceCardResponse) async throws {
         let identity = try await context()
         let now = Date()
@@ -49,6 +56,7 @@ extension LocalWorkspaceService: WorkspaceCardCommands {
         try await WorkspaceConversationCardService(repository: repository, identity: identity).respond(
             commandID: UUID(), cardID: id, expectedVersion: version, response: response, now: now)
     }
+    // Сохраняет данные для `saveCardSecret` с учётом `id`.
     func saveCardSecret(_ id: UUID, version: Int, secret: String) async throws {
         let identity = try await context()
         guard !secret.isEmpty, secret.utf8.count <= 16 * 1024,
@@ -66,18 +74,22 @@ extension LocalWorkspaceService: WorkspaceCardCommands {
 
 @MainActor
 protocol WorkspaceSubscriptionCardCommands {
+    // Обновляет данные для `refreshSubscriptionCard` с учётом `id`.
     func refreshSubscriptionCard(_ id: UUID) async throws
 }
 
 extension WorkspaceAccountApplicationService: WorkspaceCardCommands, WorkspaceSubscriptionCardCommands {
+    // Повторяет данные для `retryMailCard` с учётом `id`.
     func retryMailCard(_ id: UUID) async throws {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         try await local.retryMailCard(id)
     }
+    // Передаёт вызывающему коду результат обработки `id`.
     func respondToCard(_ id: UUID, version: Int, response: WorkspaceCardResponse) async throws {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         try await local.respondToCard(id, version: version, response: response)
     }
+    // Сохраняет данные для `saveCardSecret` с учётом `id`.
     func saveCardSecret(_ id: UUID, version: Int, secret: String) async throws {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }
         try await local.saveCardSecret(id, version: version, secret: secret)

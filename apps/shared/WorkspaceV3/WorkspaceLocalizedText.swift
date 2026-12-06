@@ -1,3 +1,5 @@
+// Выбирает отображаемый текст с учётом языка рабочего пространства.
+
 import SwiftUI
 
 /// Product captions may arrive as Strings; user messages and document content stay verbatim.
@@ -5,6 +7,7 @@ struct WorkspaceLocalizedText: View {
     private let source: String
     @Environment(\.locale) private var locale
 
+    // Создаёт `WorkspaceLocalizedText` из `source`.
     init(_ source: String) { self.source = source }
 
     var body: some View {

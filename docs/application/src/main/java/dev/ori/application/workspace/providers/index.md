@@ -2,7 +2,7 @@
 
 Выбор параметров, доверие TLS провайдера и обработка ответа.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/providers) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/providers) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

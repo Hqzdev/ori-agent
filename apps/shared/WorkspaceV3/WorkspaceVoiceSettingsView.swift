@@ -1,3 +1,5 @@
+// Даёт выбрать параметры голосового режима рабочего пространства.
+
 import OriAppleIntegrations
 import SwiftUI
 
@@ -11,6 +13,7 @@ struct WorkspaceVoiceSettingsView: View {
         russian ? "Выберите язык, на котором говорите. Он используется для расшифровки со следующего звонка. Язык интерфейса не изменится." : "Choose the language you speak. It is used for transcription from your next call. The interface language stays the same."
     }
     private var displayLocale: Locale { Locale(identifier: store.language) }
+    // Подбирает имя для отображения с учётом `id`.
     private func name(_ id: String) -> String { displayLocale.localizedString(forIdentifier: id) ?? id }
     private var languageIDs: [String] { locales.map { $0.identifier.replacingOccurrences(of: "_", with: "-") } }
     var body: some View {

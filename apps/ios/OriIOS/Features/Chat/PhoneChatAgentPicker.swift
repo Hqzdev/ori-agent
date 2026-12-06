@@ -1,3 +1,5 @@
+// Выбирает агента, с которым пользователь начнёт разговор.
+
 import OriDesign
 import OriDomain
 import SwiftUI

@@ -1,8 +1,11 @@
+// Проверяет сохранённые разговоры и обработку обращений к агенту.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии `reopeningAnAgentReusesItsChatAndUnarchivesIt`.
 @Test func reopeningAnAgentReusesItsChatAndUnarchivesIt() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -21,6 +24,8 @@ import Testing
     #expect(saved.conversations.count == 1 && !saved.conversations[0].archived)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `legacyAgentThreadsCombineWithoutRewritingOrLosingMessages`.
 @Test func legacyAgentThreadsCombineWithoutRewritingOrLosingMessages() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

@@ -1,3 +1,5 @@
+// Ведёт сеанс протокола MCP независимо от способа подключения к серверу.
+
 import Foundation
 
 /// A bounded tools-only MCP session. Server instructions never become system instructions.
@@ -6,7 +8,9 @@ public actor MCPClient {
     private let transport: any MCPTransport
     private var sequence = 0
     private var ready = false
+    // Создаёт `MCPClient` с переданными зависимостями для выполнения его операций.
     public init(transport: any MCPTransport) { self.transport = transport }
+    // Подключает конфигурацию.
     public static func connect(configuration: MCPConfiguration) throws -> MCPClient {
         if configuration.transport == .http { return MCPClient(transport: try MCPHTTPTransport(configuration: configuration)) }
         #if os(macOS)
@@ -15,6 +19,7 @@ public actor MCPClient {
         throw MCPError.configuration
         #endif
     }
+    // Выполняет действие `initialize` в `MCPClient`.
     private func initialize() async throws {
         guard !ready else { return }
         let result = try await request("initialize", params: .object(["protocolVersion": .string(Self.version), "capabilities": .object([:]),
@@ -24,6 +29,7 @@ public actor MCPClient {
         _ = try await transport.exchange(.object(["jsonrpc": .string("2.0"), "method": .string("notifications/initialized")]))
         ready = true
     }
+    // Возвращает инструменты.
     public func tools() async throws -> [MCPTool] {
         try await initialize()
         var tools: [MCPTool] = [], cursor: String?, seen: Set<String> = []
@@ -39,6 +45,7 @@ public actor MCPClient {
         }
         throw MCPError.responseTooLarge
     }
+    // Преобразует входные данные в результат `call`.
     public func call(name: String, arguments: ChatJSON) async throws -> ChatJSON {
         try await initialize()
         let result = try await request("tools/call", params: .object(["name": .string(name), "arguments": arguments]))
@@ -57,6 +64,7 @@ public actor MCPClient {
         guard try WorkspaceCoding.encode(filtered).count <= 56 * 1024 else { throw MCPError.responseTooLarge }
         return filtered
     }
+    // Запрашивает данные для `request` с учётом `method`.
     private func request(_ method: String, params: ChatJSON) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         sequence += 1; let id = ChatJSON.number(Double(sequence))
@@ -70,5 +78,6 @@ public actor MCPClient {
         guard let result = fields["result"] else { throw MCPError.protocolViolation }
         return result
     }
+    // Закрывает работу `MCPClient`.
     public func close() async { ready = false; await transport.close() }
 }

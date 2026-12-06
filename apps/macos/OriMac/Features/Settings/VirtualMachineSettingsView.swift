@@ -1,3 +1,5 @@
+// Показывает подготовку и параметры среды нативного выполнения в виртуальной машине.
+
 import OriDesign
 import SwiftUI
 import AppKit
@@ -48,12 +50,14 @@ struct VirtualMachineSettingsView: View {
         }
     }
 
+    // Выбирает изображение.
     private func chooseImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "ipsw") ?? .data]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         perform { try await preparation.install(from: url) }
     }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
         error = nil
         _Concurrency.Task { do { try await action() } catch { self.error = error.localizedDescription } }
@@ -61,6 +65,8 @@ struct VirtualMachineSettingsView: View {
 }
 private struct GuestScreen: NSViewRepresentable {
     let machine: VZVirtualMachine
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> VZVirtualMachineView { let view = VZVirtualMachineView(); view.virtualMachine = machine; view.capturesSystemKeys = true; return view }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: VZVirtualMachineView, context: Context) { view.virtualMachine = machine }
 }

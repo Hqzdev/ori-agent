@@ -1,3 +1,5 @@
+// Хранит пользовательский выбор уведомлений отдельно от системного разрешения.
+
 import Foundation
 
 struct PhoneNotificationPreferences: Codable {

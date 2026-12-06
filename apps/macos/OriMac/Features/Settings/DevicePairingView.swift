@@ -1,3 +1,5 @@
+// Показывает сценарий связывания Mac с другим устройством.
+
 import OriDesign
 import SwiftUI
 import OriAPI
@@ -59,6 +61,7 @@ struct DevicePairingView: View {
             while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(1)) }
         }
     }
+    // Создаёт сопряжение устройств.
     private func create() async {
         do {
             let runtime = BackendRuntime.shared
@@ -74,13 +77,16 @@ struct DevicePairingView: View {
             error = nil
         } catch { self.error = error.localizedDescription }
     }
+    // Обновляет сопряжение устройств.
     private func refresh() async {
         do { requests = try await BackendRuntime.shared.client.get("v2/devices/pairings", as: [PairRequest].self) }
         catch { self.error = error.localizedDescription }
     }
+    // Подтверждает запрос.
     private func approve(_ request: PairRequest) {
         Task { do { _ = try await BackendRuntime.shared.client.command("device.approve", payload: Id(id: request.id), expectedVersion: request.version); await refresh() } catch { self.error = error.localizedDescription } }
     }
+    // Определяет результат `qr` по `value`.
     private func qr(_ value: PairingDescriptor) -> NSImage? {
         guard let data = try? JSONEncoder().encode(value) else { return nil }
         let filter = CIFilter.qrCodeGenerator(); filter.message = data

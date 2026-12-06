@@ -1,3 +1,5 @@
+// Показывает пользователю, как восстановить доступ к системным данным, если разрешение на интеграцию Apple потеряно.
+
 import OriAppleIntegrations
 import OriDomain
 import SwiftUI
@@ -14,6 +16,7 @@ struct AppleConnectionRecovery: ViewModifier {
             actions: store.snapshot.preparedActions ?? [], invocations: store.snapshot.toolInvocations ?? []).first
     }
 
+    // Добавляет к переданному представлению поведение модификатора `AppleConnectionRecovery`.
     func body(content: Content) -> some View {
         content
             .task { presented = pending != nil }

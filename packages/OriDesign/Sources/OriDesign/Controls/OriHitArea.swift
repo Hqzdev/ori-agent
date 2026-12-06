@@ -1,7 +1,10 @@
+// Настраивает область нажатия отдельно от видимых границ элемента.
+
 import SwiftUI
 
 public extension View {
     /// Makes empty space inside a control's existing bounds participate in interaction.
+    /// Формирует `oriHitArea` для показа на экране.
     func oriHitArea() -> some View {
         contentShape(.interaction, Rectangle())
     }
@@ -13,12 +16,15 @@ public struct OriHitTargetButtonStyle: PrimitiveButtonStyle {
     private let hoverShape: AnyShape
     private let hoverColor: Color
 
+    // Создаёт `OriHitTargetButtonStyle` с указанными значениями `expansion`, `shape`, `hoverColor`.
     public init(expansion: CGFloat = 4, hoverIn shape: some Shape = RoundedRectangle(cornerRadius: 10), hoverColor: Color = OriColor.hover) {
         self.expansion = max(0, expansion)
         hoverShape = AnyShape(shape)
         self.hoverColor = hoverColor
     }
 
+    // Формирует представление `OriHitTargetButtonStyle` из содержимого и состояния элемента
+    // управления.
     public func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label.oriHover(in: hoverShape, color: hoverColor).padding(expansion).oriHitArea()
@@ -32,6 +38,7 @@ struct OriButtonHitHalo: ViewModifier {
     let action: () -> Void
     @Environment(\.isEnabled) private var enabled
 
+    // Добавляет к переданному представлению поведение модификатора `OriButtonHitHalo`.
     func body(content: Content) -> some View {
         content.overlay {
             Color.clear
@@ -45,6 +52,7 @@ struct OriButtonHitHalo: ViewModifier {
 
     nonisolated private struct Halo: Shape {
         let inset: CGFloat
+        // Возвращает путь по `rect`.
         func path(in rect: CGRect) -> Path {
             var path = Path(rect)
             path.addPath(Capsule().path(in: rect.insetBy(dx: inset, dy: inset)))

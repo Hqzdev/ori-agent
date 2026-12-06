@@ -1,3 +1,5 @@
+// Показывает решения и подтверждения, относящиеся к рабочему запуску.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -81,12 +83,14 @@ private struct RunQuestionView: View {
         .disabled(busy)
     }
 
+    // Формирует `optionButtons` для показа на экране.
     @ViewBuilder private func optionButtons(_ options: [String]) -> some View {
         ForEach(options, id: \.self) { option in
             KButton(title: option, loading: sending == option) { submit(option) }
         }
     }
 
+    // Передаёт на обработку содержимое.
     private func submit(_ content: String) {
         sending = content
         error = nil
@@ -164,6 +168,7 @@ struct PreparedActionView: View {
 }
 
 enum WorkspaceDate {
+    // Разбирает значение.
     static func parse(_ value: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -173,6 +178,7 @@ enum WorkspaceDate {
     }
 
     /// Short, local representation for timestamps stored by the backend.
+    /// Определяет результат `display` по `value`.
     static func display(_ value: String) -> String {
         guard let date = parse(value) else { return value }
         return date.formatted(date: .abbreviated, time: .shortened)

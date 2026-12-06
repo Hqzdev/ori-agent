@@ -1,3 +1,5 @@
+// Собирает список разговоров с поиском, закреплениями и переходом в выбранный чат.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -171,6 +173,7 @@ struct PhoneChatsView: View {
         }
     }
 
+    // Показывает результат операции `presentCreation`.
     private func presentCreation() {
         guard let creation = pendingCreation else { return }
         pendingCreation = nil

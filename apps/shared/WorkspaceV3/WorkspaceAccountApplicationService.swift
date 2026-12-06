@@ -1,3 +1,5 @@
+// Выбирает рабочее пространство активного аккаунта и связывает его локальные команды с облачной синхронизацией.
+
 import OriDomain
 import OriWorkspace
 import CryptoKit
@@ -37,13 +39,18 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
     var workspaceCommands: (any WorkspaceCommandService)? { local }
     var isAuthenticated: Bool { local != nil }
 
+    // Возвращает `billingClient` для `WorkspaceAccountApplicationService`.
     func billingClient() -> WorkspaceBillingClient { .init(authorization: session, credentials: credentials) }
 
+    // Освобождает результат операции `releaseService`.
     func releaseService() -> WorkspaceReleaseService { .init(http: http) }
 
+    // Возвращает `collaborationClient` для `WorkspaceAccountApplicationService`.
     func collaborationClient() -> WorkspaceCollaborationClient { .init(http: http, authorization: session) }
+    // Возвращает `teamBotStatus` для `WorkspaceAccountApplicationService`.
     func teamBotStatus() async -> String? { await local?.teamBotEngine?.status() }
 
+    // Обновляет данные для `refreshSubscriptionCard` с учётом `id`.
     func refreshSubscriptionCard(_ id: UUID) async throws {
         guard let local else { throw WorkspaceServiceError.unavailable }
         let identity = try await local.context()
@@ -59,6 +66,8 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
         let payment = try JSONDecoder().decode(WorkspaceSubscriptionPayment.self, from: data)
         try await WorkspaceConversationCardService(repository: local.repository, identity: identity).applyVerifiedPayment(cardID: id, payment: payment)
     }
+    // Создаёт `WorkspaceAccountApplicationService` с указанными значениями `installation`,
+    // `directory`.
     init(installation: AppleInstallationConfiguration, directory: URL) throws {
         self.installation = installation
         guard let origin = installation.accountServiceURL else { throw WorkspaceCloudError.invalidConfiguration }
@@ -68,6 +77,7 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
         credentials = WorkspaceKeychain(service: "dev.blot.apple.accounts." + originID)
         session = WorkspaceCloudSession(http: http, credentials: credentials, credentialName: "account-session")
     }
+    // Загружает данные из сервиса для `WorkspaceAccountApplicationService`.
     func load() async throws -> WorkspaceSnapshot? {
         #if DEBUG && os(iOS)
         if let invitation = ProcessInfo.processInfo.environment["BLOT_TEST_INVITATION"], invitation.utf8.count == 43 {
@@ -96,6 +106,7 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
         }
         return try await local?.load()
     }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         guard !erasingAccount else { throw WorkspaceStorageError.permissionDenied }
         let account = request.form.account
@@ -153,15 +164,18 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
             return result
         }
     }
+    // Синхронизирует аккаунт.
     func synchronizeAccount() async throws {
         guard let cloudBackup else { throw WorkspaceCloudError.authenticationRequired }
         try await cloudBackup.synchronize()
     }
 
+    // Запрашивает результат операции `requestAccountDeletion`.
     func requestAccountDeletion() async throws {
         guard local != nil else { throw WorkspaceCloudError.authenticationRequired }
         try await http.empty(method: "POST", path: ["v1", "auth", "account", "delete", "request"], accessToken: session.accessToken())
     }
+    // Подтверждает данные для `confirmAccountDeletion` с учётом `code`.
     func confirmAccountDeletion(code: String) async throws {
         guard !erasingAccount, local != nil, let owner = profile?.id, let tokens = await session.current(),
               tokens.ownerID == owner, code.range(of: #"^[0-9]{6}$"#, options: .regularExpression) != nil else { throw WorkspaceStorageError.invalidParameters }
@@ -187,8 +201,10 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
         }
     }
 
+    // Завершает текущую сессию входа.
     func signOut() async throws { try await endSession(removing: nil) }
 
+    // Завершает сеанс.
     private func endSession(removing directory: URL?, revokeRemote: Bool = true) async throws {
         let previous = local
         let ownerID = profile?.id
@@ -212,10 +228,12 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
     }
 
 
+    // Возвращает обязательное значение `requireLocal` или сообщает об ошибке.
     private func requireLocal() throws -> LocalWorkspaceService {
         guard let local else { throw WorkspaceCloudError.authenticationRequired }
         return local
     }
+    // Передаёт сведения данные для `reportAuthenticationFailure` с учётом `error`.
     private func reportAuthenticationFailure(_ error: any Error, stage: String) {
         if case let WorkspaceCredentialError.unavailable(status) = error {
             authenticationLog.error("Account sign-in failed stage=\(stage, privacy: .public) KeychainOSStatus=\(status)")
@@ -226,6 +244,7 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
             authenticationLog.error("Account sign-in failed stage=\(stage, privacy: .public) domain=\(failure.domain, privacy: .public) code=\(failure.code)")
         }
     }
+    // Открывает данные для `open` с учётом `tokens`.
     private func open(_ tokens: WorkspaceCloudTokens) async throws {
         if let local {
             let snapshot = try await local.currentSnapshot()
@@ -266,6 +285,7 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
 
         } catch { try? await repository.close(); throw error }
     }
+    // Обновляет профиль.
     private func refreshProfile(ownerID: UUID, local expected: LocalWorkspaceService) async {
         if let value = try? await http.request(WorkspaceAccountProfile.self, method: "GET", path: ["v1", "auth", "me"], accessToken: session.accessToken()),
            local === expected, value.id == ownerID {
@@ -277,14 +297,17 @@ final class WorkspaceAccountApplicationService: WorkspaceDevicePairingProviding,
 }
 
 extension WorkspaceAccountApplicationService: WorkspaceAccountPasswordChanging, WorkspaceLocalAccountDeleting {
+    // Запрашивает результат операции `requestPasswordChangeCode`.
     func requestPasswordChangeCode() async throws {
         guard local != nil, let profile else { throw WorkspaceCloudError.authenticationRequired }
         try await session.requestPasswordReset(email: profile.email)
     }
+    // Меняет пароль.
     func changePassword(code: String, password: String) async throws {
         guard local != nil, let profile else { throw WorkspaceCloudError.authenticationRequired }
         try await session.resetPassword(email: profile.email, code: code, password: password)
     }
+    // Удаляет результат операции `deleteLocalAccountData`.
     func deleteLocalAccountData() async throws {
         guard local != nil, let directory = localDirectory else { throw WorkspaceCloudError.authenticationRequired }
         try await endSession(removing: directory)

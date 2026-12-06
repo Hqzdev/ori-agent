@@ -2,7 +2,7 @@
 
 Находит задачи, готовые к исполнению по зависимостям, и создаёт агентские сессии. Координирует ожидание дочерних задач и запуск отдельного ревью.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/WorkflowScheduler.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/WorkflowScheduler.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/WorkflowScheduler.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/WorkflowScheduler.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

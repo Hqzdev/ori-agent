@@ -1,9 +1,13 @@
+// Проверяет поведение интеграций при разных возможностях устройства и системных разрешениях.
+
 import OriDomain
 import OriWorkspace
 import Foundation
 import Testing
 @testable import OriAppleIntegrations
 
+// Проверяет, что реализация проверяет обязательное условие в сценарии
+// `planCompletionRequiresTheRequestedOperationsFromEveryNamedApp`.
 @Test func planCompletionRequiresTheRequestedOperationsFromEveryNamedApp() {
     let scope = AppleTaskToolScope()
     #expect(scope.requiredTools(task: "создай напоминание и контакт, email qa@example.invalid", discoveryOnly: false)
@@ -15,6 +19,8 @@ import Testing
     #expect(scope.requiredTools(task: "создай контакт, если есть доступ", discoveryOnly: false) == ["apple_contacts_create"])
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `delegatedBriefDoesNotExposeOtherMembersAppleApps`.
 @Test func delegatedBriefDoesNotExposeOtherMembersAppleApps() {
     let assigned = Set(AppleToolCatalog.all.map { $0.definition.name }).union(["file_read", "document_create"])
     let scope = AppleTaskToolScope().toolIDs(task: "создай напоминание и тестовый контакт, email qa@example.invalid", assigned: assigned)
@@ -27,6 +33,8 @@ import Testing
     #expect(AppleTaskToolScope().toolIDs(task: "проанализируй данные", assigned: ["file_read"]) == ["file_read"])
 }
 
+// Проверяет, что реализация совпадает с ожидаемым форматом в сценарии
+// `listPagesPreserveIDsBoundPreviewsAndExposeRemainingMatches`.
 @Test func listPagesPreserveIDsBoundPreviewsAndExposeRemainingMatches() throws {
     let page = try AppleListPage(AppleArguments(.object(["limit": .string("2"), "offset": .string("4")])))
     let value = page.result([["id-1", String(repeating: "a", count: 1000)], ["id-2", "second"], ["id-3", "third"]], names: ["id", "title"])
@@ -45,9 +53,13 @@ private final class TestAppleExecutor: AppleIntegrationExecuting {
     var permitted = true
     var count = 0
     var fail = false
+    // Преобразует входные данные в результат `resources`.
     func resources(_ plugin: ApplePluginID, selected: [String]) async throws -> [AppleResource] { selected.map { .init(id: $0, name: $0) } }
+    // Проверяет условие `accessible` для `plugin`.
     func accessible(_ plugin: ApplePluginID, resources: [String]) async -> Bool { permitted }
+    // Готовит предварительный просмотр инструмент.
     func preview(_ tool: AppleTool, arguments: ChatJSON) async throws -> ChatJSON? { nil }
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments: ChatJSON) async throws -> ChatJSON {
         count += 1
         if fail { throw AppleIntegrationError.uncertainResult }
@@ -62,6 +74,7 @@ private struct TestWorkspace {
     let agent: UUID
     let source: UUID
     let connection: UUID
+    // Формирует содержимое.
     static func make(content: String = "Create event") async throws -> Self {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let repository = try WorkspaceRepository(url: directory.appendingPathComponent("workspace.sqlite"))
@@ -78,13 +91,16 @@ private struct TestWorkspace {
     var context: WorkspaceToolContext {
         .init(sourceMessageID: source, taskID: nil, allowedToolIDs: Set(AppleToolCatalog.tools(for: .calendar).map { $0.definition.name }), agentID: agent)
     }
+    // Закрывает рабочее пространство.
     func close() async throws { try await repository.close(); try FileManager.default.removeItem(at: directory) }
+    // Создаёт данные для `createCall` с учётом `resource`.
     func createCall(resource: String = "selected", id: String = "one") -> ChatToolCall {
         .init(id: id, name: "apple_calendar_create", arguments: appleObject(["resource_id": resource, "title": "Meeting",
             "start": "2026-11-05T10:00:00Z", "end": "2026-11-05T11:00:00Z"]))
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии `selectedResourcesAndAssignmentsAreEnforcedAtExecution`.
 @MainActor @Test func selectedResourcesAndAssignmentsAreEnforcedAtExecution() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -96,6 +112,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `discoveryDoesNotExpandSchemasForAnotherTurnOrGroupMember`.
 @MainActor @Test func discoveryDoesNotExpandSchemasForAnotherTurnOrGroupMember() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -114,6 +132,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет модель в сценарии
+// `discoveryOnlyRequestCannotReadContentOrWriteEvenIfModelCallsHiddenTools`.
 @MainActor @Test func discoveryOnlyRequestCannotReadContentOrWriteEvenIfModelCallsHiddenTools() async throws {
     let workspace = try await TestWorkspace.make(content: "Только обнаружение ресурсов. Ничего не создавать и не менять."), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -126,6 +146,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `ordinaryWriteIsDurableAndReplayedCallDoesNotCreateTwice`.
 @MainActor @Test func ordinaryWriteIsDurableAndReplayedCallDoesNotCreateTwice() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -139,6 +161,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `revokedSystemAccessAndDisconnectedPluginImmediatelyRemoveTools`.
 @MainActor @Test func revokedSystemAccessAndDisconnectedPluginImmediatelyRemoveTools() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -155,6 +179,7 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет ожидаемое поведение в сценарии `unknownExternalOutcomeIsNeverRetried`.
 @MainActor @Test func unknownExternalOutcomeIsNeverRetried() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     executor.fail = true
@@ -167,6 +192,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `deleteWaitsForUserAndRefusalDoesNotExecute`.
 @MainActor @Test func deleteWaitsForUserAndRefusalDoesNotExecute() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -185,6 +212,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `relativeFilesCannotEscapeRootOrFollowAnOutsideSymlink`.
 @MainActor @Test func relativeFilesCannotEscapeRootOrFollowAnOutsideSymlink() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let root = directory.appendingPathComponent("root"), outside = directory.appendingPathComponent("outside")
@@ -199,6 +228,8 @@ private struct TestWorkspace {
 }
 
 #if os(macOS)
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `automationDoesNotLaunchClosedAppsEvenWhenAccessIsRequested`.
 @MainActor @Test func automationDoesNotLaunchClosedAppsEvenWhenAccessIsRequested() async throws {
     let automation = AppleAutomation(running: { _ in false })
     #expect(throws: AppleIntegrationError.self) { try automation.requireRunning(.shortcuts) }
@@ -209,6 +240,8 @@ private struct TestWorkspace {
     }
     #expect(throws: AppleIntegrationError.self) { try automation.compileScripts() }
 }
+// Проверяет ожидаемое поведение в сценарии
+// `fixedAppleScriptsCompileOnlyIfBothAppsAreAlreadyRunning`.
 @MainActor @Test func fixedAppleScriptsCompileOnlyIfBothAppsAreAlreadyRunning() throws {
     let automation = AppleAutomation()
     guard automation.isRunning(.notes), automation.isRunning(.mail) else { return }
@@ -216,6 +249,7 @@ private struct TestWorkspace {
 }
 #endif
 
+// Проверяет ожидаемое поведение в сценарии `legacyConnectionsDecodeWithoutAppleFields`.
 @Test func legacyConnectionsDecodeWithoutAppleFields() throws {
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fixtures/v3/Connection.json")
@@ -226,6 +260,7 @@ private struct TestWorkspace {
     #expect(value.pluginId == nil && value.resourceIds == nil && value.agentIds == nil)
 }
 
+// Проверяет ожидаемое поведение в сценарии `disconnectWhileConfirmationIsOpenPreventsExecution`.
 @MainActor @Test func disconnectWhileConfirmationIsOpenPreventsExecution() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -243,6 +278,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `reusedCallIDWithChangedArgumentsDoesNotReplayUnrelatedResult`.
 @MainActor @Test func reusedCallIDWithChangedArgumentsDoesNotReplayUnrelatedResult() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -255,6 +292,8 @@ private struct TestWorkspace {
     try await workspace.close()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `resourceDiscoveryExpandsOnlyTheRequestedApplicationSchemas`.
 @MainActor @Test func resourceDiscoveryExpandsOnlyTheRequestedApplicationSchemas() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     let provider = AppleToolProvider(repository: workspace.repository, identity: workspace.identity, controller: executor)
@@ -270,6 +309,7 @@ private struct TestWorkspace {
 
 private actor AppleFlowModel: ChatModel {
     private(set) var requests: [ChatModelRequest] = []
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -287,9 +327,12 @@ private actor AppleFlowModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Записывает запрос.
     private func record(_ request: ChatModelRequest) -> Int { requests.append(request); return requests.count }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `modelRuntimeDiscoversAppleToolsExecutesAndContinuesFromDurableResult`.
 @MainActor @Test func modelRuntimeDiscoversAppleToolsExecutesAndContinuesFromDurableResult() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor(), model = AppleFlowModel()
     let projection = try await workspace.repository.projection(identity: workspace.identity)
@@ -321,6 +364,8 @@ private actor AppleFlowModel: ChatModel {
     try await workspace.close()
 }
 
+// Проверяет, что реализация останавливает недопустимое действие в сценарии
+// `unknownOutcomeBlocksNewCallIDsUntilExplicitUserResolution`.
 @MainActor @Test func unknownOutcomeBlocksNewCallIDsUntilExplicitUserResolution() async throws {
     let workspace = try await TestWorkspace.make(), executor = TestAppleExecutor()
     executor.fail = true

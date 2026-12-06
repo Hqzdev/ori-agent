@@ -1,3 +1,5 @@
+// Согласует размещение заголовков и содержимого разделов iPhone.
+
 import OriDesign
 import SwiftUI
 
@@ -35,6 +37,7 @@ struct PhonePageHeader<Actions: View>: View {
 }
 
 extension PhonePageHeader where Actions == EmptyView {
+    // Создаёт `PhonePageHeader` с указанными значениями `title`, `back`.
     init(title: String, back: (() -> Void)? = nil) {
         self.title = title
         self.back = back

@@ -2,7 +2,7 @@
 
 Принимает подписанные зашифрованные изменения и выдаёт их по курсору с квитанциями и подтверждениями. Учитывает активность устройства и очищает истёкшие данные.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/relay/CloudRelay.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/relay/CloudRelay.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/relay/CloudRelay.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/relay/CloudRelay.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Зашифрованный обмен](index.md).
 

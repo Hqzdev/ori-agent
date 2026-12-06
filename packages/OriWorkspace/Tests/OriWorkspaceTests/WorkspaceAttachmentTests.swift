@@ -1,3 +1,5 @@
+// Проверяет сохранение и обработку вложений на стороне рабочего пространства.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -9,22 +11,30 @@ private actor AttachmentRelay: WorkspaceAttachmentTransport {
     private var chunks: [UUID: [Int: WorkspaceEncryptedFileChunk]] = [:]
     private var gets: [Int: Int] = [:]
     private var failIndex: Int?
+    // Отключает данные для `disconnectOnce` с учётом `index`.
     func disconnectOnce(at index: Int) { failIndex = index }
+    // Записывает часть данных.
     func put(_ chunk: WorkspaceEncryptedFileChunk) throws {
         if let old = chunks[chunk.blobID]?[chunk.index], old != chunk { throw WorkspaceSyncError.replayConflict }
         chunks[chunk.blobID, default: [:]][chunk.index] = chunk
     }
+    // Возвращает данные для `get` с учётом `blobID`.
     func get(blobID: UUID, index: Int) throws -> WorkspaceEncryptedFileChunk {
         gets[index, default: 0] += 1
         if failIndex == index { failIndex = nil; throw Failure.disconnected }
         guard let chunk = chunks[blobID]?[index] else { throw Failure.disconnected }
         return chunk
     }
+    // Подсчитывает результат операции `count`.
     func count() -> Int { chunks.values.reduce(0) { $0 + $1.count } }
+    // Определяет результат `fetches` по `index`.
     func fetches(index: Int) -> Int { gets[index] ?? 0 }
+    // Возвращает байты.
     func bytes() throws -> Data { try JSONEncoder().encode(chunks.values.flatMap(\.values)) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `encryptedAttachmentsResumeAcrossReopenAndVerifyBeforeInstallation`.
 @Test func encryptedAttachmentsResumeAcrossReopenAndVerifyBeforeInstallation() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

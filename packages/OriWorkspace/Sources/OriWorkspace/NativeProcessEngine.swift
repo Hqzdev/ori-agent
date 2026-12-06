@@ -1,3 +1,5 @@
+// Ведёт запуск нативной команды и собирает состояние её процесса.
+
 #if os(macOS)
 import Darwin
 import Foundation
@@ -22,8 +24,10 @@ public actor NativeProcessEngine {
     }
     private var jobs: [UUID: Job] = [:]
     private var stopped = false
+    // Создаёт `NativeProcessEngine` с исходными настройками.
     public init() {}
 
+    // Запускает процесс.
     public func start(_ command: NativeCommand) throws -> NativeProcessSnapshot {
         guard !stopped else { throw NativeExecutionError.unavailable }
         try command.validate()
@@ -80,20 +84,25 @@ public actor NativeProcessEngine {
         }
         return snapshot(jobs[command.id]!)
     }
+    // Возвращает статус по `id`.
     public func status(_ id: UUID) throws -> NativeProcessSnapshot {
         guard let job = jobs[id] else { throw NativeExecutionError.unknown }; return snapshot(job)
     }
+    // Проверяет условие `active` для `root`.
     public func active(in root: String) -> Bool { jobs.values.contains { $0.finished == nil && $0.command.root == root } }
+    // Запрашивает остановку выбранного процесса исполнения.
     public func stop(_ id: UUID) throws -> NativeProcessSnapshot {
         guard jobs[id] != nil else { throw NativeExecutionError.unknown }
         terminate(id, state: .canceled); return snapshot(jobs[id]!)
     }
+    // Останавливает работу `NativeProcessEngine`.
     public func stopAll() async {
         stopped = true
         for id in jobs.keys { terminate(id, state: .canceled) }
         let end = ContinuousClock.now.advanced(by: .seconds(3))
         while jobs.values.contains(where: { $0.finished == nil }), ContinuousClock.now < end { try? await _Concurrency.Task.sleep(for: .milliseconds(20)) }
     }
+    // Читает процесс.
     private func read(_ handle: FileHandle, id: UUID, error: Bool) {
         let state = NativePipeState()
         let stream = AsyncStream<Data>(bufferingPolicy: .bufferingOldest(16)) { continuation in
@@ -111,7 +120,9 @@ public actor NativeProcessEngine {
             await self?.append(Data(), id: id, error: error)
         }
     }
+    // Отмечает данные для `markTruncated` с учётом `id`.
     private func markTruncated(_ id: UUID) { jobs[id]?.truncated = true }
+    // Дописывает байты.
     private func append(_ bytes: Data, id: UUID, error: Bool) {
         guard var job = jobs[id] else { return }
         if bytes.isEmpty { job.openPipes = max(0, job.openPipes - 1) }
@@ -122,6 +133,7 @@ public actor NativeProcessEngine {
         if job.exitCode != nil && job.openPipes == 0 { job.finished = Date() }
         jobs[id] = job
     }
+    // Обрабатывает `terminate` с данными `id`, `state`.
     private func terminate(_ id: UUID, state: NativeProcessSnapshot.State) {
         observe(id)
         guard var job = jobs[id], job.finished == nil, job.exitCode == nil else { return }
@@ -134,11 +146,13 @@ public actor NativeProcessEngine {
             await self?.force(id, pid: pid)
         }
     }
+    // Обрабатывает `force` с данными `id`, `pid`.
     private func force(_ id: UUID, pid: pid_t) {
         guard let job = jobs[id], job.pid == pid, job.finished == nil else { return }
         for child in job.descendants.values { child.signal(SIGKILL) }
         kill(-pid, SIGKILL)
     }
+    // Обрабатывает `exited` с данными `id`, `status`.
     private func exited(_ id: UUID, status: Int32) {
         guard var job = jobs[id] else { return }
         job.timer?.cancel(); job.timer = nil
@@ -152,11 +166,13 @@ public actor NativeProcessEngine {
         if job.openPipes == 0 { job.finished = Date() }
         jobs[id] = job
     }
+    // Наблюдает за `observe` с параметром `id`.
     private func observe(_ id: UUID) {
         guard var job = jobs[id], job.exitCode == nil else { return }
         job.descendants.merge(NativeProcessIdentity.descendants(of: job.pid)) { _, new in new }
         jobs[id] = job
     }
+    // Возвращает снимок состояния по `job`.
     private func snapshot(_ job: Job) -> NativeProcessSnapshot {
         .init(id: job.command.id, projectID: job.command.projectID, executable: job.command.executable, arguments: job.command.arguments,
               state: job.state, stdout: String(decoding: job.stdout, as: UTF8.self),
@@ -168,6 +184,7 @@ private final class NativePipeState: @unchecked Sendable {
     private let lock = NSLock()
     private var lost = false
     var dropped: Bool { lock.lock(); defer { lock.unlock() }; return lost }
+    // Выполняет действие `drop` в `NativePipeState`.
     func drop() { lock.lock(); lost = true; lock.unlock() }
 }
 #endif

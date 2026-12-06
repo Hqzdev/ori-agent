@@ -1,3 +1,5 @@
+// Связывает задачу с другим устройством, назначенным исполнителем.
+
 import OriDomain
 import Foundation
 
@@ -12,9 +14,11 @@ public struct WorkspaceTaskDelegation: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let authority: WorkspaceDeviceAuthority
+    // Создаёт `WorkspaceTaskDelegation` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, authority: WorkspaceDeviceAuthority) {
         self.repository = repository; self.identity = identity; self.authority = authority
     }
+    // Создаёт идентификатор команды.
     public func create(commandID: UUID, conversationID: UUID, agentID: UUID, executorID: UUID, goal: String, projectID: UUID? = nil, skillRevisionID: UUID? = nil, budget: Int = 20_000, now: Date = Date()) async throws -> UUID {
         guard authority.identity == identity else { throw WorkspaceStorageError.permissionDenied }
         let peer = try await authority.peer(executorID)
@@ -39,6 +43,7 @@ public struct WorkspaceTaskDelegation: Sendable {
             return id
         }
     }
+    // Проверяет право выполнить `authorize` с параметром `task`.
     public func authorize(_ task: OriV3.Task, now: Date = Date()) async throws {
         guard authority.identity == identity, task.metadata.ownerId == identity.ownerID, task.metadata.workspaceId == identity.workspaceID,
               task.execution.executorDeviceId == identity.deviceID, task.execution.originDeviceId != identity.deviceID,

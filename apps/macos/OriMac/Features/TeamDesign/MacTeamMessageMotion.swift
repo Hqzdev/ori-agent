@@ -1,3 +1,5 @@
+// Задаёт движение интерфейса при изменениях истории сообщений команды.
+
 import OriDesign
 import SwiftUI
 
@@ -17,6 +19,8 @@ struct MacTeamMessageEntrance: ViewModifier {
     @State private var progress: CGFloat
     @State private var finished: Bool
 
+    // Создаёт `MacTeamMessageEntrance` с указанными значениями `animated`, `outgoing`,
+    // `inputFrame`.
     init(animated: Bool, outgoing: Bool, inputFrame: CGRect? = nil) {
         self.outgoing = outgoing
         self.inputFrame = inputFrame
@@ -24,6 +28,7 @@ struct MacTeamMessageEntrance: ViewModifier {
         _finished = State(initialValue: !animated)
     }
 
+    // Добавляет к переданному представлению поведение модификатора `MacTeamMessageEntrance`.
     func body(content: Content) -> some View {
         if finished { content }
         else { content

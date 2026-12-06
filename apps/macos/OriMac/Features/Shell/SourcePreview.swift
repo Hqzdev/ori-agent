@@ -1,3 +1,5 @@
+// Показывает содержимое источника до открытия полного представления.
+
 import AppKit
 import PDFKit
 import OriDesign
@@ -48,6 +50,7 @@ struct SourcePreview: View {
         .loadingTransition(isLoading: source.url != nil && loadedSourceID != source.id)
         .task(id: source.id) { await load() }
     }
+    // Загружает предварительный просмотр.
     private func load() async {
         text = nil; image = nil; pdf = nil; error = nil
         loadedSourceID = nil
@@ -71,6 +74,8 @@ struct SourcePreview: View {
 
 private struct LocalPDFPreview: NSViewRepresentable {
     let document: PDFDocument
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> PDFView { let view = PDFView(); view.autoScales = true; return view }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: PDFView, context: Context) { view.document = document }
 }

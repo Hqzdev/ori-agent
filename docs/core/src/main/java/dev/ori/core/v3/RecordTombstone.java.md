@@ -2,7 +2,7 @@
 
 Синхронизируемая отметка об удалении. Сохраняет идентификатор исходной записи, время и устройство удаления.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/RecordTombstone.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/RecordTombstone.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/RecordTombstone.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/RecordTombstone.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

@@ -1,7 +1,10 @@
+// Хранит подписи экрана рабочего пространства и выбирает язык интерфейса.
+
 import Foundation
 
 /// One bilingual catalog serves native SwiftUI labels and runtime UI messages.
 enum WorkspaceCopy {
+    // Возвращает текст по `source`.
     static func text(_ source: String, language: String) -> String {
         catalogs[language]?.text(source) ?? source
     }
@@ -19,6 +22,7 @@ enum WorkspaceCopy {
         let values: [String: String]
         let templates: [WorkspaceCopyTemplate]
 
+        // Создаёт `Catalog` из `values`.
         init(values: [String: String]) {
             self.values = values
             self.templates = values.sorted { $0.key.count > $1.key.count }.compactMap { source, target in
@@ -26,6 +30,7 @@ enum WorkspaceCopy {
             }
         }
 
+        // Возвращает текст по `source`.
         func text(_ source: String) -> String {
             if let translated = values[source] { return translated }
             return templates.lazy.compactMap { $0.translate(source) }.first ?? source

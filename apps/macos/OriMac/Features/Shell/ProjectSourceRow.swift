@@ -1,3 +1,5 @@
+// Представляет источник проекта в списке прикреплённых материалов.
+
 import AppKit
 import OriDesign
 import SwiftUI

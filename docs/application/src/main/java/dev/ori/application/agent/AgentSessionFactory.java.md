@@ -2,6 +2,6 @@
 
 Создаёт раннюю сессию агента и фиксирует профиль и ревизию инструкций для её запуска.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/agent/AgentSessionFactory.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/agent/AgentSessionFactory.java)
+[Исходник: `backend/application/src/dev/ori/application/agent/AgentSessionFactory.java`](../../../../../../../../../backend/application/src/dev/ori/application/agent/AgentSessionFactory.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Фабрики раннего API](index.md).

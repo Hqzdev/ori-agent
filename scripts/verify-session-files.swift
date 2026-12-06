@@ -1,3 +1,5 @@
+// Проверяет назначение папок и обработку файлов в контексте сессии.
+
 import AppKit
 import OriDomain
 import OriWorkspace
@@ -5,13 +7,17 @@ import Foundation
 
 private actor SessionVerificationCredentials: WorkspaceCredentialStore {
     var data: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { data[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { data[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { data[name] = nil }
 }
 private struct SessionVerificationModel: ChatModel {
     let agent: UUID
     let picker: Bool
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             do {
@@ -21,6 +27,7 @@ private struct SessionVerificationModel: ChatModel {
                     continuation.yield(.text("{\"mode\":\"specialist\",\"agentID\":\"\(agent)\"}")); continuation.yield(.finished(.stop)); continuation.finish(); return
                 }
                 if !request.messages.contains(where: { $0.content.contains("Queued file task") }) { precondition(systems.contains("Local file work is built in")) }
+                // Возвращает результат при наличии данных.
                 func result(_ name: String) -> [String: ChatJSON]? {
                     guard let value = request.messages.last(where: { $0.role == "tool" && $0.name == name }),
                           let decoded = try? JSONDecoder().decode(ChatJSON.self, from: Data(value.content.utf8)), case .object(let fields) = decoded else { return nil }
@@ -61,6 +68,7 @@ private struct SessionVerificationModel: ChatModel {
 @MainActor @main
 struct VerifySessionFiles {
     static var completionWindow: NSWindow?
+    // Запускает сценарий `VerifySessionFiles` из точки входа.
     static func main() {
         setbuf(stdout, nil)
         let picker = CommandLine.arguments.contains("--picker-test")
@@ -83,6 +91,7 @@ struct VerifySessionFiles {
         }
         app.run()
     }
+    // Проверяет группу.
     static func verify(group: Bool, picker: Bool) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("OriFileVerification-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

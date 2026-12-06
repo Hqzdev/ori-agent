@@ -1,3 +1,5 @@
+// Связывает календарь, список расписаний и редактирование автоматизации.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -42,6 +44,7 @@ struct PhoneSchedulesView: View {
         .refreshable { await store.synchronizeAccount() }
     }
 
+    // Планирует запуск.
     private func schedule(_ run: PhoneScheduleDayContent.Run) -> some View {
         let schedule = run.schedule
         return VStack(alignment: .leading, spacing: 12) {
@@ -67,6 +70,7 @@ struct PhoneSchedulesView: View {
         }.padding(PhonePageLayout.rowInset)
     }
 
+    // Определяет результат `executorName` по `schedule`.
     private func executorName(_ schedule: OriV3.Automation) -> String {
         if schedule.executorDeviceId == store.snapshot.localDeviceID { return store.t("This device") }
         return store.snapshot.devices.first { $0.metadata.id == schedule.executorDeviceId }?.name ?? store.t("Selected computer")

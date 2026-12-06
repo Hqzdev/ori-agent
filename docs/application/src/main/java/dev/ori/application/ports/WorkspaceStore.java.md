@@ -2,7 +2,7 @@
 
 Порт транзакционного хранилища v2. Задаёт доступ к записям и их версиям, событиям после курсора, экспортным снимкам и квитанциям команд.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/WorkspaceStore.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/WorkspaceStore.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/WorkspaceStore.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/WorkspaceStore.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).
 

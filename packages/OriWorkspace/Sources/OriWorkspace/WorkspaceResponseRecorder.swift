@@ -1,3 +1,5 @@
+// Сохраняет данные ответа модели, чтобы они появились в истории выполнения.
+
 import OriDomain
 import Foundation
 
@@ -5,8 +7,10 @@ import Foundation
 public struct WorkspaceResponseRecorder: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceResponseRecorder` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт незавершённый ответ агента, привязанный к исходному сообщению.
     public func begin(id: UUID, replyingTo source: OriV3.Message, agentID: UUID?, now: Date = Date()) async throws -> OriV3.Message {
         struct Input: Encodable { let sourceID: UUID; let agentID: UUID? }
         let command = try WorkspaceCommand(type: "response.begin", workspaceID: identity.workspaceID,
@@ -26,6 +30,7 @@ public struct WorkspaceResponseRecorder: Sendable {
         return try await requireResponse(id)
     }
 
+    // Добавляет сохранённый результат в список вложений ответа.
     public func attach(_ artifactID: UUID, to id: UUID) async throws -> OriV3.Message {
         struct Input: Encodable { let responseID: UUID; let artifactID: UUID }
         let command = try WorkspaceCommand(type: "response.attach", workspaceID: identity.workspaceID, payload: Input(responseID: id, artifactID: artifactID)).data()
@@ -33,6 +38,8 @@ public struct WorkspaceResponseRecorder: Sendable {
             let message = try tx.require(OriV3.Message.self, id: id)
             guard message.executorDeviceId == identity.deviceID, message.role == .assistant, message.delivery == .running else { throw WorkspaceStorageError.permissionDenied }
             _ = try tx.require(OriV3.Artifact.self, id: artifactID)
+            // Повторная привязка результата во время восстановления не должна дублировать
+            // вложение.
             guard !message.artifactIds.contains(artifactID) else { return id }
             let updated = try OriV3.Message(metadata: tx.metadata(id: id, now: Date(), replacing: message.metadata), conversationId: message.conversationId,
                 role: message.role, content: message.content, delivery: message.delivery, commandId: message.commandId,
@@ -44,6 +51,7 @@ public struct WorkspaceResponseRecorder: Sendable {
         return try await requireResponse(id)
     }
 
+    // Дописывает фрагмент модели в ещё открытый ответ.
     public func append(_ text: String, to id: UUID, now: Date = Date()) async throws -> OriV3.Message {
         struct Input: Encodable { let responseID: UUID; let text: String }
         let command = try WorkspaceCommand(type: "response.append", workspaceID: identity.workspaceID, payload: Input(responseID: id, text: text)).data()
@@ -57,6 +65,7 @@ public struct WorkspaceResponseRecorder: Sendable {
         return try await requireResponse(id)
     }
 
+    // Завершает сохранение ответа и фиксирует итоговое состояние доставки.
     public func finish(_ id: UUID, delivery: OriV3.DeliveryState, content: String? = nil, now: Date = Date()) async throws -> OriV3.Message {
         struct Input: Encodable { let responseID: UUID; let delivery: OriV3.DeliveryState; let content: String? }
         let command = try WorkspaceCommand(type: "response.finish", workspaceID: identity.workspaceID,
@@ -74,6 +83,7 @@ public struct WorkspaceResponseRecorder: Sendable {
     }
 
     /// Link only to an earlier message in this group and derive mentions from active members.
+    /// Отбирает подходящие элементы для `relate`.
     public func relate(_ id: UUID, replyTo targetID: UUID) async throws -> OriV3.Message {
         struct Input: Encodable { let id: UUID; let targetID: UUID }
         let command = try WorkspaceCommand(type: "response.relate", workspaceID: identity.workspaceID,
@@ -99,6 +109,7 @@ public struct WorkspaceResponseRecorder: Sendable {
         return try await requireResponse(id)
     }
 
+    // Обновляет план группы.
     public func updateGroupPlan(_ id: UUID, progress: WorkspaceGroupPlanProgress) async throws -> OriV3.Message {
         struct Input: Encodable { let id: UUID; let content: String }
         let content = progress.markdown
@@ -125,6 +136,7 @@ public struct WorkspaceResponseRecorder: Sendable {
         return try await requireResponse(id)
     }
 
+    // Восстанавливает данные для `recoverInterruptedResponses` с учётом `now`.
     public func recoverInterruptedResponses(now: Date = Date()) async throws {
         let messages = try await repository.records(OriV3.Message.self, workspaceID: identity.workspaceID)
         guard messages.contains(where: { $0.role == .assistant && $0.delivery == .running && $0.executorDeviceId == identity.deviceID }) else { return }
@@ -138,11 +150,13 @@ public struct WorkspaceResponseRecorder: Sendable {
         }
     }
 
+    // Возвращает обязательное значение `requireResponse` по `id` или сообщает об ошибке.
     private func requireResponse(_ id: UUID) async throws -> OriV3.Message {
         guard let response = try await repository.record(OriV3.Message.self, id: id, workspaceID: identity.workspaceID) else { throw WorkspaceStorageError.missingRecord }
         return response
     }
 
+    // Заменяет данные для `replace` с учётом `tx`.
     private static func replace(_ tx: WorkspaceTransaction, _ message: OriV3.Message, content: String, delivery: OriV3.DeliveryState, now: Date) throws {
         _ = try tx.require(OriV3.Conversation.self, id: message.conversationId)
         let updated = try OriV3.Message(metadata: tx.metadata(id: message.metadata.id, now: now, replacing: message.metadata),

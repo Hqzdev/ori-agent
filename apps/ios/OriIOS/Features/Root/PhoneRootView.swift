@@ -1,3 +1,5 @@
+// Собирает верхний уровень приложения и выбирает экран по состоянию сессии.
+
 import OriAPI
 import OriDesign
 import SwiftUI

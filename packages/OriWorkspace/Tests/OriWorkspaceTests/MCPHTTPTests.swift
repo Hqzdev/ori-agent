@@ -1,3 +1,5 @@
+// Проверяет транспорт MCP по HTTP, включая ответы и ошибки сетевого протокола.
+
 #if os(macOS)
 import Foundation
 import Testing
@@ -8,6 +10,7 @@ private final class MCPHTTPFixture {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let process = Process()
     let endpoint: String
+    // Создаёт `MCPHTTPFixture` и подготавливает его начальное состояние.
     init() async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let portFile = directory.appendingPathComponent("port")
@@ -66,18 +69,23 @@ server.serve_forever()
         guard let port else { if process.isRunning { process.terminate() }; throw MCPError.unavailable }
         endpoint = "http://127.0.0.1:" + port
     }
+    // Определяет результат `client` по `path`.
     func client(_ path: String) throws -> MCPClient {
         try MCPClient.connect(configuration: .init(endpoint: endpoint + path, bearerToken: "fixture-token", timeout: 3))
     }
+    // Останавливает работу `MCPHTTPFixture`.
     func stop() {
         if process.isRunning { process.terminate(); process.waitUntilExit() }
         cleanupWorkspaceTestStorage(directory)
     }
+    // Возвращает запросы.
     func requests() throws -> [ChatJSON] {
         try String(contentsOf: directory.appendingPathComponent("requests"), encoding: .utf8).split(separator: "\n").map { try JSONDecoder().decode(ChatJSON.self, from: Data($0.utf8)) }
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `mcpRealHTTPAndSSESupportSessionsPaginationAndServerPing`.
 @Test func mcpRealHTTPAndSSESupportSessionsPaginationAndServerPing() async throws {
     let server = try await MCPHTTPFixture(); defer { server.stop() }
     for path in ["/json", "/sse"] {
@@ -94,6 +102,8 @@ server.serve_forever()
     #expect(requests.allSatisfy { $0.mcpFields["auth"] == .string("Bearer fixture-token") })
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `mcpHTTPRejectsRedirectsOldVersionsWrongIDsAndOversizedResults`.
 @Test func mcpHTTPRejectsRedirectsOldVersionsWrongIDsAndOversizedResults() async throws {
     let server = try await MCPHTTPFixture(); defer { server.stop() }
     for (path, expected) in [("/redirect", MCPError.http(307)), ("/auth", .http(401)), ("/version", .version), ("/wrong-id", .protocolViolation)] {
@@ -108,6 +118,8 @@ server.serve_forever()
     #expect(try !server.requests().contains { $0.mcpFields["path"] == .string("/leak") })
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `mcpConfigurationRejectsCredentialURLsRemotePlaintextAndUntrustedProcesses`.
 @Test func mcpConfigurationRejectsCredentialURLsRemotePlaintextAndUntrustedProcesses() throws {
     for endpoint in ["http://example.com/mcp", "https://user:password@example.com/mcp", "https://example.com/mcp?key=secret", "file:///tmp/mcp"] {
         #expect(throws: MCPError.configuration) { try MCPConfiguration(endpoint: endpoint).validate() }

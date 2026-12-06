@@ -1,9 +1,12 @@
+// Оформляет выбор одного значения из списка в командном интерфейсе.
+
 import OriDesign
 import SwiftUI
 
 struct MacTeamOption<Value: Hashable> {
     let title: String
     let value: Value
+    // Создаёт `MacTeamOption` с указанными значениями `title`, `value`.
     init(_ title: String, _ value: Value) {
         self.title = title
         self.value = value
@@ -21,6 +24,7 @@ struct MacTeamSelect<Value: Hashable>: View {
             options: options.map { .init($0.value, localized($0.title)) }, showsTitle: showsTitle)
             .frame(minWidth: 140, idealWidth: 220, maxWidth: 300)
     }
+    // Определяет результат `localized` по `text`.
     private func localized(_ text: String) -> String {
         WorkspaceCopy.text(text, language: locale.language.languageCode?.identifier ?? "en")
     }
@@ -28,6 +32,7 @@ struct MacTeamSelect<Value: Hashable>: View {
 }
 
 extension MacTeamSelect where Value == String {
+    // Собирает исходные данные для `MacTeamSelect`, включая `title`, `selection`, `values`.
     init(title: String, selection: Binding<String>, values: [String], showsTitle: Bool = true) {
         self.title = title
         self._selection = selection

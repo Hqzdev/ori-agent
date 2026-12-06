@@ -1,3 +1,5 @@
+// Подготавливает индекс команд, чтобы палитра могла искать по доступным действиям.
+
 import OriDesign
 import Foundation
 
@@ -18,6 +20,7 @@ struct PaletteEntry: Identifiable {
 
 /// Поиск использует загруженные серверные записи и не сканирует файловую систему.
 enum CommandPaletteIndex {
+    // Возвращает записи по `projects`.
     static func entries(projects: [ProjectItem], query: String) -> [PaletteEntry] {
         var tasks: [PaletteEntry] = []
         var files: [PaletteEntry] = []

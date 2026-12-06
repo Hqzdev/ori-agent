@@ -1,6 +1,9 @@
+// Использует параметры персонализации при подготовке ответа агента.
+
 import Foundation
 
 enum WorkspacePersonalizedReply {
+    // Форматирует ответ.
     static func format(_ source: String, preferences: WorkspacePersonalization, language: String,
                        contextNotes: [String] = []) -> String {
         let russian = language == "ru"

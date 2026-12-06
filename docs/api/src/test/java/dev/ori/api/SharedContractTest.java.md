@@ -2,7 +2,7 @@
 
 Проверяет чтение общих фикстур Java и соответствие историческим контрактам и доменным типам.
 
-[Исходник: `backend/api/src/test/java/dev/ori/api/SharedContractTest.java`](../../../../../../../../backend/api/src/test/java/dev/ori/api/SharedContractTest.java)
+[Исходник: `backend/api/test/dev/ori/api/SharedContractTest.java`](../../../../../../../../backend/api/test/dev/ori/api/SharedContractTest.java)
 
 Модуль: [api](../../../../../../README.md). Раздел: [Проверки HTTP и контрактов](index.md).
 

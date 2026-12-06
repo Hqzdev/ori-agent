@@ -1,3 +1,5 @@
+// Координирует шаги модели и инструментов при выполнении задачи.
+
 import OriDomain
 import Foundation
 
@@ -10,15 +12,18 @@ public struct WorkspaceTaskExecution: Sendable {
     private let maximumOutputTokens: Int
     private let authorize: (@Sendable (OriV3.Task) async throws -> Void)?
     private let isolatedContext: Bool
+    // Создаёт `WorkspaceTaskExecution` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, pool: WorkspaceExecutorPool,
                 tools: WorkspaceToolRegistry, maximumOutputTokens: Int = 2048, authorize: (@Sendable (OriV3.Task) async throws -> Void)? = nil, isolatedContext: Bool = false) {
         self.repository = repository; self.identity = identity; self.pool = pool; self.tools = tools
         self.maximumOutputTokens = maximumOutputTokens; self.authorize = authorize
         self.isolatedContext = isolatedContext
     }
+    // Запускает идентификатор задачи.
     public func run(taskID: UUID, model: any ChatModel, emit: @escaping @Sendable (OriV3.Message) -> Void = { _ in }) async throws {
         try await run(taskID: taskID, makeModel: { _ in model }, emit: emit)
     }
+    // Запускает идентификатор задачи.
     public func run(taskID: UUID, makeModel: @Sendable (String) async throws -> any ChatModel,
                     emit: @escaping @Sendable (OriV3.Message) -> Void = { _ in }) async throws {
         let lifecycle = WorkspaceTaskLifecycle(repository: repository, identity: identity, authorize: authorize)

@@ -1,3 +1,5 @@
+// Размещает сведения об активном разделе и доступные команды в верхней части окна.
+
 import OriDesign
 import SwiftUI
 
@@ -73,6 +75,7 @@ struct MacTeamHeader: View {
             .foregroundStyle(WorkspaceStyle.ink)
     }
 
+    // Показывает профиль.
     private func showProfile() {
         presentation.sheet = presentation.group.map { .group($0.id) } ?? .editAgent
     }

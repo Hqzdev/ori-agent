@@ -1,15 +1,20 @@
+// Извлекает распознанный текст для использования в рабочем пространстве.
+
 import CoreGraphics
 import ImageIO
 import Foundation
 import Vision
 
 public protocol WorkspaceTextRecognizing: Sendable {
+    // Распознаёт изображение.
     func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation) throws -> String
 }
 
 /// Uses the OS's installed recognition models. No image is uploaded to an OCR service.
 public struct WorkspaceVisionTextRecognizer: WorkspaceTextRecognizing {
+    // Создаёт `WorkspaceVisionTextRecognizer` с исходными настройками.
     public init() {}
+    // Распознаёт изображение.
     public func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation) throws -> String {
         try _Concurrency.Task.checkCancellation()
         let request = VNRecognizeTextRequest()

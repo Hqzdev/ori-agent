@@ -2,7 +2,7 @@
 
 Сообщения, контекст модели, сводки и проверка локальной сессии.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/conversation) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/conversation) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

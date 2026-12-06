@@ -2,7 +2,7 @@
 
 Принимает запросы на регистрацию задач, получение и продление аренды исполнителя, отмену и учёт внешних действий. Проверку полномочий выполняет `CloudLeases`.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/web/CloudExecutionController.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/web/CloudExecutionController.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/web/CloudExecutionController.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/web/CloudExecutionController.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Маршруты облачного API](index.md).
 

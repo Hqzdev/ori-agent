@@ -1,3 +1,5 @@
+// Объединяет операции записи, которые должны завершиться как единое изменение.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -9,21 +11,25 @@ public final class WorkspaceTransaction {
     private let commandID: UUID
     private var active = true
 
+    // Создаёт `WorkspaceTransaction` с переданными зависимостями для выполнения его операций.
     init(store: WorkspaceRecordStore, identity: WorkspaceIdentity, commandID: UUID) {
         self.store = store
         self.identity = identity
         self.commandID = commandID
     }
 
+    // Проверяет условие `executionAdmitted` для `task`.
     func executionAdmitted(_ task: OriV3.Task) throws -> Bool {
         try checkActive(); return try store.executionAdmitted(task, identity: identity)
     }
 
+    // Возвращает записи по `type`.
     public func records<T: OriWorkspaceRecord>(_ type: T.Type) throws -> [T] {
         try checkActive()
         return try store.records(type, workspaceID: identity.workspaceID).filter { $0.metadata.ownerId == identity.ownerID }
     }
 
+    // Записывает транзакцию.
     public func record<T: OriWorkspaceRecord>(_ type: T.Type, id: UUID) throws -> T? {
         try checkActive()
         guard let record = try store.record(type, id: id, workspaceID: identity.workspaceID),
@@ -31,12 +37,14 @@ public final class WorkspaceTransaction {
         return record
     }
 
+    // Возвращает обязательное значение `require` по `type` или сообщает об ошибке.
     public func require<T: OriWorkspaceRecord>(_ type: T.Type, id: UUID, version: Int? = nil) throws -> T {
         guard let record = try record(type, id: id) else { throw WorkspaceStorageError.missingRecord }
         if let version, record.metadata.version != version { throw WorkspaceStorageError.versionConflict }
         return record
     }
 
+    // Записывает запись.
     public func put<T: OriWorkspaceRecord>(_ record: T, expectedVersion: Int) throws {
         try checkActive()
         guard record.metadata.ownerId == identity.ownerID, record.metadata.workspaceId == identity.workspaceID else {
@@ -45,12 +53,14 @@ public final class WorkspaceTransaction {
         try store.write(WorkspaceRecordMutation(record, expectedVersion: expectedVersion), commandID: commandID)
     }
 
+    // Возвращает обязательное значение `requireResolved` по `kind` или сообщает об ошибке.
     func requireResolved(kind: String, id: UUID) throws {
         guard try !records(OriV3.ConflictingRevision.self).contains(where: {
             !$0.resolved && $0.recordKind == kind && $0.recordId == id
         }) else { throw WorkspaceStorageError.unresolvedConflict }
     }
 
+    // Удаляет запись.
     public func delete<T: OriWorkspaceRecord>(_ record: T) throws {
         try checkActive()
         guard record.metadata.ownerId == identity.ownerID, record.metadata.workspaceId == identity.workspaceID else {
@@ -59,6 +69,7 @@ public final class WorkspaceTransaction {
         try store.write(WorkspaceRecordMutation(deleting: record), commandID: commandID)
     }
 
+    // Возвращает метаданные по `id`.
     public func metadata(id: UUID, now: Date, replacing previous: OriV3.RecordMetadata? = nil) throws -> OriV3.RecordMetadata {
         try checkActive()
         if let previous {
@@ -71,6 +82,7 @@ public final class WorkspaceTransaction {
             version: (previous?.version ?? 0) + 1, createdAt: previous?.createdAt ?? now, updatedAt: now)
     }
 
+    // Отбирает подходящие элементы для `nextMessagePosition`.
     func nextMessagePosition(in conversationID: UUID) throws -> Int {
         let messages = try records(OriV3.Message.self).filter { $0.conversationId == conversationID }
         let latest = messages.enumerated().map { $0.element.position ?? $0.offset + 1 }.max() ?? 0
@@ -78,7 +90,9 @@ public final class WorkspaceTransaction {
         return latest + 1
     }
 
+    // Закрывает транзакцию.
     func close() { active = false }
+    // Проверяет результат операции `checkActive`.
     private func checkActive() throws {
         guard active else { throw WorkspaceStorageError.transactionClosed }
     }
@@ -89,10 +103,12 @@ struct WorkspaceCommand<Payload: Encodable>: Encodable {
     let workspaceID: UUID
     let payload: Payload
 
+    // Возвращает данные.
     func data() throws -> Data { try WorkspaceCoding.encode(self) }
 }
 
 enum WorkspaceLogicalID {
+    // Формирует данные для `make` из `kind`.
     static func make(kind: String, workspaceID: UUID, parts: [String]) -> UUID {
         let input = ([kind, workspaceID.uuidString.lowercased()] + parts).map { "\($0.utf8.count):\($0)" }.joined()
         var bytes = Array(SHA256.hash(data: Data(input.utf8)).prefix(16))

@@ -1,3 +1,5 @@
+// Подключает просмотр каталога и передачу файла навыка через системное меню.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -59,6 +61,7 @@ private struct WorkspaceSkillMarketplace: View {
         .frame(minWidth: 550, minHeight: 560)
         #endif
     }
+    // Устанавливает данные для `install` с учётом `bundle`.
     private func install(_ bundle: WorkspaceSkillBundle) {
         guard !working, let commands = store.skillCommands else { return }; working = true
         _Concurrency.Task {

@@ -1,3 +1,5 @@
+// Выводит действия активного разговора в панели инструментов.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -79,6 +81,7 @@ struct ConversationToolbarMenu: View {
         }
     }
 
+    // Копирует текст.
     private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         copyFailed = !NSPasteboard.general.setString(text, forType: .string)

@@ -1,3 +1,5 @@
+// Собирает фрагменты потокового ответа модели в текст и вызовы инструментов.
+
 import Foundation
 
 /// No function is published until the entire SSE response has completed and its JSON is valid.
@@ -17,8 +19,10 @@ struct ChatCompletionStreamParser {
     private var reason: ChatModelFinish?
     private var usage: ChatModelUsage?
     private(set) var isComplete = false
+    // Создаёт `ChatCompletionStreamParser` из `dialect`.
     init(dialect: Dialect = .compatible) { self.dialect = dialect }
 
+    // Принимает и обрабатывает данные для `consume` с учётом `line`.
     mutating func consume(line: String) throws -> [ChatModelEvent] {
         guard !isComplete else { return [] }
         guard line.utf8.count <= 1_048_576 else { throw ChatModelError.invalidStream }

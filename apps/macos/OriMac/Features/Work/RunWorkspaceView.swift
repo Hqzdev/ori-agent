@@ -1,3 +1,5 @@
+// Связывает этапы работы и результаты внутри экрана запуска.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -81,6 +83,7 @@ struct RunWorkspaceView: View {
         }
     }
 
+    // Показывает шапку в нужной части интерфейса.
     private func header(_ run: WorkspaceRow, status: BackendStatus) -> some View {
         VStack(alignment: .leading, spacing: KSpace.md) {
             Text(run.data.text("goal"))
@@ -100,6 +103,7 @@ struct RunWorkspaceView: View {
         }
     }
 
+    // Формирует рабочее пространство для показа на экране.
     @ViewBuilder private func controls(_ run: WorkspaceRow, status: String) -> some View {
         KButton(title: "Graph", icon: "network", kind: .ghost) {
             app.selectedRunID = run.id.uuidString
@@ -126,6 +130,7 @@ struct RunWorkspaceView: View {
         }
     }
 
+    // Обрабатывает `steer` с данными `run`.
     private func steer(_ run: WorkspaceRow) {
         steering = true
         steerError = nil

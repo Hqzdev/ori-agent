@@ -1,3 +1,5 @@
+// Размещает разговор в отдельном окне приложения.
+
 import Foundation
 import OriDesign
 import SwiftUI

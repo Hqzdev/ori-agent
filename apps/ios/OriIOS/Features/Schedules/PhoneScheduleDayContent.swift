@@ -1,3 +1,5 @@
+// Показывает расписания и запуски, относящиеся к выбранному дню.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -11,6 +13,7 @@ struct PhoneScheduleDayContent {
 
     let runs: [Run]
 
+    // Создаёт `PhoneScheduleDayContent` с указанными значениями `schedules`, `day`, `calendar`.
     init(schedules: [OriV3.Automation], day: Date, calendar: Calendar) {
         let start = calendar.startOfDay(for: day)
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start

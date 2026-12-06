@@ -1,3 +1,5 @@
+// Передаёт запросы моделей к инструментам, которые выполняются на устройстве.
+
 import OriDomain
 import Foundation
 
@@ -6,11 +8,13 @@ public struct WorkspaceNativeTools: WorkspaceToolExecuting {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let confirm: @Sendable (String, String) async throws -> Bool
+    // Создаёт `WorkspaceNativeTools` с переданными зависимостями для выполнения его операций.
     public init(service: WorkspaceNativeService, repository: WorkspaceRepository, identity: WorkspaceIdentity,
                 confirm: @escaping @Sendable (String, String) async throws -> Bool) {
         self.service = service; self.repository = repository; self.identity = identity; self.confirm = confirm
     }
     public var definitions: [ChatToolDefinition] { WorkspaceNativeCatalog.definitions }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         var result: [ChatToolDefinition] = []
         for definition in definitions {
@@ -19,6 +23,7 @@ public struct WorkspaceNativeTools: WorkspaceToolExecuting {
         }
         return result
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         do { return try await perform(call, context: context) }
         catch is CancellationError { throw CancellationError() }
@@ -26,6 +31,7 @@ public struct WorkspaceNativeTools: WorkspaceToolExecuting {
         catch NativeExecutionError.gitFailed { return .object(["state": .string("failed"), "error": .string("Git не завершил операцию. Проверьте репозиторий, имя/email автора и доступ к remote.")]) }
         catch { return .object(["state": .string("failed"), "error": .string((error as? NativeExecutionError)?.localizedDescription ?? "Действие проекта не выполнено. Проверьте доступ, состояние файлов и параметры.")]) }
     }
+    // Выполняет инструменты.
     private func perform(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         let project = try await service.authorize(call.name, context: context)
         let operation = try WorkspaceNativeCatalog.operation(call.name)

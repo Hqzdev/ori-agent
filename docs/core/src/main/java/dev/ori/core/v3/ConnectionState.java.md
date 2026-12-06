@@ -2,7 +2,7 @@
 
 Определяет состояния подключения внешнего сервиса: от отключения до активной связи, истечения или ошибки.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ConnectionState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ConnectionState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ConnectionState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ConnectionState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

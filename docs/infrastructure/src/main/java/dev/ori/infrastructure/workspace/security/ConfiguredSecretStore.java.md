@@ -2,6 +2,6 @@
 
 Объединяет конфигурацию владельца установки и изменяемое хранилище секретов. Порты модели и почты получают значения через один интерфейс.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/security/ConfiguredSecretStore.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/security/ConfiguredSecretStore.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/security/ConfiguredSecretStore.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/security/ConfiguredSecretStore.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Хеши, ключи и секреты](index.md).

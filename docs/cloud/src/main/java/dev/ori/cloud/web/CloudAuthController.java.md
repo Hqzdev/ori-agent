@@ -2,7 +2,7 @@
 
 Предоставляет облачные маршруты регистрации, входа, восстановления пароля, управления сессией, привязки устройства и удаления аккаунта. Делегирует работу службам облачной идентификации.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/web/CloudAuthController.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/web/CloudAuthController.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/web/CloudAuthController.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/web/CloudAuthController.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Маршруты облачного API](index.md).
 

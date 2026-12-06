@@ -1,3 +1,5 @@
+// Проверяет ограничение объёма контекста и сохранение данных, необходимых для продолжения ответа.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,7 +8,9 @@ import Testing
 private actor SummaryModel: ChatModel {
     private(set) var requests: [ChatModelRequest] = []
     let fails: Bool
+    // Создаёт `SummaryModel` из `fails`.
     init(fails: Bool = false) { self.fails = fails }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -22,6 +26,7 @@ private actor SummaryModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Записывает запрос.
     private func record(_ request: ChatModelRequest) { requests.append(request) }
 }
 
@@ -31,6 +36,7 @@ private struct CompactionFixture {
     let identity: WorkspaceIdentity
     let source: OriV3.Message
     let responseID: UUID
+    // Создаёт `CompactionFixture` из `messages`.
     init(messages: [String]) async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("db.sqlite"))
@@ -43,6 +49,7 @@ private struct CompactionFixture {
         responseID = UUID()
         _ = try await WorkspaceResponseRecorder(repository: repository, identity: identity).begin(id: responseID, replyingTo: source, agentID: nil)
     }
+    // Подготавливает модель.
     func prepare(_ model: SummaryModel, configuration: OriV3.AgentConfigurationRevision? = nil) async throws -> WorkspaceProjection {
         try await WorkspaceContextCompactor(repository: repository, identity: identity, pool: .init()).prepare(source: source,
             responseID: responseID, configuration: configuration, model: model, modelID: "test", maximumCharacters: 3000,
@@ -50,6 +57,7 @@ private struct CompactionFixture {
     }
 }
 
+// Проверяет историю в сценарии `shortHistoryDoesNotCallSummarizer`.
 @Test func shortHistoryDoesNotCallSummarizer() async throws {
     let fixture = try await CompactionFixture(messages: ["Hello"])
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -59,6 +67,8 @@ private struct CompactionFixture {
     #expect(await model.requests.isEmpty)
 }
 
+// Проверяет историю в сценарии
+// `automaticSummaryKeepsOriginalHistoryAndRecentMessagesAndSurvivesReopen`.
 @Test func automaticSummaryKeepsOriginalHistoryAndRecentMessagesAndSurvivesReopen() async throws {
     let fixture = try await CompactionFixture(messages: (0..<24).map { "Message \($0): " + String(repeating: "facts ", count: 40) })
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -83,6 +93,7 @@ private struct CompactionFixture {
     #expect(try await reopened.projection(identity: fixture.identity).summaries.count == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии `longUnicodeMessageIsSummarizedInCompleteBoundedChunks`.
 @Test func longUnicodeMessageIsSummarizedInCompleteBoundedChunks() async throws {
     let original = "FIRST " + String(repeating: "Данные ", count: 2500) + " LAST"
     let fixture = try await CompactionFixture(messages: [original])
@@ -98,6 +109,7 @@ private struct CompactionFixture {
     #expect(saved.messages.contains { $0.content == original })
 }
 
+// Проверяет историю в сценарии `failedSummaryDoesNotReplaceOrLoseHistory`.
 @Test func failedSummaryDoesNotReplaceOrLoseHistory() async throws {
     let fixture = try await CompactionFixture(messages: [String(repeating: "Important facts. ", count: 300)])
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -107,6 +119,7 @@ private struct CompactionFixture {
     #expect(saved.modelSteps.count == 1 && saved.modelSteps[0].state == .interrupted)
 }
 
+// Проверяет ожидаемое поведение в сценарии `automaticSummaryExcludesSourcesRemovedFromMemory`.
 @Test func automaticSummaryExcludesSourcesRemovedFromMemory() async throws {
     let secret = "REMOVED-PRIVATE-FACT"
     let fixture = try await CompactionFixture(messages: [secret] + (0..<24).map { "Entry \($0) " + String(repeating: "facts ", count: 40) })
@@ -123,6 +136,7 @@ private struct CompactionFixture {
     #expect(requests.allSatisfy { $0.messages.allSatisfy { !$0.content.contains(secret) } })
 }
 
+// Проверяет ожидаемое поведение в сценарии `longAgentInstructionsKeepTheirReservedContextSpace`.
 @Test func longAgentInstructionsKeepTheirReservedContextSpace() async throws {
     let fixture = try await CompactionFixture(messages: ["Short conversation"])
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -137,6 +151,8 @@ private struct CompactionFixture {
     #expect(await model.requests.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `compactionHas250kCeilingAndHonorsSmallerProviderWindow`.
 @Test func compactionHas250kCeilingAndHonorsSmallerProviderWindow() {
     let large = WorkspaceContextLimits(contextWindowTokens: 1_000_000)
     #expect(large.trigger(maximumCharacters: 1_000_000, outputTokens: 2048, budgetTokens: 1_000_000) == 250_000)
@@ -146,6 +162,7 @@ private struct CompactionFixture {
     #expect(large.trigger(maximumCharacters: 1_000_000, outputTokens: 2048, budgetTokens: 20_000) < 20_000)
 }
 
+// Проверяет ожидаемое поведение в сценарии `historyAbove250kIsCompactedWithoutDeletingOriginals`.
 @Test func historyAbove250kIsCompactedWithoutDeletingOriginals() async throws {
     let fixture = try await CompactionFixture(messages: (0..<28).map { "Entry \($0): " + String(repeating: "context ", count: 1300) })
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -159,6 +176,8 @@ private struct CompactionFixture {
     #expect(await model.requests.first?.messages.first?.content.contains("точные ссылки") == true)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `localDocumentRequestsRequireRealCreationWhileCloudRequestsStaySeparate`.
 @Test func localDocumentRequestsRequireRealCreationWhileCloudRequestsStaySeparate() {
     for request in ["Создай таблицу CSV", "Сделай презентацию", "Создай без Google документ PDF", "Create a local presentation"] {
         let policy = WorkspaceCapabilityPolicy(userRequest: request)

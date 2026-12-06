@@ -1,3 +1,5 @@
+// Показывает возможности плагина и переход к его подключению.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -77,6 +79,7 @@ struct MacMarketplacePluginDetail: View {
             } message: { Text("Агенты потеряют доступ к этому приложению в Ori.") }
     }
 
+    // Отключает результат операции `disconnect`.
     private func disconnect() async {
         disconnecting = true
         defer { disconnecting = false }

@@ -2,7 +2,7 @@
 
 GigaChat, поток ответа, доверенные сертификаты и SMTP.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/provider) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/provider) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

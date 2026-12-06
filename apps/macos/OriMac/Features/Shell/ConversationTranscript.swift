@@ -1,7 +1,10 @@
+// Связывает данные переписки с её представлением в оболочке Mac.
+
 import OriDesign
 import Foundation
 
 enum ConversationTranscript {
+    // Возвращает текст по `blocks`.
     static func text(_ blocks: [ThreadBlock]) -> String {
         blocks.map { block in
             switch block {
@@ -20,6 +23,7 @@ enum ConversationTranscript {
 }
 
 extension AppState {
+    // Преобразует входные данные в результат `transcript`.
     func transcript(for item: SidebarConversation) -> String {
         let body: String
         switch item.kind {

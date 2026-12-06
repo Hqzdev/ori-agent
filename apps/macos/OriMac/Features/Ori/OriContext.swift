@@ -1,3 +1,5 @@
+// Передаёт персонажу состояние окружающего интерфейса.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -78,10 +80,12 @@ struct ComposerOri: View {
             if eventID == id { reaction = nil }
         }
     }
+    // Формирует `pet` для показа на экране.
     private func pet(_ state: OriState) -> some View {
         OriView(state: state, size: K.composerOriSize, replay: eventID, followsPointer: true,
                  behavior: .lively, tappable: true, context: context)
     }
+    // Принимает событие.
     private func receive(_ event: OriStimulus) {
         guard event.context == context, event.id != eventID, Date().timeIntervalSince(event.createdAt) < 2 else { return }
         eventID = event.id

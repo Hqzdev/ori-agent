@@ -1,3 +1,5 @@
+// Управляет профилями агентов и сохранёнными версиями их настроек.
+
 import OriDomain
 import Foundation
 
@@ -10,12 +12,15 @@ public struct WorkspaceAgentDraft: Codable, Equatable, Sendable {
     public var toolIDs: [String]
     public var accessMode: OriV3.AccessMode
 
+    // Собирает исходные данные для `WorkspaceAgentDraft`, включая `name`, `instructions`,
+    // `avatarShape`.
     public init(name: String, instructions: String, avatarShape: String = "round", avatarColor: String = "orange",
                 modelID: String = "compatible", toolIDs: [String] = [], accessMode: OriV3.AccessMode = .ask_first) {
         self.name = name; self.instructions = instructions; self.avatarShape = avatarShape; self.avatarColor = avatarColor
         self.modelID = modelID; self.toolIDs = toolIDs; self.accessMode = accessMode
     }
 
+    // Проверяет входные данные и отклоняет неподходящие значения.
     func validate() throws {
         guard [name, instructions, avatarShape, avatarColor, modelID].allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
               name.utf8.count <= 800, instructions.utf8.count <= 32 * 1024,
@@ -28,8 +33,10 @@ public struct WorkspaceAgentDraft: Codable, Equatable, Sendable {
 public struct WorkspaceAgentService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceAgentService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Сохраняет идентификатор команды.
     @discardableResult
     public func save(commandID: UUID, agentID: UUID? = nil, expectedVersion: Int = 0,
                      draft: WorkspaceAgentDraft, now: Date = Date()) async throws -> UUID {

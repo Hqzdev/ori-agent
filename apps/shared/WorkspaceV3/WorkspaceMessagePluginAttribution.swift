@@ -1,9 +1,12 @@
+// Связывает выполненные в чате операции с плагинами, которые выдали результат.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
 import Foundation
 
 struct WorkspaceMessagePluginAttribution {
+    // Возвращает ссылки на записи по `message`.
     func references(for message: OriV3.Message, steps: [OriV3.ModelStep]) -> [WorkspacePluginReference] {
         guard message.role == .assistant else { return [] }
         var names: [String] = []

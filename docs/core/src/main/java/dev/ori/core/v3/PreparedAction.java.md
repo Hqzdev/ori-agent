@@ -2,7 +2,7 @@
 
 Точный черновик действия инструмента перед подтверждением. Фиксирует ресурс, параметры, дайджест, последствия, срок и состояние.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/PreparedAction.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/PreparedAction.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/PreparedAction.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/PreparedAction.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

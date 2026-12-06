@@ -2,7 +2,7 @@
 
 Карточка навыка с названием, активной редакцией и признаком архивирования.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Skill.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Skill.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Skill.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Skill.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

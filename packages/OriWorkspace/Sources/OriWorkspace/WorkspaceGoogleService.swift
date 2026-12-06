@@ -1,3 +1,5 @@
+// Ведёт подключение Google и выполняет действия от имени выдавшего доступ пользователя.
+
 import OriDomain
 import Foundation
 
@@ -24,6 +26,7 @@ public actor WorkspaceGoogleService {
     private let session: URLSession
     private var mutating = false
     private var suspended = false
+    // Создаёт `WorkspaceGoogleService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, session: URLSession? = nil) {
         self.identity = identity; self.repository = repository; self.credentials = credentials
         let configuration = URLSessionConfiguration.ephemeral
@@ -32,9 +35,11 @@ public actor WorkspaceGoogleService {
         self.session = session ?? URLSession(configuration: configuration, delegate: GoogleNoRedirects(), delegateQueue: nil)
     }
     private var key: String { "google:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Возвращает аккаунты.
     public func accounts() async throws -> [WorkspaceGoogleAccount] {
         try await credentials.read(key).map { try JSONDecoder().decode([WorkspaceGoogleAccount].self, from: $0) } ?? []
     }
+    // Подключает плагин.
     public func connect(plugin: WorkspaceGooglePlugin, authorization: GoogleOAuthAuthorization, callback: URL) async throws {
         try _Concurrency.Task.checkCancellation()
         guard !mutating, !suspended else { throw GoogleOAuthError.serviceUnavailable }; mutating = true; defer { mutating = false }
@@ -63,6 +68,7 @@ public actor WorkspaceGoogleService {
             throw error
         }
     }
+    // Отключает данные для `disconnect` с учётом `id`.
     public func disconnect(_ id: UUID) async throws {
         guard !mutating else { throw GoogleOAuthError.serviceUnavailable }; mutating = true; defer { mutating = false }
         var values = try await accounts(); guard values.contains(where: { $0.id == id }) else { throw GoogleOAuthError.accessDenied }
@@ -70,13 +76,17 @@ public actor WorkspaceGoogleService {
         try await WorkspaceExternalAccess(repository: repository, identity: identity).disconnect(id)
         values.removeAll { $0.id == id }; try await credentials.write(JSONEncoder().encode(values), name: key)
     }
+    // Останавливает работу `WorkspaceGoogleService`.
     public func stop() { suspended = true }
+    // Возобновляет работу `WorkspaceGoogleService`.
     public func resume() { suspended = false }
+    // Проверяет аккаунт.
     public func verifyAccount(_ id: UUID) async throws {
         guard !suspended else { throw GoogleOAuthError.accessDenied }
         let account = try await fresh(id)
         try await verify(plugin: account.plugin, token: account.tokens.accessToken)
     }
+    // Проверяет плагин.
     private func verify(plugin: WorkspaceGooglePlugin, token: String) async throws {
         let address: String
         switch plugin {
@@ -86,6 +96,7 @@ public actor WorkspaceGoogleService {
         }
         _ = try await fetch(url: URL(string: address)!, token: token)
     }
+    // Отправляет данные для `upload` с учётом `accountID`.
     func upload(accountID: UUID, file: GoogleDriveUpload) async throws -> ChatJSON {
         guard !suspended else { throw GoogleOAuthError.accessDenied }
         let account = try await fresh(accountID)
@@ -109,6 +120,7 @@ public actor WorkspaceGoogleService {
         fields["state"] = .string("saved")
         return ChatJSON.object(fields).redactingSecrets([account.tokens.accessToken, account.tokens.refreshToken ?? ""])
     }
+    // Запрашивает данные для `request` с учётом `accountID`.
     func request(accountID: UUID, host: String = "www.googleapis.com", path: [String], query: [String: String] = [:], method: String = "GET", body: ChatJSON? = nil, text: Bool = false, etag: String? = nil) async throws -> ChatJSON {
         guard !suspended, ["www.googleapis.com", "gmail.googleapis.com"].contains(host), !path.isEmpty,
               path.allSatisfy({ !$0.isEmpty && !$0.contains("/") && $0 != "." && $0 != ".." }), ["GET", "POST", "PATCH", "DELETE"].contains(method) else { throw GoogleOAuthError.accessDenied }
@@ -123,6 +135,7 @@ public actor WorkspaceGoogleService {
         let value = text ? ChatJSON.object(["content": .string(String(decoding: data.prefix(48_000), as: UTF8.self)), "truncated": .bool(data.count > 48_000)]) : try JSONDecoder().decode(ChatJSON.self, from: data)
         return value.redactingSecrets([account.tokens.accessToken, account.tokens.refreshToken ?? ""])
     }
+    // Получает результат `fresh` через сервис с параметрами `id`.
     private func fresh(_ id: UUID) async throws -> WorkspaceGoogleAccount {
         var values = try await accounts()
         guard let index = values.firstIndex(where: { $0.id == id }) else { throw GoogleOAuthError.accessDenied }
@@ -135,6 +148,7 @@ public actor WorkspaceGoogleService {
         values[index] = account; try await credentials.write(JSONEncoder().encode(values), name: key)
         return account
     }
+    // Запрашивает адрес.
     private func fetch(url: URL, token: String, method: String = "GET", body: ChatJSON? = nil, etag: String? = nil, rawBody: Data? = nil, contentType: String? = nil) async throws -> Data {
         guard !token.isEmpty, !token.contains(where: { $0.isNewline || $0 == "\0" }) else { throw GoogleOAuthError.invalidTokenResponse }
         var request = URLRequest(url: url); request.httpMethod = method
@@ -168,5 +182,6 @@ public actor WorkspaceGoogleService {
     }
 }
 private final class GoogleNoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }

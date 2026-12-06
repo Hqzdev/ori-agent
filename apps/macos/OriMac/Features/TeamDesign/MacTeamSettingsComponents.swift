@@ -1,3 +1,5 @@
+// Собирает повторно используемые элементы форм настройки команды.
+
 import OriDesign
 import SwiftUI
 
@@ -112,6 +114,8 @@ struct MacTeamSettingsNavigationRow: View {
 }
 
 struct MacSettingsActionStyle: ButtonStyle {
+    // Формирует представление `MacSettingsActionStyle` из содержимого и состояния элемента
+    // управления.
     func makeBody(configuration: Configuration) -> some View {
         OriButtonStyle(.secondary, size: .large).makeBody(configuration: configuration)
     }

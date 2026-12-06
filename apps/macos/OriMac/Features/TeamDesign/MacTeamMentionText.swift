@@ -1,3 +1,5 @@
+// Выделяет упоминания участников при отображении сообщения команды.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -33,8 +35,10 @@ struct MacTeamMentionText: View {
     static let shared = MacTeamInlineAvatarCache()
     private let images = NSCache<NSString, NSImage>()
 
+    // Создаёт `MacTeamInlineAvatarCache` и подготавливает его начальное состояние.
     private init() { images.countLimit = 100 }
 
+    // Возвращает изображение при наличии данных.
     func image(for agent: MacTeamAgent, scheme: ColorScheme) -> NSImage? {
         let key = "\(agent.id)|\(agent.avatarShape)|\(agent.color)|\(agent.avatarData?.hashValue ?? 0)|\(scheme)" as NSString
         if let cached = images.object(forKey: key) { return cached }

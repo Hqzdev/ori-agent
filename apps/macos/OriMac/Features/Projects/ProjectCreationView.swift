@@ -1,3 +1,5 @@
+// Собирает данные для создания проекта и связывания его с материалами.
+
 import OriAPI
 import Observation
 import OriDesign
@@ -11,6 +13,7 @@ final class ProjectCreator {
     private(set) var submittedName: String?
     private var commandID = UUID()
 
+    // Проверяет условие `create` для `app`.
     func create(in app: AppState) async -> Bool {
         let title = submittedName ?? name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !busy, !title.isEmpty else { return false }
@@ -67,6 +70,7 @@ struct ProjectCreationView: View {
         .interactiveDismissDisabled(creator.busy)
     }
 
+    // Передаёт введённые параметры на создание проекта.
     private func create() {
         Task { if await creator.create(in: app) { dismiss() } }
     }

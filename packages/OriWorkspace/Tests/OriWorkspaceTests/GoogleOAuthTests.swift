@@ -1,9 +1,13 @@
+// Проверяет обмен данными авторизации Google через подставные сетевые ответы.
+
 import CryptoKit
 import Foundation
 import Testing
 @testable import OriWorkspace
 
 struct GoogleOAuthTests {
+    // Проверяет ожидаемое поведение в сценарии
+    // `desktopCallbackIsBoundToEphemeralLoopbackAndSecretStaysOutOfBrowser`.
     @Test func desktopCallbackIsBoundToEphemeralLoopbackAndSecretStaysOutOfBrowser() throws {
         let config = try GoogleOAuthConfiguration(clientID: "123456-test.apps.googleusercontent.com",
             redirectURI: URL(string: "http://127.0.0.1/oauthredirect")!, clientSecret: "desktop-test+secret&value")
@@ -27,8 +31,11 @@ struct GoogleOAuthTests {
         }
     }
 
+    // Проверяет, что реализация отклоняет неподходящие данные в сценарии
+    // `macBuildRequiresItsOwnDesktopCredentialAndIOSRejectsLoopback`.
     @Test func macBuildRequiresItsOwnDesktopCredentialAndIOSRejectsLoopback() throws {
         let client: [String: String] = ["ClientID": "123456-test.apps.googleusercontent.com", "BundleID": "yaroslavstrelkov.blot-agent", "RedirectURI": "http://127.0.0.1/oauthredirect"]
+        // Определяет результат `plist` по `client`, `platform`.
         func plist(_ client: [String: String], platform: String) throws -> Data {
             try PropertyListSerialization.data(fromPropertyList: ["Enabled": true, "Clients": [platform: client]], format: .xml, options: 0)
         }
@@ -41,6 +48,8 @@ struct GoogleOAuthTests {
             try GoogleOAuthConfiguration.load(plist: plist(configured, platform: "iOS"), platform: .iOS, bundleID: "yaroslavstrelkov.blot-agent")
         }
     }
+    // Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+    // `pkceBindsCallbackAndDoesNotSendVerifierToBrowser`.
     @Test func pkceBindsCallbackAndDoesNotSendVerifierToBrowser() throws {
         let config = try GoogleOAuthConfiguration(clientID: "123456-test.apps.googleusercontent.com",
             redirectURI: URL(string: "com.googleusercontent.apps.123456-test:/oauthredirect")!)
@@ -68,6 +77,8 @@ struct GoogleOAuthTests {
         }
     }
 
+    // Проверяет, что реализация проверяет обязательное условие в сценарии
+    // `configurationRequiresEnabledMatchingNativeClient`.
     @Test func configurationRequiresEnabledMatchingNativeClient() throws {
         let disabled = try PropertyListSerialization.data(fromPropertyList: ["Enabled": false, "Clients": [:]] as [String: Any], format: .xml, options: 0)
         #expect(throws: GoogleOAuthError.notConfigured) {

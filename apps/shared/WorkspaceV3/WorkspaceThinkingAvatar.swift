@@ -1,3 +1,5 @@
+// Показывает активность агента рядом с чатом, пока результат ещё не появился.
+
 import OriDesign
 import OriDomain
 import SwiftUI

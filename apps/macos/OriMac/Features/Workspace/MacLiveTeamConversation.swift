@@ -1,3 +1,5 @@
+// Подключает реальные данные рабочего пространства к представлению командного разговора.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -15,6 +17,7 @@ struct MacLiveTeamConversation: View {
     @State private var history = WorkspaceTranscriptWindow()
     @State private var presentedInitialTail = false
 
+    // Создаёт `MacLiveTeamConversation` из `messages`.
     init(messages: [OriV3.Message]) {
         _timeline = State(initialValue: MacTeamMessageTimeline(items: messages.suffix(WorkspaceTranscriptWindow.pageSize).map {
             .init(id: $0.metadata.id.uuidString, isUser: $0.role == .user)
@@ -183,6 +186,7 @@ struct MacLiveTeamConversation: View {
         .background { MacChatWallpaperBackground() }
     }
 
+    // Проверяет, есть ли черновик.
     private func hasReplyAvatar(for draft: WorkspaceChatActivity.Draft, in messages: [OriV3.Message]) -> Bool {
         guard let source = store.message(draft.messageID) else { return false }
         return messages.contains {
@@ -197,6 +201,7 @@ struct MacLiveTeamConversation: View {
 
 private struct MacWorkspaceScrollAnchor: ViewModifier {
     @State private var id: UUID?
+    // Добавляет к переданному представлению поведение модификатора `MacWorkspaceScrollAnchor`.
     func body(content: Content) -> some View { content.scrollPosition(id: $id, anchor: .top) }
 }
 

@@ -1,3 +1,5 @@
+// Связывает список, детали и редактирование автоматизаций в одном разделе Mac.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -28,6 +30,7 @@ struct AutomationsView: View {
 enum AutomationSchedule {
     static let dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
+    // Определяет результат `days` по `row`.
     static func days(_ row: WorkspaceRow) -> [Int] {
         row.data.items("weekdays").compactMap {
             if case .integer(let day) = $0 { return Int(day) }
@@ -35,6 +38,7 @@ enum AutomationSchedule {
         }.sorted()
     }
 
+    // Определяет результат `describe` по `row`.
     static func describe(_ row: WorkspaceRow) -> String {
         let days = days(row)
         let label: String
@@ -50,6 +54,7 @@ enum AutomationSchedule {
 
 extension AppState {
     /// Turns a schedule on or off with the same `automation.save` command the editor uses.
+    /// Задаёт автоматизацию.
     func setAutomation(_ item: WorkspaceRow, enabled: Bool) {
         guard case .object(var fields) = item.data else { return }
         fields["enabled"] = .bool(enabled)

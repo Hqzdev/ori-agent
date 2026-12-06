@@ -1,3 +1,5 @@
+// Связывает интерфейс настроек команды с действующим рабочим пространством.
+
 import OriDesign
 import OriDomain
 import SwiftUI

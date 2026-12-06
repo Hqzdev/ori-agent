@@ -1,3 +1,5 @@
+// Показывает состояние запуска расписания и переход к связанному результату.
+
 import OriDomain
 import OriWorkspace
 import SwiftUI
@@ -32,9 +34,13 @@ struct WorkspaceScheduleRunSummary: View {
                             panelNavigation.taskID = task.metadata.id
                             panelNavigation.open(.running)
                         } else {
+                            #if os(iOS)
+                            store.openTaskDetails(task)
+                            #else
                             store.openConversation(task.conversationId)
                             store.selectedRecordID = task.metadata.id
                             store.navigate(.running)
+                            #endif
                         }
                     }.buttonStyle(.plain)
                 }

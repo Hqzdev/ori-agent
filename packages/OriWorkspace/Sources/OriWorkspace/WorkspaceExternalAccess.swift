@@ -1,3 +1,5 @@
+// Описывает параметры доступа к внешним ресурсам отдельно от логики инструментов.
+
 import OriDomain
 import Foundation
 
@@ -5,7 +7,9 @@ import Foundation
 public struct WorkspaceExternalAccess: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceExternalAccess` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Сохраняет доступ.
     public func save(id: UUID, plugin: String, service: String, account: String, scopes: [String]) async throws {
         try _Concurrency.Task.checkCancellation()
         guard !account.isEmpty else { throw WorkspaceStorageError.invalidParameters }
@@ -23,6 +27,7 @@ public struct WorkspaceExternalAccess: Sendable {
             return id
         }
     }
+    // Проверяет право выполнить `authorize` с параметром `id`.
     public func authorize(id: UUID, tool: String, operation: String, context: WorkspaceToolContext) async throws {
         let projection = try await repository.projection(identity: identity)
         guard let source = projection.messages.first(where: { $0.metadata.id == context.sourceMessageID }),
@@ -39,5 +44,6 @@ public struct WorkspaceExternalAccess: Sendable {
                   !WorkspaceTaskService.terminal(task.state), task.state != .paused else { throw WorkspaceStorageError.permissionDenied }
         }
     }
+    // Отключает доступ.
     public func disconnect(_ id: UUID) async throws { try await WorkspaceConnectionService(repository: repository, identity: identity).disconnect(id) }
 }

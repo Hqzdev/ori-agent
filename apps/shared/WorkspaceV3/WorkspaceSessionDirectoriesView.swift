@@ -1,3 +1,5 @@
+// Даёт выбрать папки, которые будут доступны для работы в сессии.
+
 import OriWorkspace
 import OriDomain
 import SwiftUI
@@ -44,6 +46,7 @@ struct WorkspaceSessionDirectoriesView: View {
         let ids = Set((store.snapshot.preparedActions ?? []).filter { $0.toolId.hasPrefix("workspace_") }.map(\.metadata.id))
         return (store.snapshot.toolInvocations ?? []).filter { $0.state == .unknown && $0.execution.executorDeviceId == store.snapshot.localDeviceID && ids.contains($0.preparedActionId) }
     }
+    // Обновляет папки.
     private func refresh() async {
         do {
             guard let local = store.sessionFileService, let service = try await local.sessionFileService() else { return }
@@ -52,12 +55,14 @@ struct WorkspaceSessionDirectoriesView: View {
             error = local.sessionFilesFailure ?? mirrorError
         } catch { self.error = error.localizedDescription }
     }
+    // Отзывает папки.
     private func revoke(_ id: UUID) {
         _Concurrency.Task {
             do { try await store.sessionFileService?.sessionFileService()?.revokeDirectory(id); await refresh() }
             catch { self.error = error.localizedDescription }
         }
     }
+    // Определяет папки.
     private func resolve(_ succeeded: Bool) {
         guard let id = resolving else { return }; resolving = nil
         _Concurrency.Task {

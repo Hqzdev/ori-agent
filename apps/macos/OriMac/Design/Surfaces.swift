@@ -1,3 +1,5 @@
+// Задаёт общие поверхности для карточек и панелей, используемых в окне.
+
 //
 //  Surfaces.swift
 //  OriMac
@@ -19,6 +21,7 @@ extension K {
 extension View {
     /// Floating card used by every menu and popover: panel fill and a hairline border. Elevation
     /// comes from the border only — no shadow, blur or glass.
+    /// Формирует `kPopover` для показа на экране.
     func kPopover(radius: CGFloat = K.rPopover) -> some View {
         oriPanel(fill: K.surface, radius: radius, border: K.borderStrong)
     }
@@ -36,6 +39,7 @@ struct KSheet<Content: View, Footer: View>: View {
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
 
+    // Собирает исходные данные для `KSheet`, включая `title`, `subtitle`, `width`.
     init(_ title: String, subtitle: String? = nil, width: CGFloat = 520,
          @ViewBuilder content: @escaping () -> Content, @ViewBuilder footer: @escaping () -> Footer) {
         self.title = title
@@ -87,6 +91,7 @@ struct KSheet<Content: View, Footer: View>: View {
 }
 
 extension KSheet where Footer == EmptyView {
+    // Передаёт параметры основному конструктору `KSheet`, подставляя значения этой перегрузки.
     init(_ title: String, subtitle: String? = nil, width: CGFloat = 520,
          @ViewBuilder content: @escaping () -> Content) {
         self.init(title, subtitle: subtitle, width: width, content: content) { EmptyView() }
@@ -102,6 +107,7 @@ struct SettingsGroup<Content: View, Action: View>: View {
     @ViewBuilder var action: () -> Action
     @ViewBuilder var content: () -> Content
 
+    // Собирает исходные данные для `SettingsGroup`, включая `title`, `detail`, `action`.
     init(title: String, detail: String? = nil, @ViewBuilder action: @escaping () -> Action,
          @ViewBuilder content: @escaping () -> Content) {
         self.title = title
@@ -133,6 +139,8 @@ struct SettingsGroup<Content: View, Action: View>: View {
 }
 
 extension SettingsGroup where Action == EmptyView {
+    // Передаёт параметры основному конструктору `SettingsGroup`, подставляя значения этой
+    // перегрузки.
     init(title: String, detail: String? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, detail: detail, action: { EmptyView() }, content: content)
     }
@@ -180,6 +188,7 @@ struct SettingsRow<Control: View>: View {
 }
 
 extension SettingsRow where Control == EmptyView {
+    // Передаёт параметры основному конструктору `SettingsRow`, подставляя значения этой перегрузки.
     init(title: String, detail: String = "") {
         self.init(title: title, detail: detail) { EmptyView() }
     }
@@ -228,6 +237,7 @@ struct PageHeader<Accessory: View, Actions: View>: View {
     @ViewBuilder var accessory: () -> Accessory
     @ViewBuilder var actions: () -> Actions
 
+    // Собирает исходные данные для `PageHeader`, включая `icon`, `title`, `subtitle`.
     init(icon: String? = nil, title: String, subtitle: String? = nil,
          @ViewBuilder accessory: @escaping () -> Accessory, @ViewBuilder actions: @escaping () -> Actions) {
         self.icon = icon
@@ -272,6 +282,7 @@ struct PageHeader<Accessory: View, Actions: View>: View {
 }
 
 extension PageHeader where Accessory == EmptyView {
+    // Передаёт параметры основному конструктору `PageHeader`, подставляя значения этой перегрузки.
     init(icon: String? = nil, title: String, subtitle: String? = nil,
          @ViewBuilder actions: @escaping () -> Actions) {
         self.init(icon: icon, title: title, subtitle: subtitle, accessory: { EmptyView() }, actions: actions)
@@ -279,6 +290,7 @@ extension PageHeader where Accessory == EmptyView {
 }
 
 extension PageHeader where Accessory == EmptyView, Actions == EmptyView {
+    // Передаёт параметры основному конструктору `PageHeader`, подставляя значения этой перегрузки.
     init(icon: String? = nil, title: String, subtitle: String? = nil) {
         self.init(icon: icon, title: title, subtitle: subtitle, accessory: { EmptyView() }, actions: { EmptyView() })
     }
@@ -312,6 +324,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
 
+    // Собирает исходные данные для `ListRow`, включая `title`, `subtitle`, `selected`.
     init(title: String, subtitle: String? = nil, selected: Bool = false, action: (() -> Void)? = nil,
          @ViewBuilder leading: @escaping () -> Leading, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.title = title
@@ -352,6 +365,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
 }
 
 extension ListRow where Trailing == EmptyView {
+    // Передаёт параметры основному конструктору `ListRow`, подставляя значения этой перегрузки.
     init(title: String, subtitle: String? = nil, selected: Bool = false, action: (() -> Void)? = nil,
          @ViewBuilder leading: @escaping () -> Leading) {
         self.init(title: title, subtitle: subtitle, selected: selected, action: action, leading: leading) { EmptyView() }
@@ -454,6 +468,7 @@ struct KDisclosure<Content: View>: View {
     @State private var expanded: Bool
     @ViewBuilder var content: () -> Content
 
+    // Собирает исходные данные для `KDisclosure`, включая `title`, `subtitle`, `expanded`.
     init(_ title: String, subtitle: String? = nil, expanded: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
         self.subtitle = subtitle

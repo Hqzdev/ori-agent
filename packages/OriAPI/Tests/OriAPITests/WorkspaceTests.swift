@@ -1,8 +1,11 @@
+// Проверяет команды и модели рабочего пространства на уровне клиентского API.
+
 import Foundation
 import Testing
 
 @testable import OriAPI
 
+// Проверяет рабочее пространство в сценарии `workspaceRejectsForeignRecordsAndKeepsNewerVersions`.
 @Test func workspaceRejectsForeignRecordsAndKeepsNewerVersions() throws {
     let owner = UUID()
     let id = UUID()
@@ -20,6 +23,8 @@ import Testing
     #expect(records.rows("RUN").count == 1)
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `projectRemovalClearsChildrenAndPreservesOtherProjectsAndGlobalSkills`.
 @Test func projectRemovalClearsChildrenAndPreservesOtherProjectsAndGlobalSkills() throws {
     let owner = UUID()
     let project = UUID()
@@ -38,6 +43,8 @@ import Testing
     #expect(records.find("SKILL", id: skill) != nil)
 }
 
+// Проверяет, что реализация сохраняет состояние между действиями в сценарии
+// `graphUsesRecordedSourcesAndKeepsTwoSessionsWithTheSameRole`.
 @Test func graphUsesRecordedSourcesAndKeepsTwoSessionsWithTheSameRole() throws {
     let owner = UUID()
     let project = UUID()
@@ -109,6 +116,7 @@ import Testing
     #expect(WorkspaceGraph(records: records, runID: UUID(), mode: .organization).nodes.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии `desktopWorkspaceDecodesRealJavaSnapshotWhenProvided`.
 @Test func desktopWorkspaceDecodesRealJavaSnapshotWhenProvided() throws {
     guard let directory = ProcessInfo.processInfo.environment["BLOT_HTTP_FIXTURES"] else { return }
     let url = URL(fileURLWithPath: directory).appendingPathComponent("workspace-desktop.json")
@@ -131,6 +139,8 @@ import Testing
     #expect(graph.edges.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `liveWorkspaceLoadsSnapshotAndFetchesChangedRecordFromEvent`.
 @MainActor @Test func liveWorkspaceLoadsSnapshotAndFetchesChangedRecordFromEvent() async throws {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [WorkspaceProtocolFixture.self]
@@ -161,9 +171,13 @@ import Testing
 private final class WorkspaceProtocolFixture: URLProtocol, @unchecked Sendable {
     static let owner = UUID()
     static let run = UUID()
+    // Определяет, доступно ли действие `canInit` для `request`.
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "workspace.invalid" }
+    // Определяет результат `canonicalRequest` по `request`.
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    // Останавливает работу `WorkspaceProtocolFixture`.
     override func stopLoading() {}
+    // Запускает работу `WorkspaceProtocolFixture`.
     override func startLoading() {
         guard let url = request.url else { return }
         do {
@@ -198,6 +212,7 @@ private final class WorkspaceProtocolFixture: URLProtocol, @unchecked Sendable {
     }
 }
 
+// Определяет результат `workspaceRow` по `owner`, `id`.
 private func workspaceRow(
     owner: UUID, id: UUID, version: Int64 = 0, project: UUID? = nil, parent: UUID? = nil,
     fields: [String: Any] = [:]

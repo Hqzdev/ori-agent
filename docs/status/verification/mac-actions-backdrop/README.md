@@ -1,5 +1,7 @@
 # Chat actions backdrop
 
+Снимки и материалы проверки mac-actions-backdrop. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Opening the header actions menu fades in an 18% black workspace backdrop. A
 rounded cutout follows the menu's layout anchor, preserving its appearance and
 pointer interaction. Clicking outside or pressing Escape closes the menu.

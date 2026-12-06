@@ -1,3 +1,5 @@
+// Отделяет контракт голосовой сессии от конкретных платформенных механизмов.
+
 import Foundation
 
 public enum VoiceFailure: Error, LocalizedError, Equatable {
@@ -16,15 +18,22 @@ public enum VoiceFailure: Error, LocalizedError, Equatable {
 }
 
 @MainActor public protocol VoiceRecognizing: AnyObject {
+    // Подготавливает данные для `prepare` с учётом `locale`.
     func prepare(locale: Locale) async throws
+    // Запускает данные для `start` с учётом `update`.
     func start(update: @escaping @MainActor (String) -> Void, activity: @escaping @MainActor () -> Void,
                failure: @escaping @MainActor (Error) -> Void) async throws
+    // Завершает работу `VoiceRecognizing`.
     func finish() async throws -> String
+    // Останавливает работу `VoiceRecognizing`.
     func stop() async
 }
 @MainActor public protocol VoiceSpeaking: AnyObject {
+    // Подготавливает данные для `prepare` с учётом `locale`.
     func prepare(locale: Locale) throws
+    // Обрабатывает `speak` с данными `text`.
     func speak(_ text: String) async throws
+    // Останавливает работу `VoiceSpeaking`.
     func stop()
 }
 
@@ -32,7 +41,9 @@ public enum VoiceFailure: Error, LocalizedError, Equatable {
 public struct VoiceTranscript: Sendable {
     private struct Segment: Sendable { let start: Double; let end: Double; let text: String }
     private var segments: [Segment] = []
+    // Создаёт `VoiceTranscript` с исходными настройками.
     public init() {}
+    // Заменяет данные для `replace` с учётом `start`.
     public mutating func replace(start: Double, end: Double, text: String) {
         guard start.isFinite, end.isFinite, end >= start else { return }
         segments.removeAll { abs($0.start - start) < 0.001 || ($0.start < end && $0.end > start) }
@@ -46,6 +57,7 @@ public struct VoiceTranscript: Sendable {
 
 public enum VoiceSpokenText {
     /// Keep long code, tables and links on screen instead of reading their syntax aloud.
+    /// Подготавливает текст.
     public static func prepare(_ text: String, russian: Bool) -> String {
         var inCode = false
         let lines = text.components(separatedBy: .newlines).compactMap { line -> String? in

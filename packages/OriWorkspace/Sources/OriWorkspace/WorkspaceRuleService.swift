@@ -1,3 +1,5 @@
+// Управляет правилами, которые применяются к действиям агентов.
+
 import OriDomain
 import Foundation
 
@@ -10,6 +12,7 @@ public struct WorkspaceCustomRule: Codable, Equatable, Sendable, Identifiable {
     public var resource: String
     public var agentID: UUID?
     public var decision: Decision
+    // Собирает исходные данные для `WorkspaceCustomRule`, включая `id`, `version`, `name`.
     public init(id: UUID = UUID(), version: Int = 0, name: String, toolID: String, resource: String = "", agentID: UUID? = nil, decision: Decision = .askFirst) {
         self.id = id; self.version = version; self.name = name; self.toolID = toolID; self.resource = resource; self.agentID = agentID; self.decision = decision
     }
@@ -20,10 +23,13 @@ public struct WorkspaceRuleService: Sendable {
     private static let operation = "workspace.custom-rule"
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceRuleService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Получает результат `rules` через сервис.
     public func rules() async throws -> [WorkspaceCustomRule] {
         Self.decode(try await repository.projection(identity: identity).grants)
     }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     private static func decode(_ grants: [OriV3.ApprovalGrant]) -> [WorkspaceCustomRule] {
         grants.compactMap { grant in
             guard grant.kind == .rule, !grant.revoked, grant.expiresAt.map({ $0 > Date() }) ?? true, grant.operationClass == operation,
@@ -34,6 +40,7 @@ public struct WorkspaceRuleService: Sendable {
             return rule
         }
     }
+    // Сохраняет данные для `save` с учётом `rule`.
     public func save(_ rule: WorkspaceCustomRule) async throws {
         guard !rule.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, rule.name.utf8.count <= 800,
               rule.toolID.range(of: #"^[A-Za-z0-9_.-]{1,200}$"#, options: .regularExpression) != nil,
@@ -49,6 +56,7 @@ public struct WorkspaceRuleService: Sendable {
             return rule.id
         }
     }
+    // Удаляет данные для `delete` с учётом `rule`.
     public func delete(_ rule: WorkspaceCustomRule) async throws {
         let command = try WorkspaceCommand(type: "permission.rule.delete", workspaceID: identity.workspaceID, payload: rule).data()
         _ = try await repository.execute(commandID: UUID(), command: command, identity: identity) { tx in
@@ -57,6 +65,7 @@ public struct WorkspaceRuleService: Sendable {
             try tx.delete(grant); return rule.id
         }
     }
+    // Проверяет условие `requiresReview` для `toolID`.
     public func requiresReview(toolID: String, resource: String, agentID: UUID?, default fallback: Bool, mandatory: Bool = false) async throws -> Bool {
         if mandatory { return true }
         let matches = try await rules().filter { $0.toolID == toolID && ($0.resource.isEmpty || $0.resource == resource) && ($0.agentID == nil || $0.agentID == agentID) }

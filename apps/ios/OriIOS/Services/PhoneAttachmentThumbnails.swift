@@ -1,3 +1,5 @@
+// Готовит уменьшенные изображения для списка вложений.
+
 import Foundation
 import ImageIO
 
@@ -5,11 +7,13 @@ import ImageIO
 actor PhoneAttachmentThumbnails {
     private let cache = NSCache<NSURL, CGImage>()
 
+    // Создаёт `PhoneAttachmentThumbnails` и подготавливает его начальное состояние.
     init() {
         cache.countLimit = 40
         cache.totalCostLimit = 6 * 1024 * 1024
     }
 
+    // Возвращает изображение при наличии данных.
     func image(for url: URL) -> CGImage? {
         guard !Task.isCancelled else { return nil }
         if let image = cache.object(forKey: url as NSURL) { return image }

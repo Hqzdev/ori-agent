@@ -2,7 +2,7 @@
 
 Ранняя сессия исполнения агента. Фиксирует выбранные версии профиля и инструкции, возможности, статус и времена работы.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/AgentSession.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/AgentSession.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/AgentSession.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/AgentSession.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

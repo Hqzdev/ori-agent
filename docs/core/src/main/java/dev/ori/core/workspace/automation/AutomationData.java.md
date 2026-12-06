@@ -2,7 +2,7 @@
 
 Данные расписания v2. Хранит время и дни запуска, часовой пояс, ближайший и предыдущий сроки, признак активности и бюджет.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/automation/AutomationData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/automation/AutomationData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/automation/AutomationData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/automation/AutomationData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель расписания v2](index.md).
 

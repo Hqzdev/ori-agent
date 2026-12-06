@@ -1,8 +1,12 @@
+// Проверяет доступ к браузерным операциям с разными условиями разрешения.
+
 import CryptoKit
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `browserCallbackBindsStateClientAndPKCEWithoutCarryingSessionTokens`.
 @Test func browserCallbackBindsStateClientAndPKCEWithoutCarryingSessionTokens() throws {
     let authorization = try WorkspaceBrowserAuthorization(loginURL: URL(string: "https://blot-agent.vercel.app/login")!, platform: "ios")
     let items = try #require(URLComponents(url: authorization.url, resolvingAgainstBaseURL: false)?.queryItems)
@@ -24,6 +28,8 @@ import Testing
     #expect(throws: WorkspaceCloudError.authenticationRequired) { _ = try authorization.exchange(callback: callback.url!) }
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `browserAttemptRejectsOtherPlatformCallbackAndInsecureLoginOrigin`.
 @Test func browserAttemptRejectsOtherPlatformCallbackAndInsecureLoginOrigin() throws {
     let authorization = try WorkspaceBrowserAuthorization(loginURL: URL(string: "https://example.com/login")!, platform: "macos")
     let state = URLComponents(url: authorization.url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
@@ -34,6 +40,8 @@ import Testing
     }
 }
 
+// Проверяет, что реализация проверяет обязательное условие в сценарии
+// `installationPlistUsesStringURLsAndNeverRequiresSourceEnvironmentAtRuntime`.
 @Test func installationPlistUsesStringURLsAndNeverRequiresSourceEnvironmentAtRuntime() throws {
     let raw: [String: Any] = ["Profile": "personal-dev", "Revision": "test", "AuthURL": "https://example.com/login",
         "AccountServiceURL": "https://example.com", "GoogleClientIDs": [:], "GigaChat": [

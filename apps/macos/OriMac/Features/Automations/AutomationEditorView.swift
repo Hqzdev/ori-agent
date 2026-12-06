@@ -1,3 +1,5 @@
+// Собирает изменения автоматизации в форме до сохранения.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -16,6 +18,8 @@ struct AutomationEditorView: View {
     @State private var enabled: Bool
     @State private var error: String?
     private var key: String { "automation.editor:" + (item?.id.uuidString ?? "new") }
+    // Собирает исходные данные для `AutomationEditorView`, включая `item`, `initialTitle`,
+    // `initialInstructions`.
     init(
         item: WorkspaceRow? = nil, initialTitle: String = "", initialInstructions: String = "",
         initialProject: String = ""
@@ -101,6 +105,7 @@ struct AutomationEditorView: View {
             && UUID(uuidString: project) != nil && !weekdays.isEmpty && (Int64(budget) ?? 0) >= 8192
             && TimeZone(identifier: timezone) != nil && timeValid
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         let data = BackendJSON.object([
             "name": .string(name), "goal": .string(goal), "timezone": .string(timezone),

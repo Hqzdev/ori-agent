@@ -1,3 +1,5 @@
+// Собирает типы команд, которые клиент отправляет в API рабочего пространства.
+
 import Foundation
 import Observation
 
@@ -17,8 +19,10 @@ public final class WorkspaceCommands {
     public private(set) var error: String?
     private var epoch = UUID()
     private let client: @MainActor () -> BackendClient
+    // Создаёт `WorkspaceCommands` с переданными зависимостями для выполнения его операций.
     public init(client: @escaping @MainActor () -> BackendClient) { self.client = client }
 
+    // Очищает команды.
     public func clear() {
         epoch = UUID()
         pending = [:]
@@ -26,6 +30,7 @@ public final class WorkspaceCommands {
         error = nil
     }
 
+    // Отправляет команды.
     public func send(
         _ type: String, payload: BackendJSON, projectID: UUID? = nil,
         version: Int64? = nil, key: String
@@ -38,12 +43,14 @@ public final class WorkspaceCommands {
         return try await execute(command)
     }
 
+    // Повторяет команду.
     @discardableResult
     public func retry(_ command: Pending) async -> BackendReceipt? {
         guard pending[command.key]?.id == command.id else { return nil }
         do { return try await execute(command) } catch { return nil /* Ошибка остаётся рядом с очередью. */ }
     }
 
+    // Выполняет команду в текущем контексте.
     private func execute(_ command: Pending) async throws -> BackendReceipt {
         let originalEpoch = epoch
         guard !active.contains(command.key) else { throw commandError("Команда уже отправляется") }
@@ -69,6 +76,7 @@ public final class WorkspaceCommands {
         }
     }
 
+    // Определяет результат `commandError` по `text`.
     private func commandError(_ text: String) -> NSError {
         NSError(domain: "OriCommand", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
     }

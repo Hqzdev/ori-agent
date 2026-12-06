@@ -1,3 +1,5 @@
+// Показывает участников как один групповой аватар в навигации и чате.
+
 import OriDesign
 import SwiftUI
 
@@ -25,6 +27,7 @@ struct MacTeamGroupAvatar: View {
         .accessibilityHidden(true)
     }
 
+    // Возвращает позицию по `index`.
     private func position(for index: Int) -> CGSize {
         guard agents.count > 1 else { return .zero }
         let start = agents.count == 2 ? -3 * Double.pi / 4 : -Double.pi / 2

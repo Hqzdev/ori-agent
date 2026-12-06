@@ -2,7 +2,7 @@
 
 Версия навыка с инструкциями, входными параметрами и допустимыми инструментами. Связывает редакцию с карточкой навыка.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/SkillRevision.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/SkillRevision.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/SkillRevision.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/SkillRevision.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

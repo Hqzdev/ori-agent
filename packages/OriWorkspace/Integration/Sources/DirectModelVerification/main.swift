@@ -1,3 +1,5 @@
+// Проверяет полный путь реального запроса модели и сохранение созданного ею документа.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -5,6 +7,7 @@ import Darwin
 
 @main
 struct DirectModelVerification {
+    // Запускает сценарий `DirectModelVerification` из точки входа.
     static func main() async {
         do { try await verify() }
         catch {
@@ -17,6 +20,7 @@ struct DirectModelVerification {
             exit(1)
         }
     }
+    // Проверяет результат операции `verify`.
     static func verify() async throws {
         guard (2...3).contains(CommandLine.arguments.count) else { fatalError("Pass the generated personal-dev plist path") }
         let configuration = try AppleInstallationConfiguration.decode(Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
@@ -38,6 +42,7 @@ struct DirectModelVerification {
         // Only counts leave this harness. Neither secrets nor model response bodies enter the log.
         print("GigaChat direct stream: completed; characters=\(text.count); usage=\(usage?.totalTokens.description ?? "unknown")")
     }
+    // Проверяет данные для `verifyToolLoop` с учётом `model`.
     static func verifyToolLoop(model: GigaChatModel) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let repository = try WorkspaceRepository(url: directory.appendingPathComponent("verification.sqlite"))

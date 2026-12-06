@@ -1,3 +1,5 @@
+// Подключает чтение и изменение контактов через разрешения текущего устройства.
+
 @preconcurrency import Contacts
 import OriWorkspace
 import Foundation
@@ -16,10 +18,13 @@ final class AppleContactStore {
         false
         #endif
     }
+    // Проверяет право выполнить результат операции `authorize`.
     func authorize() async throws { guard try await store.requestAccess(for: .contacts) else { throw AppleIntegrationError.permissionDenied } }
+    // Готовит предварительный просмотр данные для `preview` с учётом `a`.
     func preview(_ a: AppleArguments) throws -> ChatJSON {
         appleObject(fields(try store.unifiedContact(withIdentifier: a.required("id"), keysToFetch: keys)))
     }
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments a: AppleArguments) throws -> ChatJSON {
         guard authorized, a["resource_id"] == "contacts" else { throw AppleIntegrationError.permissionDenied }
         if tool.operation == "list" {
@@ -51,6 +56,7 @@ final class AppleContactStore {
         try store.execute(request)
         return tool.operation == "delete" ? appleObject(["state": "deleted"]) : appleObject(fields(contact))
     }
+    // Преобразует входные данные в результат `fields`.
     private func fields(_ contact: CNContact) -> [String: String] {
         ["id": contact.identifier, "name": contact.givenName + " " + contact.familyName, "given_name": contact.givenName, "family_name": contact.familyName,
          "email": contact.emailAddresses.map { $0.value as String }.joined(separator: ", "),

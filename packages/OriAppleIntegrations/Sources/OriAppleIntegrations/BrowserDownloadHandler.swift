@@ -1,3 +1,5 @@
+// Принимает выгружаемые WebKit данные для сохранения результата загрузки.
+
 import OriWorkspace
 import Foundation
 import WebKit
@@ -8,7 +10,9 @@ import AppKit
 @MainActor
 final class BrowserDownloadHandler: NSObject, WKDownloadDelegate {
     private weak var owner: WorkspaceBrowserController?
+    // Создаёт `BrowserDownloadHandler` из `owner`.
     init(owner: WorkspaceBrowserController) { self.owner = owner }
+    // Загружает с сервера данные для `download` с учётом `download`.
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping @MainActor @Sendable (URL?) -> Void) {
         guard let owner, let item = owner.downloads.first(where: { $0.download === download }), !owner.stopped else { completionHandler(nil); return }
         let safe = String(suggestedFilename.filter { $0 != "/" && $0 != "\\" && !$0.isNewline }.prefix(180))
@@ -35,7 +39,9 @@ final class BrowserDownloadHandler: NSObject, WKDownloadDelegate {
         } catch { item.state = "failed"; item.error = "Не удалось сохранить загрузку."; completionHandler(nil) }
         #endif
     }
+    // Загружает с сервера данные для `downloadDidFinish` с учётом `download`.
     func downloadDidFinish(_ download: WKDownload) { owner?.downloads.first { $0.download === download }?.state = "completed" }
+    // Загружает с сервера данные для `download` с учётом `download`.
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         guard let item = owner?.downloads.first(where: { $0.download === download }) else { return }
         if item.state != "canceled" { item.state = "failed"; item.error = "Загрузка не завершена. Автоматического повтора нет." }

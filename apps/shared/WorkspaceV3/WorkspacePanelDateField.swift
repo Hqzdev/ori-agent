@@ -1,3 +1,5 @@
+// Использует общий элемент выбора даты в формах рабочего пространства.
+
 import OriDesign
 import SwiftUI
 
@@ -27,6 +29,7 @@ struct WorkspacePanelDateField: View {
             }
         }
     }
+    // Определяет результат `component` по `unit`.
     private func component(_ unit: Calendar.Component) -> Binding<Int> {
         Binding(get: { calendar.component(unit, from: date) }, set: { if let value = calendar.date(bySetting: unit, value: $0, of: date) { date = value } })
     }
@@ -60,7 +63,9 @@ struct WorkspacePanelDateField: View {
         let offset = (calendar.component(.weekday, from: start) - calendar.firstWeekday + 7) % 7
         return Array(repeating: nil, count: offset) + range.map { calendar.date(byAdding: .day, value: $0 - 1, to: start) }
     }
+    // Перемещает данные для `moveMonth` с учётом `amount`.
     private func moveMonth(_ amount: Int) { if let next = calendar.date(byAdding: .month, value: amount, to: month) { month = next } }
+    // Выбирает данные для `select` с учётом `day`.
     private func select(_ day: Date) {
         let time = calendar.dateComponents([.hour, .minute], from: date)
         if let next = calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: day) { date = next; expanded = false }

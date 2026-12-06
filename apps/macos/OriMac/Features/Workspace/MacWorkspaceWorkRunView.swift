@@ -1,3 +1,5 @@
+// Показывает данные о выполнении работы внутри основного пространства Mac.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -55,6 +57,7 @@ struct MacWorkspaceWorkRunView: View {
         }
     }
 
+    // Формирует рабочий запуск для показа на экране.
     private func progressRows(waitingForAnswer: Bool) -> some View {
         ForEach(progress, id: \.metadata.id) { message in
             MacLiveTeamMessage(message: message, arriving: run.isRunning, inputFrame: nil, compact: compact,
@@ -64,6 +67,7 @@ struct MacWorkspaceWorkRunView: View {
         }
     }
 
+    // Формирует рабочий запуск для показа на экране.
     private func disclosure(waitingForAnswer: Bool) -> some View {
         HStack(spacing: 8) {
             if isGroup {
@@ -90,6 +94,7 @@ struct MacWorkspaceWorkRunView: View {
         }.accessibilityIdentifier("workspace.chat.work-run.\(run.id)")
     }
 
+    // Показывает статус в нужной части интерфейса.
     @ViewBuilder private func status(waitingForAnswer: Bool) -> some View {
         if waitingForAnswer {
             Text(ru ? "Ожидаю вашего ответа" : "Waiting for your answer").font(.callout).foregroundStyle(.secondary)
@@ -113,6 +118,7 @@ struct MacWorkspaceWorkRunView: View {
         return ru ? "Готово" : "Done"
     }
 
+    // Показывает результат в нужной части интерфейса.
     private func result(_ final: OriV3.Message) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             MacLiveTeamMessage(message: final, arriving: false, inputFrame: nil, compact: compact,

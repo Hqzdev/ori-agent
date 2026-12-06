@@ -1,3 +1,5 @@
+// Проверяет сохранение изменений, внесённых пользователем в структурированный документ.
+
 import OriDomain
 import Foundation
 import PDFKit
@@ -10,20 +12,25 @@ private struct DocumentEditorFixture {
     let identity: WorkspaceIdentity
     let files: WorkspaceFileService
     let documents: WorkspaceDocumentService
+    // Создаёт `DocumentEditorFixture` и подготавливает его начальное состояние.
     init() async throws {
         repository = try await workspaceTestRepository(url: folder.appendingPathComponent("workspace.sqlite"))
         identity = try await repository.localIdentity()
         files = WorkspaceFileService(repository: repository, identity: identity, directory: folder.appendingPathComponent("Files"))
         documents = .init(repository: repository, identity: identity, files: files)
     }
+    // Создаёт документ.
     func create(_ document: WorkspaceEditableDocument) async throws -> WorkspaceEditableDocument {
         _ = try await files.store(commandID: document.id, name: document.title + "." + document.fileExtension, mediaType: document.mediaType, data: document.rendered())
         try await documents.register(document)
         return try #require(try await documents.load(document.id))
     }
+    // Выполняет действие `clean` в `DocumentEditorFixture`.
     func clean() { cleanupWorkspaceTestStorage(folder) }
 }
 
+// Проверяет, что реализация сохраняет состояние между действиями в сценарии
+// `editableDocumentSaveKeepsOriginalAndPersistsLatestRevisionAcrossReopen`.
 @Test func editableDocumentSaveKeepsOriginalAndPersistsLatestRevisionAcrossReopen() async throws {
     let f = try await DocumentEditorFixture(); defer { f.clean() }
     var source = try await f.create(.init(id: UUID(), title: "Отчёт", kind: .pdf, body: "Исходный текст"))
@@ -44,6 +51,8 @@ private struct DocumentEditorFixture {
     #expect(try await reopened.load(source.id) == saved)
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `editedTablePreservesCellsAndSlideChangesRegenerateEveryPage`.
 @Test func editedTablePreservesCellsAndSlideChangesRegenerateEveryPage() async throws {
     let f = try await DocumentEditorFixture(); defer { f.clean() }
     var table = try await f.create(.init(id: UUID(), title: "Бюджет", kind: .table, columns: ["Этап", "Сумма"], rows: [["Дизайн", "12000"]]))
@@ -60,6 +69,8 @@ private struct DocumentEditorFixture {
     #expect(pdf.string?.contains("Новый текст") == true && pdf.string?.contains("Добавлен в редакторе") == true)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `invalidEditAndChangedReplayCannotCommitARevision`.
 @Test func invalidEditAndChangedReplayCannotCommitARevision() async throws {
     let f = try await DocumentEditorFixture(); defer { f.clean() }
     var source = try await f.create(.init(id: UUID(), title: "Таблица", kind: .table, columns: ["A", "B"], rows: [["1", "2"]]))
@@ -74,6 +85,8 @@ private struct DocumentEditorFixture {
     await #expect(throws: WorkspaceStorageError.commandConflict) { _ = try await f.documents.save(source, commandID: id) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `previousGeneratedPresentationRecoversStructuredSourceFromItsRecordedCall`.
 @Test func previousGeneratedPresentationRecoversStructuredSourceFromItsRecordedCall() async throws {
     let f = try await DocumentEditorFixture(); defer { f.clean() }
     let chat = try await WorkspaceChatService(repository: f.repository, identity: f.identity).createConversation(commandID: UUID(), title: "Legacy")
@@ -96,6 +109,7 @@ private struct DocumentEditorFixture {
     #expect(saved.parents.isEmpty)
 }
 
+// Проверяет черновик в сценарии `documentDraftPreviewDoesNotPublishOrReplaceAnyArtifact`.
 @Test func documentDraftPreviewDoesNotPublishOrReplaceAnyArtifact() async throws {
     let f = try await DocumentEditorFixture(); defer { f.clean() }
     var source = try await f.create(.init(id: UUID(), title: "Draft preview", kind: .pdf, body: "Saved body"))

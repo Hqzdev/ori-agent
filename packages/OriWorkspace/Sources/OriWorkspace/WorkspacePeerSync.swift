@@ -1,3 +1,5 @@
+// Обменивается данными рабочего пространства с другим устройством напрямую.
+
 import Foundation
 
 public struct WorkspacePeerCapabilities: Codable, Equatable, Sendable {
@@ -5,11 +7,13 @@ public struct WorkspacePeerCapabilities: Codable, Equatable, Sendable {
     public let revision: Int
     public let recordKinds: [String]
     public let maximumFrameBytes: Int
+    // Создаёт `WorkspacePeerCapabilities` и подготавливает его начальное состояние.
     public init() {
         schemaVersion = 3; revision = 2
         recordKinds = WorkspaceRecordCodec.supportedKinds.sorted()
         maximumFrameBytes = 128 * 1024 * 1024
     }
+    // Возвращает обязательное значение `requireCompatible` по `peer` или сообщает об ошибке.
     public func requireCompatible(_ peer: Self) throws {
         guard peer.schemaVersion == schemaVersion, peer.revision >= revision,
               Set(recordKinds).isSubset(of: Set(peer.recordKinds)), peer.maximumFrameBytes >= 1_048_576 else {
@@ -44,14 +48,17 @@ public actor WorkspacePeerSync {
     private var challenges: [UUID: UUID] = [:]
     private var authorized: Set<UUID> = []
     private var outstanding: [UUID: UUID] = [:]
+    // Создаёт `WorkspacePeerSync` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, keys: WorkspaceDeviceKeys, trust: any WorkspaceDeviceTrust) {
         self.repository = repository; self.identity = identity; self.keys = keys; self.trust = trust
     }
+    // Определяет результат `challenge` по `peerID`.
     public func challenge(peerID: UUID) throws -> UUID {
         guard peerID != identity.deviceID, challenges.count < 16 else { throw WorkspaceSyncError.identityMismatch }
         let nonce = UUID(); challenges[peerID] = nonce; authorized.remove(peerID)
         return nonce
     }
+    // Получает результат `hello` через сервис с параметрами `recipientID`, `challenge`.
     public func hello(recipientID: UUID, challenge: UUID) async throws -> WorkspacePeerHello {
         _ = try await trust.signingKey(for: recipientID, sequence: 0)
         let capabilities = WorkspacePeerCapabilities()
@@ -60,6 +67,7 @@ public actor WorkspacePeerSync {
         return .init(senderID: identity.deviceID, recipientID: recipientID, workspaceID: identity.workspaceID,
             challenge: challenge, capabilities: capabilities, signature: signature)
     }
+    // Фиксирует получение синхронизацию.
     public func accept(_ hello: WorkspacePeerHello) async throws {
         guard hello.workspaceID == identity.workspaceID, hello.recipientID == identity.deviceID,
               challenges[hello.senderID] == hello.challenge else { throw WorkspaceSyncError.identityMismatch }
@@ -69,6 +77,7 @@ public actor WorkspacePeerSync {
             ids: [identity.workspaceID, hello.senderID, hello.recipientID, hello.challenge], values: [try WorkspaceCoding.encode(hello.capabilities)])
         challenges[hello.senderID] = nil; authorized.insert(hello.senderID)
     }
+    // Возвращает снимок состояния по `peerID`.
     public func snapshot(for peerID: UUID) async throws -> WorkspaceEncryptedPacket {
         guard authorized.contains(peerID), outstanding.count < 16 else { throw WorkspaceStorageError.permissionDenied }
         let snapshot = try await repository.replicaSnapshot(identity: identity)
@@ -77,6 +86,7 @@ public actor WorkspacePeerSync {
         outstanding[packet.changeID] = peerID
         return packet
     }
+    // Принимает пакет данных.
     public func receive(_ packet: WorkspaceEncryptedPacket, from peerID: UUID) async throws -> WorkspacePeerReceipt {
         guard authorized.contains(peerID), packet.originDeviceID == peerID, packet.workspaceID == identity.workspaceID,
               packet.kind == .snapshot, packet.ciphertext.count <= WorkspacePeerCapabilities().maximumFrameBytes else {
@@ -91,6 +101,7 @@ public actor WorkspacePeerSync {
         return .init(snapshotID: packet.changeID, senderID: identity.deviceID, recipientID: peerID,
             workspaceID: identity.workspaceID, signature: signature)
     }
+    // Подтверждает получение квитанцию команды.
     public func acknowledge(_ receipt: WorkspacePeerReceipt) async throws {
         guard authorized.contains(receipt.senderID), receipt.workspaceID == identity.workspaceID,
               receipt.recipientID == identity.deviceID, outstanding[receipt.snapshotID] == receipt.senderID else {
@@ -102,6 +113,7 @@ public actor WorkspacePeerSync {
         outstanding[receipt.snapshotID] = nil
         // Peer receipts do not globally clear outbox: another paired device may still need these changes.
     }
+    // Отключает синхронизацию.
     public func disconnect(peerID: UUID) {
         authorized.remove(peerID); challenges[peerID] = nil
         outstanding = outstanding.filter { $0.value != peerID }

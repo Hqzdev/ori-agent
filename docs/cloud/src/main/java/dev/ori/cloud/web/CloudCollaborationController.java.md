@@ -2,7 +2,7 @@
 
 Обслуживает команды, участников, приглашения, ботов и публикации. Для публичной ссылки выдаёт данные или готовую HTML-страницу.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/web/CloudCollaborationController.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/web/CloudCollaborationController.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/web/CloudCollaborationController.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/web/CloudCollaborationController.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Маршруты облачного API](index.md).
 

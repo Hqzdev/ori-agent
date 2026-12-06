@@ -1,5 +1,7 @@
 # Floating page title
 
+Снимки и материалы проверки mac-floating-library-title. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Library pages now show a noninteractive Liquid Glass capsule centered above their
 content. The title shares font and padding with the agent-name control, but is a
 Text heading, has no action, and does not intercept pointer events. The opaque

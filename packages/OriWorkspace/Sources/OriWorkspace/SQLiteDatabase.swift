@@ -1,3 +1,5 @@
+// Связывает операции ядра с SQLite и управляет низкоуровневыми ресурсами базы.
+
 import CSQLite
 import Foundation
 
@@ -25,6 +27,7 @@ final class SQLiteDatabase {
 
     private var handle: OpaquePointer?
 
+    // Создаёт `SQLiteDatabase` из `url`.
     init(url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let code = sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil)
@@ -46,8 +49,10 @@ final class SQLiteDatabase {
         }
     }
 
+    // Освобождает открытые ресурсы вместе с объектом.
     deinit { sqlite3_close(handle) }
 
+    // Закрывает базу данных.
     func close() throws {
         guard let handle else { return }
         let result = sqlite3_close(handle)
@@ -55,10 +60,12 @@ final class SQLiteDatabase {
         self.handle = nil
     }
 
+    // Выполняет базу данных.
     func execute(_ sql: String, _ bindings: [Value] = []) throws {
         try query(sql, bindings) { _ in () }
     }
 
+    // Определяет результат `query` по `sql`, `bindings`.
     @discardableResult
     func query<T>(_ sql: String, _ bindings: [Value] = [], row: (OpaquePointer) throws -> T) throws -> [T] {
         guard let handle else { throw WorkspaceStorageError.databaseClosed }
@@ -86,6 +93,7 @@ final class SQLiteDatabase {
         }
     }
 
+    // Возвращает транзакцию по `body`.
     func transaction<T>(_ body: () throws -> T) throws -> T {
         try execute("BEGIN IMMEDIATE")
         do {
@@ -98,10 +106,12 @@ final class SQLiteDatabase {
         }
     }
 
+    // Возвращает текст по `row`.
     static func text(_ row: OpaquePointer, _ column: Int32) -> String {
         sqlite3_column_text(row, column).map { String(cString: $0) } ?? ""
     }
 
+    // Переносит на новый формат базу данных.
     private func migrate() throws {
         try transaction {
             let version = try query("PRAGMA user_version") { Int(sqlite3_column_int($0, 0)) }.first ?? 0

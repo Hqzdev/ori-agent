@@ -1,3 +1,5 @@
+// Показывает выдержку из сообщения, на которое ссылается ответ.
+
 import OriDesign
 import OriDomain
 import SwiftUI

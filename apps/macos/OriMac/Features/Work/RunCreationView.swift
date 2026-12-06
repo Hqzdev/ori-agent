@@ -1,3 +1,5 @@
+// Связывает отправку формы запуска с его созданием.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -87,12 +89,14 @@ struct RunCreationView: View {
         return team ? "What should the team build in \(name)?" : "What should we build in \(name)?"
     }
 
+    // Выбирает проект.
     private func selectProject() {
         if !app.projects.contains(where: { $0.id == project.wrappedValue }) {
             project.wrappedValue = app.projects.first?.id ?? ""
         }
     }
 
+    // Создаёт результат операции `create`.
     private func create() {
         guard let projectID = UUID(uuidString: project.wrappedValue), let tokens = budgetValue else { return }
         let content = goal.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)

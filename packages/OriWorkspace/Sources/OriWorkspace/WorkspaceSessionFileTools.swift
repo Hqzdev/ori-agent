@@ -1,3 +1,5 @@
+// Даёт агенту доступ к файловым операциям через контракт инструментов сессии.
+
 import OriDomain
 import Foundation
 
@@ -5,19 +7,23 @@ public struct WorkspaceSessionFileTools: WorkspaceToolExecuting {
     private let service: WorkspaceSessionFileService?
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceSessionFileTools` с переданными зависимостями для выполнения его операций.
     public init(service: WorkspaceSessionFileService?, repository: WorkspaceRepository, identity: WorkspaceIdentity) {
         self.service = service; self.repository = repository; self.identity = identity
     }
     public var definitions: [ChatToolDefinition] { WorkspaceSessionFileCatalog.definitions }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         guard let service else { return [] }; return try await service.availableDefinitions(context: context)
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         do { return try await perform(call, context: context) }
         catch is CancellationError { throw CancellationError() }
         catch { return .object(["state": .string((error as? NativeExecutionError) == .unknown ? "unknown" : "failed"),
                                "error": .string((error as? NativeExecutionError)?.localizedDescription ?? "Операция с файлами не выполнена.")]) }
     }
+    // Выполняет инструменты.
     private func perform(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard let service else { throw NativeExecutionError.unavailable }
         let conversation = try await service.authorize(call.name, context: context)

@@ -2,7 +2,7 @@
 
 Реализации Keychain, конфигурации секретов и TLS-идентификации.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/security) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/security) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

@@ -1,3 +1,5 @@
+// Размещает меню ввода поверх разговора без отдельного перехода на экран.
+
 import OriDesign
 import SwiftUI
 
@@ -8,6 +10,7 @@ struct PhoneComposerMenuAnchor: PreferenceKey {
     }
 
     static var defaultValue: Presentation? { nil }
+    // Сворачивает значение.
     static func reduce(value: inout Presentation?, nextValue: () -> Presentation?) {
         value = nextValue() ?? value
     }
@@ -18,6 +21,7 @@ struct PhoneComposerMenuOverlay: ViewModifier {
     @Environment(WorkspaceStore.self) private var store
     @Environment(\.oriReduceMotion) private var reduceMotion
 
+    // Добавляет к переданному представлению поведение модификатора `PhoneComposerMenuOverlay`.
     func body(content: Content) -> some View {
         content.overlayPreferenceValue(PhoneComposerMenuAnchor.self) { value in
             if let value {
@@ -69,6 +73,7 @@ struct PhoneComposerMenuOverlay: ViewModifier {
 private struct PhoneComposerBackdrop: Shape {
     let input: CGRect
 
+    // Возвращает путь по `rect`.
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
         path.addRoundedRect(in: input, cornerSize: CGSize(width: 24, height: 24))

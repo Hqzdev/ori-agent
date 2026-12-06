@@ -1,3 +1,5 @@
+// Показывает проект как отдельный объект библиотеки.
+
 import OriDesign
 import SwiftUI
 import UniformTypeIdentifiers

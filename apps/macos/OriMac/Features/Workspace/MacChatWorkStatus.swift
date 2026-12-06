@@ -1,3 +1,5 @@
+// Связывает состояние выполнения с его представлением в живом чате.
+
 import SwiftUI
 
 struct MacChatWorkStatus: View {
@@ -13,6 +15,7 @@ struct MacChatWorkStatus: View {
         }.font(.callout).foregroundStyle(.secondary)
     }
 
+    // Показывает подпись в нужной части интерфейса.
     private func label(at date: Date, active: Bool) -> some View {
         let seconds = Int(max(0, date.timeIntervalSince(start)))
         let minutes = seconds / 60

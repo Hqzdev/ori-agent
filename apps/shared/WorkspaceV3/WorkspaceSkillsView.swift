@@ -1,3 +1,5 @@
+// Показывает установленные навыки и открывает редактирование конкретного навыка.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -164,10 +166,12 @@ struct WorkspaceSkillEditor: View {
             }
         }
     }
+    // Формирует `parameterField` для показа на экране.
     private func parameterField(_ index: Int) -> some View {
         TextField("parameter", text: Binding(get: { parameters[index].name }, set: { parameters[index] = .init(name: $0, required: parameters[index].required) }))
             .frame(minWidth: 110).accessibilityLabel(ru ? "Название параметра" : "Parameter name")
     }
+    // Формирует `parameterOptions` для показа на экране.
     private func parameterOptions(_ index: Int) -> some View {
         HStack(spacing: 12) {
             Toggle(ru ? "Обязательный" : "Required", isOn: Binding(get: { parameters[index].required }, set: { parameters[index] = .init(name: parameters[index].name, required: $0) }))
@@ -182,6 +186,7 @@ struct WorkspaceSkillEditor: View {
                 instructions: instructions, parameters: parameters, tools: tools.sorted())
         } }.buttonStyle(WorkspaceButtonStyle()).disabled(busy || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
+    // Выполняет данные для `perform` с учётом `close`.
     private func perform(close: Bool = true, _ action: @escaping @MainActor (any WorkspaceSkillCommands) async throws -> Void) {
         guard !busy, let commands = store.skillCommands else { return }
         busy = true; failure = nil

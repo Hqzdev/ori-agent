@@ -2,6 +2,6 @@
 
 Порт выбора и разрешения доступа к каталогам проекта. Позволяет учитывать ограничения платформы и повторно открывать ранее выбранный каталог.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/ports/ProjectAccess.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/ports/ProjectAccess.java)
+[Исходник: `backend/application/src/dev/ori/application/ports/ProjectAccess.java`](../../../../../../../../../backend/application/src/dev/ori/application/ports/ProjectAccess.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Порты приложения](index.md).

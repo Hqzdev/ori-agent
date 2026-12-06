@@ -1,3 +1,5 @@
+// Показывает контекстное меню по нажатию на элемент командного интерфейса.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -17,6 +19,7 @@ struct MacTeamPressMenu<Actions: View>: ViewModifier {
     @State private var expanded = false
     @State private var pressState = MacTeamPressState()
 
+    // Добавляет к переданному представлению поведение модификатора `MacTeamPressMenu`.
     func body(content: Content) -> some View {
         interactive(content)
             .environment(\.macTeamPressState, pressState)
@@ -47,6 +50,7 @@ struct MacTeamPressMenu<Actions: View>: ViewModifier {
             .updating($pressing) { value, state, _ in state = value }
     }
 
+    // Формирует меню для показа на экране.
     @ViewBuilder private func interactive(_ content: Content) -> some View {
         if preservesTap {
             content.simultaneousGesture(press.onEnded { _ in open() })
@@ -55,6 +59,7 @@ struct MacTeamPressMenu<Actions: View>: ViewModifier {
         }
     }
 
+    // Открывает меню.
     private func open() {
         guard !expanded else { return }
         pressState.beginMenu()

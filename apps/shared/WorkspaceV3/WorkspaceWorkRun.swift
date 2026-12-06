@@ -1,3 +1,5 @@
+// Предоставляет данные запуска работы для отображения на экранах разговора.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -36,14 +38,17 @@ nonisolated struct WorkspaceWorkRun: Identifiable, Sendable {
         return max(1, Int(ceil(end.timeIntervalSince(start))))
     }
     var failed: Bool { steps.contains { [.failed, .interrupted, .canceled].contains($0.state) } || final.map { $0.delivery != .completed } == true }
+    // Возвращает сводку по `russian`.
     func summary(russian: Bool) -> String {
         let duration = seconds >= 60 ? "\(seconds / 60)" + (russian ? "м " : "m ") + "\(seconds % 60)" + (russian ? "с" : "s") : "\(seconds)" + (russian ? "с" : "s")
         return (failed ? (russian ? "Работа остановлена · " : "Work stopped · ") : (russian ? "Работа заняла " : "Worked for ")) + duration
     }
+    // Проверяет, есть ли шаг.
     static func hasCalls(_ step: OriV3.ModelStep) -> Bool {
         guard let raw = step.toolCallsJSON, raw.utf8.count <= 4_194_304 else { return false }
         return (try? JSONDecoder().decode([ChatToolCall].self, from: Data(raw.utf8)))?.isEmpty == false
     }
+    // Отбирает подходящие элементы для `groups`.
     static func groups(messages: [OriV3.Message], steps: [OriV3.ModelStep], responding: Bool) -> [UUID: Self] {
         let indexed = Dictionary(grouping: steps, by: \.responseMessageId)
         var groups: [[OriV3.Message]] = []

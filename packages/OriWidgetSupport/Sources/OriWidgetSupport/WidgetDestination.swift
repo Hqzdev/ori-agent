@@ -1,3 +1,5 @@
+// Преобразует действие виджета в адрес экрана приложения.
+
 import Foundation
 
 public enum WidgetDestination: Equatable, Sendable {
@@ -18,6 +20,7 @@ public enum WidgetDestination: Equatable, Sendable {
         return parts.url!
     }
 
+    // Создаёт `WidgetDestination` из `url`.
     public init?(url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
               parts.scheme == "blot-agent-ios", parts.host == "widgets", parts.port == nil,

@@ -1,3 +1,5 @@
+// Ведёт подключение к мессенджерам и выполнение операций по их API.
+
 import OriDomain
 import Foundation
 
@@ -12,6 +14,8 @@ public struct WorkspaceMessagingAuthorization: Sendable {
     public let url: URL
     public let redirectURI: URL
     let attempt: MCPOAuthAttempt
+    // Создаёт `WorkspaceMessagingAuthorization` с указанными значениями `provider`, `clientID`,
+    // `redirectURI`.
     public init(provider: WorkspaceMessagingProvider, clientID: String, redirectURI: URL) throws {
         guard !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, clientID.utf8.count <= 800 else { throw MCPError.configuration }
         self.provider = provider; self.redirectURI = redirectURI
@@ -22,6 +26,7 @@ public struct WorkspaceMessagingAuthorization: Sendable {
         }
         url = components.url!
     }
+    // Определяет результат `fields` по `callback`.
     func fields(_ callback: URL) throws -> [String: String] { var fields = try attempt.tokenFields(callback: callback); fields.removeValue(forKey: "resource"); if provider == .teams { fields["scope"] = provider.scopes }; return fields }
 }
 public struct WorkspaceMessagingAccount: Codable, Sendable, Identifiable {
@@ -36,6 +41,7 @@ public actor WorkspaceMessagingService {
     private let session: URLSession
     private var mutating = false
     private var suspended = false
+    // Создаёт `WorkspaceMessagingService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore) {
         self.repository = repository; self.identity = identity; self.credentials = credentials
         let config = URLSessionConfiguration.ephemeral; config.httpCookieStorage = nil; config.urlCache = nil; config.urlCredentialStorage = nil
@@ -43,16 +49,20 @@ public actor WorkspaceMessagingService {
         session = URLSession(configuration: config, delegate: MessagingNoRedirects(), delegateQueue: nil)
     }
     private var key: String { "messaging:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Возвращает аккаунты.
     public func accounts() async throws -> [WorkspaceMessagingAccount] { try await credentials.read(key).map { try JSONDecoder().decode([WorkspaceMessagingAccount].self, from: $0) } ?? [] }
+    // Подключает разрешение на выполнение.
     public func connect(_ authorization: WorkspaceMessagingAuthorization, callback: URL) async throws {
         guard !mutating, !suspended else { throw MCPError.accessChanged }; mutating = true; defer { mutating = false }
         let token = try await exchange(authorization.provider, fields: authorization.fields(callback))
         try await save(provider: authorization.provider, clientID: authorization.attempt.clientID, token: token)
     }
+    // Подключает данные для `connectSlackBot` с учётом `token`.
     public func connectSlackBot(_ token: String) async throws {
         guard !mutating, !suspended, token.hasPrefix("xoxb-") else { throw MCPError.configuration }; mutating = true; defer { mutating = false }
         try await save(provider: .slack, clientID: nil, token: (token, nil, .distantFuture))
     }
+    // Сохраняет провайдера.
     private func save(provider: WorkspaceMessagingProvider, clientID: String?, token: (String, String?, Date)) async throws {
         let profile = try await api(provider: provider, token: token.0, path: provider == .slack ? ["auth.test"] : ["me"])
         let fields = profile.mcpFields
@@ -74,13 +84,17 @@ public actor WorkspaceMessagingService {
             throw error
         }
     }
+    // Отключает данные для `disconnect` с учётом `id`.
     public func disconnect(_ id: UUID) async throws {
         guard !mutating else { throw MCPError.accessChanged }; mutating = true; defer { mutating = false }
         var accounts = try await accounts(); try await WorkspaceExternalAccess(repository: repository, identity: identity).disconnect(id)
         accounts.removeAll { $0.id == id }; try await credentials.write(JSONEncoder().encode(accounts), name: key)
     }
+    // Останавливает работу `WorkspaceMessagingService`.
     public func stop() { suspended = true }
+    // Возобновляет работу `WorkspaceMessagingService`.
     public func resume() { suspended = false }
+    // Запрашивает данные для `request` с учётом `accountID`.
     public func request(accountID: UUID, path: [String], query: [String: String] = [:], body: ChatJSON? = nil) async throws -> ChatJSON {
         guard !suspended else { throw MCPError.unavailable }
         let account = try await fresh(accountID)
@@ -88,6 +102,7 @@ public actor WorkspaceMessagingService {
         guard !suspended else { throw MCPError.unavailable }
         return value.redactingSecrets([account.token, account.refresh ?? ""])
     }
+    // Преобразует входные данные в результат `nextPage`.
     public func nextPage(accountID: UUID, path: [String], link: String) async throws -> ChatJSON {
         guard let account = try await accounts().first(where: { $0.id == accountID }), account.provider == .teams,
               let url = URL(string: link), let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -97,6 +112,7 @@ public actor WorkspaceMessagingService {
         guard url.path == expected.path, items.count <= 20, Set(items.map(\.name)).count == items.count else { throw MCPError.denied }
         return try await request(accountID: accountID, path: path, query: Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") }))
     }
+    // Получает результат `fresh` через сервис с параметрами `id`.
     private func fresh(_ id: UUID) async throws -> WorkspaceMessagingAccount {
         var values = try await accounts()
         guard let index = values.firstIndex(where: { $0.id == id }) else { throw MCPError.denied }
@@ -111,6 +127,7 @@ public actor WorkspaceMessagingService {
         guard !suspended else { throw MCPError.unavailable }
         values[index] = account; try await credentials.write(JSONEncoder().encode(values), name: key); return account
     }
+    // Обменивает провайдера.
     private func exchange(_ provider: WorkspaceMessagingProvider, fields: [String: String]) async throws -> (String, String?, Date) {
         var request = URLRequest(url: provider.tokenEndpoint); request.httpMethod = "POST"; request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
@@ -125,6 +142,7 @@ public actor WorkspaceMessagingService {
         else { throw MCPError.protocolViolation }
         return (access, token["refresh_token"]?.mcpString, expires)
     }
+    // Преобразует входные данные в результат `api`.
     private func api(provider: WorkspaceMessagingProvider, token: String, path: [String], query: [String: String] = [:], body: ChatJSON? = nil) async throws -> ChatJSON {
         guard !token.isEmpty, !token.contains(where: { $0.isNewline || $0 == "\0" }), path.allSatisfy({ !$0.isEmpty && !$0.contains("/") && $0 != "." && $0 != ".." }) else { throw MCPError.configuration }
         var url = URL(string: provider == .slack ? "https://slack.com/api" : "https://graph.microsoft.com/v1.0")!
@@ -137,6 +155,7 @@ public actor WorkspaceMessagingService {
         guard provider != .slack || value.mcpFields["ok"] == .bool(true) else { throw MCPError.denied }
         return value
     }
+    // Запрашивает запрос.
     private func fetch(_ request: URLRequest) async throws -> ChatJSON {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw MCPError.denied }
@@ -145,5 +164,6 @@ public actor WorkspaceMessagingService {
     }
 }
 private final class MessagingNoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }

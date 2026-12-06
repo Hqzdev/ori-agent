@@ -1,3 +1,5 @@
+// Помогает восстановить состояние системного вызова после прерывания.
+
 import OriDomain
 import Foundation
 
@@ -8,6 +10,7 @@ public struct AppleUncertainAction: Identifiable, Sendable {
 }
 
 public enum AppleInvocationRecovery {
+    // Определяет результат `pending` по `plugin`, `deviceID`.
     public static func pending(plugin: ApplePluginID, deviceID: UUID, actions: [OriV3.PreparedAction], invocations: [OriV3.ToolInvocation]) -> [AppleUncertainAction] {
         let prefix = "apple_" + plugin.rawValue.dropFirst(6) + "_"
         return invocations.compactMap { invocation in

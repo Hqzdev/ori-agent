@@ -2,7 +2,7 @@
 
 Связывает компоненты локального сервера: SQLite, системный мост, хранилище секретов, модельный провайдер и прикладные сервисы. Здесь выбираются конкретные реализации портов и подключаются фоновые обработчики.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/WorkspaceConfiguration.java`](../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/WorkspaceConfiguration.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/WorkspaceConfiguration.java`](../../../../../../../../../backend/api/src/dev/ori/api/workspace/WorkspaceConfiguration.java)
 
 Модуль: [api](../../../../../../../README.md). Раздел: [Сборка локального сервера](index.md).
 

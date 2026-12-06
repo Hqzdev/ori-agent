@@ -1,9 +1,13 @@
+// Проверяет состав раздела обзора и переходы к показываемым объектам.
+
 import OriDomain
 import Foundation
 import XCTest
 
 @MainActor
 final class PhoneOverviewContentTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии
+    // `testWorkFromDifferentChatsAppearsAndCanceledWorkStaysOut`.
     func testWorkFromDifferentChatsAppearsAndCanceledWorkStaysOut() throws {
         let tasks = try OriV3.TaskState.allCases.map { state in
             let id = UUID()
@@ -20,6 +24,8 @@ final class PhoneOverviewContentTests: XCTestCase {
         XCTAssertEqual(Set((content.attention + content.active + content.completed).map(\.conversationId)).count, tasks.count - 1)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testUpcomingRunsRespectTimeZonesAndSkipDisabledOrPastSchedules`.
     func testUpcomingRunsRespectTimeZonesAndSkipDisabledOrPastSchedules() throws {
         let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-07T06:00:00Z"))
         var snapshot = WorkspaceSnapshot()
@@ -34,10 +40,12 @@ final class PhoneOverviewContentTests: XCTestCase {
         XCTAssertEqual(content.upcoming.map { $0.date.timeIntervalSince(now) }, [1800, 3600])
     }
 
+    // Возвращает метаданные по `id`.
     private func metadata(id: UUID = UUID()) throws -> OriV3.RecordMetadata {
         try .init(id: id, ownerId: UUID(), version: 1, createdAt: .now, updatedAt: .now)
     }
 
+    // Планирует имя.
     private func schedule(_ name: String, time: String, timezone: String, enabled: Bool = true,
                           scheduledAt: Date? = nil) throws -> OriV3.Automation {
         try .init(metadata: metadata(), kind: .task, name: name, goal: "Prepare report", timezone: timezone,

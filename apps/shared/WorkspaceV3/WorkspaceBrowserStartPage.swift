@@ -1,3 +1,5 @@
+// Хранит навигацию панели и выбор инструмента, пока пользователь переключается между её экранами.
+
 import OriAppleIntegrations
 import OriDesign
 import OriWorkspace
@@ -15,6 +17,7 @@ final class WorkspacePanelNavigation {
     var taskID: UUID?
     var fileQuery = ""
     var dismissDetail: WorkspacePanelDismissAction?
+    // Открывает переход между экранами.
     func open(_ route: WorkspaceRoute) { path.append(.page(route)) }
 }
 
@@ -22,6 +25,7 @@ final class WorkspacePanelNavigation {
 final class WorkspacePanelNavigationRegistry {
     private var values: [UUID: WorkspacePanelNavigation] = [:]
     private let empty = WorkspacePanelNavigation()
+    // Возвращает переход между экранами по `tab`.
     func navigation(for tab: BrowserTab?) -> WorkspacePanelNavigation {
         guard let tab else { return empty }
         if let value = values[tab.id] { return value }
@@ -32,12 +36,15 @@ final class WorkspacePanelNavigationRegistry {
         }
         values[tab.id] = value; return value
     }
+    // Сбрасывает вкладку.
     func reset(_ tab: BrowserTab?, to destination: WorkspaceToolDestination?) {
         let value = navigation(for: tab)
         value.fileID = nil; value.taskID = nil; value.path = destination.map { [$0] } ?? []
         value.fileQuery = ""
     }
+    // Обрабатывает `retain` с данными `ids`.
     func retain(_ ids: Set<UUID>) { values = values.filter { ids.contains($0.key) } }
+    // Очищает работу `WorkspacePanelNavigationRegistry`.
     func clear() { values.removeAll() }
 }
 
@@ -57,6 +64,7 @@ enum WorkspaceToolDestination: Hashable {
         #endif
         }
     }
+    // Создаёт `WorkspaceToolDestination` из `identifier`.
     init?(identifier: String) {
         #if os(macOS)
         if let source = WorkspaceChangesSource(identifier: identifier) { self = .changes(source); return }
@@ -91,6 +99,7 @@ enum WorkspaceToolDestination: Hashable {
             }
         }
     }
+    // Подбирает заголовок для отображения с учётом `russian`.
     func title(russian: Bool) -> String {
         switch self {
         case .fileChange: russian ? "Просмотр файла" : "File preview"
@@ -177,6 +186,7 @@ struct WorkspaceBrowserStartPage: View {
             }.padding(24).frame(maxWidth: 900, alignment: .leading).frame(maxWidth: .infinity, alignment: .topLeading)
         }.accessibilityIdentifier("workspace.browser.start")
     }
+    // Формирует страницу для показа на экране.
     private func toolCard(_ tool: WorkspaceToolDestination) -> some View {
         Button { select(tool) } label: {
             HStack(spacing: 12) {
@@ -190,6 +200,7 @@ struct WorkspaceBrowserStartPage: View {
 }
 
 private extension View {
+    // Формирует `panelToolCard` для показа на экране.
     func panelToolCard() -> some View {
         self.font(.system(size: 13, weight: .medium)).padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -233,6 +244,7 @@ struct WorkspaceBrowserToolPage: View {
         true
         #endif
     }
+    // Показывает содержимое в нужной части интерфейса.
     @ViewBuilder private func content(_ destination: WorkspaceToolDestination) -> some View {
         switch destination {
         case .fileChange(let id): WorkspaceFileChangePreview(id: id).id(id)

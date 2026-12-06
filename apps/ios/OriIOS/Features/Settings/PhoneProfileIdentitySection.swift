@@ -1,3 +1,5 @@
+// Редактирует отображаемые данные профиля на iPhone.
+
 import OriDesign
 import PhotosUI
 import SwiftUI
@@ -71,6 +73,7 @@ struct PhoneProfileIdentitySection: View {
                 catch { photoError = store.t("The selected photo could not be loaded.") }
             }
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         saving = true
         var value = store.profile

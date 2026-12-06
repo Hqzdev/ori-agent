@@ -1,3 +1,5 @@
+// Размещает элементы управления окном рядом с содержимым командного пространства.
+
 import OriDesign
 import SwiftUI
 
@@ -77,6 +79,7 @@ struct MacTeamCreateMenu: View {
         }
     }
 
+    // Создаёт кнопку.
     private func createButton(_ title: String, glyph: OriGlyph, sheet: MacTeamSheet) -> some View {
         MacTeamNavigationButton { create(sheet) } label: {
             HStack(spacing: 6) {

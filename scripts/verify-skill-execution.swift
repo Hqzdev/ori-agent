@@ -1,3 +1,5 @@
+// Проверяет запуск навыка с входными данными и выдачу результата.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -5,7 +7,9 @@ import Foundation
 private actor ServiceSkillModel: ChatModel {
     let skillID: UUID
     private(set) var requests: [ChatModelRequest] = []
+    // Создаёт `ServiceSkillModel` из `skillID`.
     init(skillID: UUID) { self.skillID = skillID }
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         requests.append(request)
         guard request.tools.contains(where: { $0.name == "skill_run" }) else { return [.text("Skill completed."), .finished(.stop)] }
@@ -17,6 +21,7 @@ private actor ServiceSkillModel: ChatModel {
         }
         return [.text("The skill is queued."), .finished(.stop)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task { for event in await self.events(request) { continuation.yield(event) }; continuation.finish() }
@@ -25,12 +30,15 @@ private actor ServiceSkillModel: ChatModel {
 }
 
 @main struct VerifySkillExecution {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String) { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(8))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out")
     }
+    // Запускает сценарий `VerifySkillExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

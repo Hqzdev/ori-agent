@@ -1,3 +1,5 @@
+// Объединяет разделы каталога и открывает подробности выбранной записи.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -71,11 +73,13 @@ struct MacMarketplacePage: View {
             }
         }
     }
+    // Открывает работу `MacMarketplacePage`.
     private func openAgentMarketplace() {
         if let panelNavigation { panelNavigation.open(.agentMarketplace) }
         else { store.navigate(.agentMarketplace) }
     }
 
+    // Обновляет работу `MacMarketplacePage`.
     private func refreshAppleStatuses() async {
         guard !showsAgents else { return }
         for plugin in ApplePluginID.allCases {

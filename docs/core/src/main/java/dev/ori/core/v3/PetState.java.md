@@ -2,7 +2,7 @@
 
 Состояние персонажа интерфейса, которое соответствует текущему этапу взаимодействия или работы агента.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/PetState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/PetState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/PetState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/PetState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

@@ -2,7 +2,7 @@
 
 Сущность проекта внутри рабочего пространства v3. Содержит имя, путь репозитория и общие метаданные.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Project.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Project.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Project.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Project.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

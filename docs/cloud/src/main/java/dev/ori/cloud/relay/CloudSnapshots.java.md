@@ -2,7 +2,7 @@
 
 Координирует запросы и предложения на передачу зашифрованного снимка. Проверяет курсор, подтверждение от актуального устройства и готовность частей снимка.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/relay/CloudSnapshots.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/relay/CloudSnapshots.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/relay/CloudSnapshots.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/relay/CloudSnapshots.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Зашифрованный обмен](index.md).
 

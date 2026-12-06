@@ -1,13 +1,18 @@
+// Собирает данные потока SSE в отдельные события перед декодированием полезной нагрузки.
+
 import Foundation
 
 /// Разделяет SSE по пустой строке и сохраняет многострочное data, включая CRLF.
 struct ServerSentEventParser {
+    // Байты копятся до конца строки, чтобы не разделить многобайтовый символ при декодировании UTF-8.
     private var line = Data()
     private var data = ""
     private var previousWasCarriageReturn = false
     private let limit = 1_048_576
 
+    // Принимает следующий байт SSE и возвращает событие, когда получена разделяющая строка.
     mutating func append(_ byte: UInt8) throws -> String? {
+        // CR уже завершил строку. LF из пары CRLF не должен превратиться в пустую строку и завершить событие.
         if byte == 10 && previousWasCarriageReturn {
             previousWasCarriageReturn = false
             return nil
@@ -19,6 +24,7 @@ struct ServerSentEventParser {
         return nil
     }
 
+    // Разбирает строку SSE и собирает поля data в единое событие.
     private mutating func finishLine() throws -> String? {
         let text = String(decoding: line, as: UTF8.self)
         line.removeAll(keepingCapacity: true)

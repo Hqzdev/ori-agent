@@ -1,3 +1,5 @@
+// Подготавливает фон разговора по настройкам пользователя.
+
 import SwiftUI
 
 /// Stores a design shared by both appearances so changing theme preserves the selection.
@@ -9,12 +11,14 @@ enum MacChatWallpaper: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    // Определяет результат `assetName` по `colorScheme`.
     func assetName(for colorScheme: ColorScheme) -> String? {
         guard self != .standard else { return nil }
         let appearance = colorScheme == .dark ? "dark" : "light"
         return "ChatWallpaper-\(rawValue)-\(appearance)"
     }
 
+    // Подбирает заголовок для отображения с учётом `russian`.
     func title(russian: Bool) -> String {
         switch self {
         case .standard: russian ? "Стандартный" : "Default"

@@ -1,3 +1,5 @@
+// Показывает редактирование профиля внутри текущего окна настроек.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -85,6 +87,7 @@ struct MacSettingsTokenHeatmap: View {
             }.font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }
+    // Возвращает цвет по `count`.
     private func color(_ count: Int, maximum: Int) -> Color {
         guard count > 0 else { return WorkspaceStyle.ink.opacity(0.1) }
         return MacTeamSettingsStyle.accent.opacity(0.28 + 0.72 * Double(count) / Double(maximum))

@@ -1,3 +1,5 @@
+// Собирает рабочее окно команды на основе активного состояния и сервисов аккаунта.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -56,6 +58,7 @@ struct MacLiveTeamWorkspace: View {
             if let id = store.pendingBranchMessageID { WorkspaceBranchAgentPicker(messageID: id).environment(store) }
         }
     }
+    // Показывает рабочее пространство в нужной части интерфейса.
     private func workspace(layout: MacWorkspaceLayout) -> some View {
         let showsBrowser = store.browser?.presented == true && isConversation
         let showsSidebar = layout.supportsSidebar && store.sidebarVisible
@@ -107,11 +110,13 @@ struct MacLiveTeamWorkspace: View {
         .onChange(of: store.selectedConversationID) { _, _ in sidebarPopover = false }
     }
 
+    // Определяет результат `sidebarToggleTitle` по `visible`.
     private func sidebarToggleTitle(visible: Bool) -> String {
         if store.language == "ru" { return visible ? "Скрыть боковую панель" : "Показать боковую панель" }
         return visible ? "Hide sidebar" : "Show sidebar"
     }
 
+    // Формирует рабочее пространство для показа на экране.
     private func computerButton(panelOpen: Bool) -> some View {
         let russian = store.language == "ru"
         let title = panelOpen ? (russian ? "Закрыть компьютер" : "Close computer") : (russian ? "Открыть компьютер" : "Open computer")
@@ -121,6 +126,7 @@ struct MacLiveTeamWorkspace: View {
         }.environment(\.oriChatChrome, true)
     }
 
+    // Формирует рабочее пространство для показа на экране.
     private func agentSiteButton(_ tab: BrowserTab, host: String) -> some View {
         let russian = store.language == "ru"
         let title = tab.loading || tab.title.isEmpty || tab.title == "Новая вкладка" ? host : tab.title
@@ -150,6 +156,7 @@ struct MacLiveTeamWorkspace: View {
         .accessibilityIdentifier("workspace.computer.agent-site")
     }
 
+    // Показывает разговор в нужной части интерфейса.
     private func conversation(showsSidebar: Bool, showsBrowser: Bool, layout: MacWorkspaceLayout) -> some View {
         ZStack(alignment: .top) {
             if isConversation { MacLiveTeamConversation(messages: store.currentVisibleMessages).id(store.selectedConversationID) }
@@ -367,6 +374,7 @@ private struct MacLiveTeamSidebar: View {
             }
         }.kAnimation(KMotion.panel, value: searchVisible)
     }
+    // Показывает строку в нужной части интерфейса.
     private func row<Avatar: View>(title: String, role: String? = nil, chatID: UUID?, selected: Bool, @ViewBuilder avatar: () -> Avatar, action: @escaping () -> Void) -> some View {
         let message = lastMessage(chatID)
         let unread = chatID.map { store.chatInteractions.unreadCount(in: $0) > 0 } ?? false
@@ -401,17 +409,22 @@ private struct MacLiveTeamSidebar: View {
             .kAnimation(KMotion.standard, value: selected).macHoverTip(message.map { title + " · " + timestamp($0.metadata.createdAt) } ?? title)
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
+    // Определяет результат `timestamp` по `date`.
     private func timestamp(_ date: Date) -> String {
         if Calendar.current.isDateInToday(date) { return date.formatted(.dateTime.hour().minute()) }
         if Calendar.current.isDateInYesterday(date) { return store.language == "ru" ? "Вчера" : "Yesterday" }
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
+    // Сверяет текущее значение с `name`.
     private func matches(_ name: String, message: String?) -> Bool { query.isEmpty || name.localizedCaseInsensitiveContains(query) || (message?.localizedCaseInsensitiveContains(query) ?? false) }
+    // Отбирает подходящие элементы для `latestChat`.
     private func latestChat(with agentID: UUID) -> OriV3.Conversation? {
         store.snapshot.conversations.lazy.filter { !$0.archived && $0.kind != .group && $0.agentId == agentID }
             .max { $0.metadata.updatedAt < $1.metadata.updatedAt }
     }
+    // Определяет результат `lastMessage` по `id`.
     private func lastMessage(_ id: UUID?) -> OriV3.Message? { store.latestVisibleMessage(in: id) }
+    // Возвращает участников по `chat`.
     private func members(of chat: OriV3.Conversation) -> [OriV3.AgentProfile] {
         let ids = Set((store.snapshot.participants ?? []).filter { $0.conversationId == chat.metadata.id && !$0.removed }.map(\.participantId))
         return store.snapshot.agents.filter { ids.contains($0.metadata.id) }

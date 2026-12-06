@@ -1,5 +1,7 @@
 # Application module
 
+Прикладные сценарии Java-бэкенда. Определяет, что происходит при выполнении команды, и через интерфейсы обращается к базе, Git и другим системам.
+
 `OriApplicationService` is the application boundary for project, run, specification revision, and task use cases. It accepts typed command records and returns `ApplicationResult<T>` with either a value or a typed `ApplicationError`. It depends on `core` and Java standard-library types only; HTTP request/response DTOs belong in `api`.
 
 ## Transaction and event contract

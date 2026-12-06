@@ -1,7 +1,10 @@
+// Определяет, как рабочее пространство распознаёт формат файла.
+
 import Foundation
 
 enum WorkspaceFileFormat {
     static let textExtensions: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "json", "swift", "java", "py", "js", "ts", "tsx", "jsx", "html", "css", "c", "cpp", "h", "rs", "go", "sh", "yaml", "yml", "sql", "kt", "rb", "toml", "xml", "log"]
+    // Определяет результат `mediaType` по `ext`.
     static func mediaType(forExtension ext: String) throws -> String {
         switch ext.lowercased() {
         case "pdf": return "application/pdf"
@@ -19,6 +22,7 @@ enum WorkspaceFileFormat {
             return "text/plain"
         }
     }
+    // Определяет результат `fileExtension` по `mediaType`.
     static func fileExtension(_ mediaType: String) -> String {
         switch mediaType {
         case "application/pdf": "pdf"
@@ -34,5 +38,6 @@ enum WorkspaceFileFormat {
         default: "txt"
         }
     }
+    // Проверяет условие `isText` для `type`.
     static func isText(_ type: String) -> Bool { type.hasPrefix("text/") || type == "application/json" }
 }

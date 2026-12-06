@@ -1,3 +1,5 @@
+// Передаёт запросы нативного исполнения к выбранной реализации на устройстве.
+
 #if os(macOS)
 import Foundation
 
@@ -9,9 +11,11 @@ public actor NativeExecutor: NativeExecuting {
     private var stopped = false
     private let storage: NativeWorkspaceStorage
     private var teach: NativeTeachRecorder?
+    // Создаёт `NativeExecutor` из `workspaceHome`.
     public init(workspaceHome: URL = FileManager.default.homeDirectoryForCurrentUser) {
         storage = NativeWorkspaceStorage(home: workspaceHome.standardizedFileURL.resolvingSymlinksInPath())
     }
+    // Запрашивает запрос.
     public func request(_ request: NativeRequest) async throws -> ChatJSON {
         guard !stopped else { throw NativeExecutionError.unavailable }
         try request.command.validate()
@@ -74,6 +78,7 @@ public actor NativeExecutor: NativeExecuting {
             }
         }
     }
+    // Останавливает работу `NativeExecutor`.
     public func stopAll() async { stopped = true; await teach?.cleanup(); await processes.stopAll() }
 }
 #endif

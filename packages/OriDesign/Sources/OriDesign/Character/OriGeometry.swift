@@ -1,3 +1,5 @@
+// Задаёт координаты и пропорции, по которым строится персонаж.
+
 //
 //  OriGeometry.swift
 //  OriDesign
@@ -19,6 +21,7 @@ nonisolated public enum OriRole: String, CaseIterable, Identifiable, Sendable {
 
 /// Minimal SVG path reader for the commands Ori uses: M L H V C Q Z (absolute and relative).
 nonisolated enum SVGPath {
+    // Разбирает путь.
     static func parse(_ d: String) -> Path {
         let tokens = tokenize(d)
         var path = Path()
@@ -27,10 +30,12 @@ nonisolated enum SVGPath {
         var current = CGPoint.zero
         var start = CGPoint.zero
 
+        // Возвращает `number` для `SVGPath`.
         func number() -> CGFloat {
             defer { index += 1 }
             return index < tokens.count ? CGFloat(Double(tokens[index]) ?? 0) : 0
         }
+        // Определяет результат `point` по `relative`.
         func point(_ relative: Bool) -> CGPoint {
             let x = number(), y = number()
             return relative ? CGPoint(x: current.x + x, y: current.y + y) : CGPoint(x: x, y: y)
@@ -79,9 +84,11 @@ nonisolated enum SVGPath {
         return path
     }
 
+    // Определяет результат `tokenize` по `d`.
     private static func tokenize(_ d: String) -> [String] {
         var tokens: [String] = []
         var number = ""
+        // Сбрасывает накопленные данные путь.
         func flush() {
             if !number.isEmpty { tokens.append(number); number = "" }
         }
@@ -122,16 +129,20 @@ nonisolated struct OriShape: Sendable {
     let tone: OriTone
     var lineWidth: CGFloat = 0
 
+    // Определяет результат `fill` по `d`, `tone`.
     static func fill(_ d: String, _ tone: OriTone = .accent) -> OriShape {
         OriShape(kind: .path(SVGPath.parse(d)), tone: tone)
     }
+    // Определяет результат `stroke` по `d`, `width`.
     static func stroke(_ d: String, _ width: CGFloat, _ tone: OriTone = .accent) -> OriShape {
         OriShape(kind: .path(SVGPath.parse(d)), tone: tone, lineWidth: width)
     }
+    // Определяет результат `dot` по `x`, `y`.
     static func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, stroke width: CGFloat = 0, _ tone: OriTone = .accent) -> OriShape {
         OriShape(kind: .circle(CGPoint(x: x, y: y), r), tone: tone, lineWidth: width)
     }
 
+    // Обрабатывает `draw` с данными `context`, `palette`.
     func draw(in context: inout GraphicsContext, palette: OriInk) {
         let shape: Path
         switch kind {
@@ -158,6 +169,7 @@ nonisolated struct OriInk {
     let paper: Color
     let accent: Color
 
+    // Возвращает цвет по `tone`.
     func color(_ tone: OriTone) -> Color {
         switch tone {
         case .ink: ink

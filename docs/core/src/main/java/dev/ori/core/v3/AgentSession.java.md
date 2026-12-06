@@ -2,7 +2,7 @@
 
 Один экземпляр исполнения агента. Содержит контекст, конфигурацию, состояние и ссылку на родительскую сессию.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/AgentSession.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/AgentSession.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/AgentSession.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/AgentSession.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

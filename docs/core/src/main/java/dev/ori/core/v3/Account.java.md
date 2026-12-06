@@ -2,7 +2,7 @@
 
 Общий публичный тип аккаунта v3. Передаёт подтверждённый адрес, имя и метаданные владельца.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Account.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Account.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Account.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Account.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

@@ -1,3 +1,5 @@
+// Описывает данные запроса на отправку письма для передачи системной интеграции.
+
 import Foundation
 
 /// Recognizes read and access checks that should begin with an actual mail tool.
@@ -8,13 +10,16 @@ struct WorkspaceMailRequest {
     private let provider: Provider
     private let request: String
 
+    // Проверяет условие `isRetry` для `text`.
     static func isRetry(_ text: String) -> Bool {
         text.lowercased().range(of: #"^\s*(?:(?:а )?сейчас|попробуй (?:еще|ещё) раз|(?:and )?now|try again)[\s?!.,]*$"#,
             options: .regularExpression) != nil
     }
 
+    // Создаёт `WorkspaceMailRequest` с указанными значениями `request`, `previous`.
     init?(_ request: String, previous: String? = nil) {
         let text = request.lowercased()
+        // Сверяет текущее значение с `pattern`.
         func matches(_ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
         if Self.isRetry(text), let previous, let original = Self(previous) {
             self = original
@@ -38,6 +43,7 @@ struct WorkspaceMailRequest {
         self.request = (followsEarlierInboxRequest ? previous ?? request : request).lowercased()
     }
 
+    // Возвращает обязательное значение `requiredTool` по `available` или сообщает об ошибке.
     func requiredTool(available: Set<String>, results: [(name: String, value: ChatJSON)]) -> String? {
         if let resources = results.last(where: { $0.name == "apple_mail_resources" }) {
             guard action != .access, case .array(let values) = resources.value, values.count == 1,

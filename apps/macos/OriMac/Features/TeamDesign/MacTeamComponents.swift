@@ -1,3 +1,5 @@
+// Собирает элементы, которые переиспользуют экраны команды на Mac.
+
 import AppKit
 import OriAppleIntegrations
 import OriDesign
@@ -86,6 +88,7 @@ struct MacTeamSheetHeader: View {
 }
 
 extension View {
+    // Формирует `teamCard` для показа на экране.
     func teamCard(padding: CGFloat = 16) -> some View {
         self.padding(padding).background(WorkspaceStyle.canvas, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(OriColor.edge.opacity(0.7)))

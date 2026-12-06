@@ -1,3 +1,5 @@
+// Представляет отношения между элементами команды как граф для навигации.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -71,10 +73,12 @@ private struct GraphGrid: View {
 private struct RunGraphCanvas: View {
     @Environment(AppState.self) private var app
     let graph: WorkspaceGraph
+    // Определяет результат `point` по `id`.
     private func point(_ id: String) -> CGPoint {
         let index = graph.nodes.firstIndex { $0.id == id } ?? 0
         return CGPoint(x: 140 + (index % 3) * 280, y: 75 + (index / 3) * 160)
     }
+    // Проверяет условие `selected` для `selection`.
     private func selected(_ selection: GraphSelection) -> Bool {
         app.inspectorVisible && app.graphSelection == selection
     }
@@ -140,6 +144,7 @@ private struct RunGraphCanvas: View {
                 .padding(KSpace.lg)
         }
     }
+    // Выбирает выбор.
     private func select(_ selection: GraphSelection) {
         app.graphSelection = selection
         app.inspectorVisible = true
@@ -150,6 +155,7 @@ private struct RunGraphCanvas: View {
 private struct GraphConnection: Shape {
     let from: CGPoint
     let to: CGPoint
+    // Возвращает путь по `rect`.
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: from)

@@ -2,7 +2,7 @@
 
 Сообщение между сессиями агентов в контексте выполнения задачи. Указывает отправителя, получателя и содержание.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/AgentMessage.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/AgentMessage.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/AgentMessage.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/AgentMessage.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

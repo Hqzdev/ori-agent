@@ -1,12 +1,16 @@
+// Связывает форму подключения хранилища паролей с активным рабочим пространством.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspacePasswordProviding { func passwordService() async throws -> WorkspacePasswordConnect }
+@MainActor protocol WorkspacePasswordProviding { /* Возвращает `passwordService` для `WorkspacePasswordProviding`. */ func passwordService() async throws -> WorkspacePasswordConnect }
 extension LocalWorkspaceService: WorkspacePasswordProviding {
+    // Получает результат `passwordService` через сервис.
     func passwordService() async throws -> WorkspacePasswordConnect { .init(credentials: mcpCredentials, ownerID: try await context().ownerID) }
 }
 extension WorkspaceAccountApplicationService: WorkspacePasswordProviding {
+    // Получает результат `passwordService` через сервис.
     func passwordService() async throws -> WorkspacePasswordConnect {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }; return try await local.passwordService()
     }
@@ -62,6 +66,7 @@ struct WorkspacePasswordConnectView: View {
         .frame(minWidth: 480, minHeight: 420)
         #endif
     }
+    // Перечитывает работу `WorkspacePasswordConnectView`.
     private func reload() async {
         guard let commands = store.passwordCommands else { return }
         do {
@@ -69,9 +74,13 @@ struct WorkspacePasswordConnectView: View {
             if connected { vaults = try await service.vaults(); vaultID = vaults.first?.id ?? ""; entries = vaultID.isEmpty ? [] : try await service.entries(vaultID: vaultID) }
         } catch { failure = ru ? "1Password недоступен. Проверьте сервер и токен." : "1Password unavailable. Check the server and token." }
     }
+    // Проверяет результат операции `inspect`.
     private func inspect() { perform { service in vaults = try await service.inspect(endpoint: endpoint, token: token); selected = [] } }
+    // Сохраняет результат операции `save`.
     private func save() { perform { service in try await service.save(endpoint: endpoint, token: token, vaults: selected); token = ""; await reload() } }
+    // Загружает записи.
     private func loadEntries() { guard !vaultID.isEmpty else { return }; perform { entries = try await $0.entries(vaultID: vaultID) } }
+    // Импортирует запись.
     private func importEntry(_ entry: WorkspacePasswordEntry) {
         let id = vaultID
         perform { service in
@@ -80,6 +89,7 @@ struct WorkspacePasswordConnectView: View {
             success = ru ? "Логин сохранён в Vault." : "Login saved in Vault."
         }
     }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspacePasswordConnect) async throws -> Void) {
         guard !working, let commands = store.passwordCommands else { return }; working = true; failure = nil; success = nil
         _Concurrency.Task {

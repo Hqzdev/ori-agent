@@ -1,3 +1,5 @@
+// Преобразует жест в выбор сообщения для ответа.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -11,6 +13,7 @@ struct MacTeamSwipeToReply: ViewModifier {
     @GestureState private var dragging = false
     private var russian: Bool { locale.language.languageCode?.identifier == "ru" }
 
+    // Добавляет к переданному представлению поведение модификатора `MacTeamSwipeToReply`.
     func body(content: Content) -> some View {
         content
             .offset(x: reduceMotion || systemReduceMotion ? 0 : swipe.offset)
@@ -46,12 +49,14 @@ struct MacTeamSwipeToReply: ViewModifier {
             .accessibilityAction(named: Text(russian ? "Ответить" : "Reply")) { onReply() }
     }
 
+    // Обновляет ответ.
     private func update(_ translation: CGSize) {
         if swipe.update(x: translation.width, y: translation.height) {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
     }
 
+    // Завершает ответ.
     private func finish(cancelled: Bool) {
         var reply = false
         withKAnimation(reduceMotion || systemReduceMotion, KMotion.standard) {
@@ -60,6 +65,7 @@ struct MacTeamSwipeToReply: ViewModifier {
         if reply { onReply() }
     }
 
+    // Проверяет условие `handleScroll` для `input`.
     private func handleScroll(_ input: MacTeamScrollInput) -> Bool {
         switch input {
         case .begin: swipe = MacTeamReplySwipeState()

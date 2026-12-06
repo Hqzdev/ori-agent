@@ -1,3 +1,5 @@
+// Задаёт движение персонажа на экране первого запуска.
+
 import Foundation
 
 /// Independent, smoothly looping mannerisms for the welcome screen's nine agents.
@@ -14,6 +16,7 @@ enum PhoneWelcomeAgentMotion: Int, CaseIterable {
         var stretch = 1.0
     }
 
+    // Определяет результат `pose` по `time`.
     func pose(at time: Double) -> Pose {
         var pose = Pose()
         let seed = Double(rawValue)
@@ -75,6 +78,7 @@ enum PhoneWelcomeAgentMotion: Int, CaseIterable {
     }
 
     /// Raised cosine has zero velocity at both ends, including the loop seam.
+    /// Определяет результат `pulse` по `time`, `period`.
     private func pulse(_ time: Double, period: Double, start: Double, duration: Double) -> Double {
         let phase = time.truncatingRemainder(dividingBy: period)
         guard phase >= start, phase <= start + duration else { return 0 }

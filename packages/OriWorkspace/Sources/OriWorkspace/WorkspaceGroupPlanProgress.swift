@@ -1,3 +1,5 @@
+// Сопоставляет шаги плана группы с текущим ходом выполнения.
+
 import OriDomain
 import Foundation
 
@@ -8,6 +10,7 @@ public struct WorkspaceGroupPlanProgress: Equatable, Sendable {
         public let name: String
         public let task: String
         public let completed: Bool
+        // Собирает исходные данные для `Step`, включая `agentID`, `name`, `task`.
         public init(agentID: UUID?, name: String, task: String, completed: Bool = false) {
             self.agentID = agentID; self.name = name; self.task = task; self.completed = completed
         }
@@ -16,6 +19,7 @@ public struct WorkspaceGroupPlanProgress: Equatable, Sendable {
     public let steps: [Step]
     public var completedCount: Int { steps.filter(\.completed).count }
     public var allCompleted: Bool { !steps.isEmpty && completedCount == steps.count }
+    // Создаёт `WorkspaceGroupPlanProgress` с указанными значениями `summary`, `steps`.
     public init(summary: String, steps: [Step]) { self.summary = summary; self.steps = steps }
     public var markdown: String {
         let description = summary.isEmpty ? "" : "\n\n> " + Self.line(summary)
@@ -23,11 +27,13 @@ public struct WorkspaceGroupPlanProgress: Equatable, Sendable {
             "- [\($0.completed ? "x" : " ")] @\(Self.line($0.name)) — \(Self.line($0.task))"
         }.joined(separator: "\n")
     }
+    // Преобразует входные данные в результат `updating`.
     public func updating(agentID: UUID, completed: Bool) -> Self {
         Self(summary: summary, steps: steps.map {
             $0.agentID == agentID ? Step(agentID: $0.agentID, name: $0.name, task: $0.task, completed: completed) : $0
         })
     }
+    // Декодирует текст.
     public static func decode(_ text: String, agents: [OriV3.AgentProfile] = []) -> Self? {
         guard text.hasPrefix("## Work plan\n"), let regex = try? NSRegularExpression(pattern: #"^- \[([ x])\] @(.+?) — (.+)$"#) else { return nil }
         var summary: [String] = [], steps: [Step] = []
@@ -43,6 +49,7 @@ public struct WorkspaceGroupPlanProgress: Equatable, Sendable {
         guard steps.count >= 2 else { return nil }
         return Self(summary: summary.joined(separator: "\n"), steps: steps)
     }
+    // Определяет результат `legacy` по `text`, `agents`.
     public static func legacy(_ text: String, agents: [OriV3.AgentProfile]) -> Self? {
         var summary: [String] = [], steps: [Step] = []
         for line in text.components(separatedBy: .newlines) {
@@ -57,5 +64,6 @@ public struct WorkspaceGroupPlanProgress: Equatable, Sendable {
         guard steps.count >= 2 else { return nil }
         return Self(summary: summary.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), steps: steps)
     }
+    // Определяет результат `line` по `text`.
     private static func line(_ text: String) -> String { text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
 }

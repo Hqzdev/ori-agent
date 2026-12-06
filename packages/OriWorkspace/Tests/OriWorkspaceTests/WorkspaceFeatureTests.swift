@@ -1,3 +1,5 @@
+// Проверяет совместную работу сервисов в пределах одного рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,9 +8,11 @@ import Testing
 private struct FeatureWorkspace {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     var url: URL { directory.appendingPathComponent("workspace.sqlite") }
+    // Выполняет действие `clean` в `FeatureWorkspace`.
     func clean() { cleanupWorkspaceTestStorage(directory) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `agentRevisionsAreImmutableAndConcurrentEditsConflict`.
 @Test func agentRevisionsAreImmutableAndConcurrentEditsConflict() async throws {
     let files = FeatureWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -38,6 +42,8 @@ private struct FeatureWorkspace {
     #expect(try resolver.resolve(agentID: nil, projection: projection) == nil)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `groupMembershipAndStructuredMentionsAreDurableAndEnforced`.
 @Test func groupMembershipAndStructuredMentionsAreDurableAndEnforced() async throws {
     let files = FeatureWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -59,6 +65,8 @@ private struct FeatureWorkspace {
     #expect(try await reopened.records(OriV3.Message.self, workspaceID: identity.workspaceID).count == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `reactionsHaveStableLogicalKeysAndReadPositionNeverRewinds`.
 @Test func reactionsHaveStableLogicalKeysAndReadPositionNeverRewinds() async throws {
     let files = FeatureWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -80,6 +88,8 @@ private struct FeatureWorkspace {
     #expect(read.messageId == second && read.position == 2 && read.metadata.version == 1)
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `deletedMemoryInvalidatesSummariesAndCannotReturnFromItsSource`.
 @Test func deletedMemoryInvalidatesSummariesAndCannotReturnFromItsSource() async throws {
     let files = FeatureWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -103,6 +113,8 @@ private struct FeatureWorkspace {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `skillVersionsKeepOriginalParametersAndDoNotRecursivelySubstituteInput`.
 @Test func skillVersionsKeepOriginalParametersAndDoNotRecursivelySubstituteInput() async throws {
     let files = FeatureWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)

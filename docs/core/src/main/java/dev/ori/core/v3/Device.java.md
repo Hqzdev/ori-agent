@@ -2,7 +2,7 @@
 
 Публичные данные устройства. Хранит вид, платформу, ключ, время последнего контакта и признак отзыва.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Device.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Device.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Device.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Device.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

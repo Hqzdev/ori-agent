@@ -1,3 +1,5 @@
+// Даёт общий способ выбора шрифтов для компонентов Ori.
+
 //
 //  OriFont.swift
 //  OriDesign
@@ -67,14 +69,17 @@ nonisolated public enum OriTextRole: Sendable, CaseIterable {
 nonisolated public enum OriFont {
     /// Fixed-size system font. Prefer `View.oriFont(_:)` where text should follow the
     /// person's text size; use this for glyph-sized text inside drawings.
+    /// Определяет результат `system` по `size`, `weight`.
     public static func system(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
     }
 
+    // Определяет результат `mono` по `size`, `weight`.
     public static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .monospaced)
     }
 
+    // Возвращает роль по `role`.
     public static func role(_ role: OriTextRole, weight: Font.Weight? = nil, scale: CGFloat = 1) -> Font {
         .system(size: role.size * scale, weight: weight ?? role.defaultWeight, design: role.design)
     }
@@ -86,12 +91,14 @@ public struct OriScaledFont: ViewModifier {
     private let role: OriTextRole
     private let weight: Font.Weight
 
+    // Создаёт `OriScaledFont` с указанными значениями `role`, `weight`.
     public init(_ role: OriTextRole, weight: Font.Weight? = nil) {
         self.role = role
         self.weight = weight ?? role.defaultWeight
         _size = ScaledMetric(wrappedValue: role.size, relativeTo: role.textStyle)
     }
 
+    // Добавляет к переданному представлению поведение модификатора `OriScaledFont`.
     public func body(content: Content) -> some View {
         content
             .font(.system(size: size, weight: weight, design: role.design))
@@ -101,6 +108,7 @@ public struct OriScaledFont: ViewModifier {
 
 public extension View {
     /// System font for a text role, scaled with the person's text size.
+    /// Формирует `oriFont` для показа на экране.
     func oriFont(_ role: OriTextRole, weight: Font.Weight? = nil) -> some View {
         modifier(OriScaledFont(role, weight: weight))
     }

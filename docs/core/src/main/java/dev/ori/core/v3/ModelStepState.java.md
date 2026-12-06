@@ -2,7 +2,7 @@
 
 Состояния модельного шага. Различает подготовку, работу, ожидание инструментов и конечные исходы.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ModelStepState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ModelStepState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ModelStepState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ModelStepState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

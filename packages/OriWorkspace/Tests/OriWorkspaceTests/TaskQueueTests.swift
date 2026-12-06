@@ -1,3 +1,5 @@
+// Проверяет выбор, прерывание и последовательность выполнения локальных задач.
+
 import OriDomain
 import Foundation
 import Testing
@@ -7,8 +9,10 @@ private actor TaskModel: ChatModel {
     private var requests: [ChatModelRequest] = []
     private let turns: [[ChatModelEvent]]
     private let suspendAt: Int?
+    // Создаёт `TaskModel` с указанными значениями `turns`, `suspendAt`.
     init(_ turns: [[ChatModelEvent]], suspendAt: Int? = nil) { self.turns = turns; self.suspendAt = suspendAt }
     var count: Int { requests.count }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -22,6 +26,7 @@ private actor TaskModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Определяет результат `next` по `request`.
     private func next(_ request: ChatModelRequest) -> ([ChatModelEvent], Bool) {
         let index = requests.count; requests.append(request)
         return (index < turns.count ? turns[index] : [.text("Done"), .finished(.stop)], suspendAt == index)
@@ -34,7 +39,9 @@ private actor TaskWriteTool: WorkspaceToolExecuting {
     private(set) var count = 0
     private(set) var writes = 0
     private let failFirst: Bool
+    // Создаёт `TaskWriteTool` из `failFirst`.
     init(failFirst: Bool = false) { self.failFirst = failFirst }
+    // Выполняет инструмент.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         count += 1
         if failFirst && count == 1 { return .object(["state": .string("failed"), "error": .string("Not created")]) }
@@ -49,6 +56,7 @@ private struct TaskFixture: Sendable {
     let identity: WorkspaceIdentity
     let conversationID: UUID
     let agentID: UUID
+    // Создаёт `TaskFixture` и подготавливает его начальное состояние.
     init() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("tasks.sqlite"))
@@ -58,22 +66,27 @@ private struct TaskFixture: Sendable {
         conversationID = try await WorkspaceChatService(repository: repository, identity: identity).createConversation(commandID: UUID(), title: "Tasks", agentID: agentID)
     }
     var lifecycle: WorkspaceTaskLifecycle { .init(repository: repository, identity: identity) }
+    // Создаёт данные для `create` с учётом `executor`.
     func create(executor: UUID? = nil, runnable: Bool = true) async throws -> UUID {
         try await WorkspaceTaskService(repository: repository, identity: identity).create(commandID: UUID(), conversationID: conversationID,
             agentID: agentID, goal: "Create one item", executorDeviceID: executor ?? identity.deviceID, budgetTokenLimit: 100_000, runnable: runnable)
     }
+    // Возвращает выполнение по `tool`.
     func execution(tool: TaskWriteTool = TaskWriteTool()) throws -> WorkspaceTaskExecution {
         .init(repository: repository, identity: identity, pool: .init(), tools: try .init(providers: [tool]), maximumOutputTokens: 64)
     }
+    // Возвращает состояние при наличии данных.
     func state(_ id: UUID) async throws -> OriV3.TaskState? { try await repository.record(OriV3.Task.self, id: id, workspaceID: identity.workspaceID)?.state }
 }
 
+// Дожидается данные для `waitForTask` с учётом `condition`.
 private func waitForTask(_ condition: @Sendable () async throws -> Bool) async throws {
     let deadline = ContinuousClock.now.advanced(by: .seconds(5))
     while try await !condition(), ContinuousClock.now < deadline { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
     #expect(try await condition())
 }
 
+// Проверяет состояние в сценарии `taskClaimIsAtomicAndControlStateSurvivesReload`.
 @Test func taskClaimIsAtomicAndControlStateSurvivesReload() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create()
@@ -99,6 +112,8 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     await #expect(throws: WorkspaceStorageError.permissionDenied) { _ = try await fixture.lifecycle.claim(remote) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `taskQueueExecutesLocalWorkOnceAndSkipsBookkeepingAndRemoteTasks`.
 @Test func taskQueueExecutesLocalWorkOnceAndSkipsBookkeepingAndRemoteTasks() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let first = try await fixture.create(), second = try await fixture.create()
@@ -121,6 +136,8 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(await model.count == 2)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `pausedTaskResumesWithToolResultsWithoutRepeatingTheWrite`.
 @Test(arguments: [false, true]) func pausedTaskResumesWithToolResultsWithoutRepeatingTheWrite(_ failFirst: Bool) async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create(), tool = TaskWriteTool(failFirst: failFirst)
@@ -145,6 +162,7 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(projection.sessions.first?.state == .completed)
 }
 
+// Проверяет задачу в сценарии `taskCancellationCannotBeUndoneByLateWorkerCompletion`.
 @Test func taskCancellationCannotBeUndoneByLateWorkerCompletion() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create(), model = TaskModel([], suspendAt: 0)
@@ -157,6 +175,7 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     await #expect(throws: WorkspaceTaskExecutionError.notRunnable) { try await fixture.lifecycle.resume(commandID: UUID(), taskID: id) }
 }
 
+// Проверяет инструмент в сценарии `recoveryRequeuesSafeWorkAndBlocksMissingToolOutcomes`.
 @Test func recoveryRequeuesSafeWorkAndBlocksMissingToolOutcomes() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let safe = try await fixture.create()
@@ -179,6 +198,7 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     await #expect(throws: WorkspaceTaskExecutionError.uncertainToolResult) { try await fixture.lifecycle.resume(commandID: UUID(), taskID: unknown) }
 }
 
+// Проверяет задачу в сценарии `taskModelSetupFailureIsDurableAndDoesNotSpinTheQueue`.
 @Test func taskModelSetupFailureIsDurableAndDoesNotSpinTheQueue() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create(), execution = try fixture.execution()
@@ -188,6 +208,8 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(try await fixture.state(id) == .failed)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `recoveryAcceptsAnAlreadyRecordedFinalAnswerWithoutCallingTheModelAgain`.
 @Test func recoveryAcceptsAnAlreadyRecordedFinalAnswerWithoutCallingTheModelAgain() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create()
@@ -206,6 +228,8 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(try await fixture.repository.projection(identity: fixture.identity).messages.count == 2)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `verifiedUncertainActionCanContinueWithoutRepeatingTheExternalWrite`.
 @Test func verifiedUncertainActionCanContinueWithoutRepeatingTheExternalWrite() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create()
@@ -239,6 +263,7 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(try await fixture.state(id) == .completed)
 }
 
+// Проверяет задачу в сценарии `legacyActionBookkeepingDoesNotBecomeANewExecutableTask`.
 @Test func legacyActionBookkeepingDoesNotBecomeANewExecutableTask() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let legacy = try await fixture.create()
@@ -253,6 +278,8 @@ private func waitForTask(_ condition: @Sendable () async throws -> Bool) async t
     #expect(await model.count == 1)
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `pauseBeforeApprovalDoesNotLeaveAnUnresolvableUnknownAction`.
 @Test func pauseBeforeApprovalDoesNotLeaveAnUnresolvableUnknownAction() async throws {
     let fixture = try await TaskFixture(); defer { cleanupWorkspaceTestStorage(fixture.directory) }
     let id = try await fixture.create()

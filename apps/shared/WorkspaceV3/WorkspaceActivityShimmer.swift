@@ -1,3 +1,5 @@
+// Выделяет временное состояние элемента, пока интерфейс ждёт результат фоновой операции.
+
 import OriDesign
 import SwiftUI
 
@@ -7,6 +9,7 @@ struct WorkspaceActivityShimmer: ViewModifier {
     @Environment(\.oriReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
+    // Добавляет к переданному представлению поведение модификатора `WorkspaceActivityShimmer`.
     @ViewBuilder func body(content: Content) -> some View {
         if active && !reduceMotion && !systemReduceMotion {
             content.phaseAnimator([false, true]) { label, phase in

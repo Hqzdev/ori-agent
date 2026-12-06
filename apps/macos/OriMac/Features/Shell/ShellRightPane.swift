@@ -1,3 +1,5 @@
+// Размещает вспомогательные сведения о текущем объекте справа от основного экрана.
+
 import OriDesign
 import SwiftUI
 struct ShellRightPane: View {

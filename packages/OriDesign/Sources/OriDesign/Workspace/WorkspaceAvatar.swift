@@ -1,3 +1,5 @@
+// Представляет участника рабочего пространства через общий компонент аватара.
+
 import SwiftUI
 
 /// Grok Bot appearance is independent of an agent's role and permissions.
@@ -9,6 +11,7 @@ public struct WorkspaceAvatar: View {
     let showsEyes: Bool
     let pose: OriPose
     @Environment(\.colorScheme) private var scheme
+    // Собирает исходные данные для `WorkspaceAvatar`, включая `shape`, `color`, `size`.
     public init(shape: ShapeKind = .round, color: Color = .primary, size: CGFloat = 44, showsEyes: Bool = true,
                 pose: OriPose = OriPose()) {
         self.shape = shape; self.color = color; self.size = size; self.showsEyes = showsEyes; self.pose = pose

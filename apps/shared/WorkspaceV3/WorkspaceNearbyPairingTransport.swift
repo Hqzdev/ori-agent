@@ -1,3 +1,5 @@
+// Обеспечивает обмен данными сопряжения между физически близкими Apple-устройствами.
+
 import Foundation
 import OSLog
 @preconcurrency import MultipeerConnectivity
@@ -5,9 +7,13 @@ import OSLog
 @MainActor
 protocol WorkspacePairingTransport: AnyObject {
     var onEvent: ((WorkspacePairingTransportEvent) -> Void)? { get set }
+    // Обрабатывает `host` с данными `link`.
     func host(_ link: WorkspacePairingLink)
+    // Объединяет ссылку.
     func join(_ link: WorkspacePairingLink)
+    // Отправляет сообщение.
     func send(_ message: WorkspacePairingMessage) throws
+    // Останавливает транспорт.
     func stop()
 }
 
@@ -28,6 +34,7 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
     private var selectedPeer: MCPeerID?
     private var link: WorkspacePairingLink?
 
+    // Обрабатывает `host` с данными `link`.
     func host(_ link: WorkspacePairingLink) {
         configure(link)
         let advertiser = MCNearbyServiceAdvertiser(peer: peer,
@@ -37,6 +44,7 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
         advertiser.startAdvertisingPeer()
     }
 
+    // Объединяет ссылку.
     func join(_ link: WorkspacePairingLink) {
         configure(link)
         let browser = MCNearbyServiceBrowser(peer: peer, serviceType: Self.service)
@@ -45,6 +53,7 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
         browser.startBrowsingForPeers()
     }
 
+    // Отправляет сообщение.
     func send(_ message: WorkspacePairingMessage) throws {
         guard let session, let selectedPeer, session.connectedPeers.contains(selectedPeer) else {
             throw WorkspacePairingFailure.disconnected
@@ -54,6 +63,7 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
         try session.send(data, toPeers: [selectedPeer], with: .reliable)
     }
 
+    // Останавливает транспорт.
     func stop() {
         advertiser?.stopAdvertisingPeer(); advertiser?.delegate = nil; advertiser = nil
         browser?.stopBrowsingForPeers(); browser?.delegate = nil; browser = nil
@@ -61,6 +71,7 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
         selectedPeer = nil; link = nil
     }
 
+    // Настраивает ссылку.
     private func configure(_ link: WorkspacePairingLink) {
         stop()
         self.link = link
@@ -69,10 +80,12 @@ final class WorkspaceNearbyPairingTransport: NSObject, WorkspacePairingTransport
         session.delegate = self
     }
 
+    // Фиксирует сбой транспорт.
     private func fail() { stop(); onEvent?(.failed) }
 }
 
 extension WorkspaceNearbyPairingTransport: MCNearbyServiceAdvertiserDelegate {
+    // Обрабатывает `advertiser` с данными `advertiser`, `peerID`.
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID,
         withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
         _Concurrency.Task { @MainActor [weak self] in
@@ -85,6 +98,7 @@ extension WorkspaceNearbyPairingTransport: MCNearbyServiceAdvertiserDelegate {
         }
     }
 
+    // Обрабатывает `advertiser` с данными `advertiser`, `error`.
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
         _Concurrency.Task { @MainActor [weak self] in
             guard let self, self.advertiser === advertiser else { return }
@@ -96,6 +110,7 @@ extension WorkspaceNearbyPairingTransport: MCNearbyServiceAdvertiserDelegate {
 }
 
 extension WorkspaceNearbyPairingTransport: MCNearbyServiceBrowserDelegate {
+    // Обрабатывает `browser` с данными `browser`, `peerID`.
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID,
         withDiscoveryInfo info: [String: String]?) {
         _Concurrency.Task { @MainActor [weak self] in
@@ -108,10 +123,12 @@ extension WorkspaceNearbyPairingTransport: MCNearbyServiceBrowserDelegate {
         }
     }
 
+    // Обрабатывает `browser` с данными `browser`, `peerID`.
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
         // After an invitation, MCSession owns connection state independently of discovery.
     }
 
+    // Обрабатывает `browser` с данными `browser`, `error`.
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: Error) {
         _Concurrency.Task { @MainActor [weak self] in
             guard let self, self.browser === browser else { return }
@@ -123,6 +140,7 @@ extension WorkspaceNearbyPairingTransport: MCNearbyServiceBrowserDelegate {
 }
 
 extension WorkspaceNearbyPairingTransport: MCSessionDelegate {
+    // Обрабатывает `session` с данными `session`, `peerID`.
     nonisolated func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
         _Concurrency.Task { @MainActor [weak self] in
             guard let self, self.session === session, self.selectedPeer == peerID else { return }
@@ -133,6 +151,7 @@ extension WorkspaceNearbyPairingTransport: MCSessionDelegate {
         }
     }
 
+    // Обрабатывает `session` с данными `session`, `data`.
     nonisolated func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
         _Concurrency.Task { @MainActor [weak self] in
             guard let self, self.session === session, self.selectedPeer == peerID else { return }
@@ -143,17 +162,21 @@ extension WorkspaceNearbyPairingTransport: MCSessionDelegate {
         }
     }
 
+    // Обрабатывает `session` с данными `session`, `stream`.
     nonisolated func session(_ session: MCSession, didReceive stream: InputStream, withName name: String, fromPeer peerID: MCPeerID) {
         stream.close()
     }
+    // Обрабатывает `session` с данными `session`, `name`.
     nonisolated func session(_ session: MCSession, didStartReceivingResourceWithName name: String,
         fromPeer peerID: MCPeerID, with progress: Progress) {
         progress.cancel()
         rejectResource(session)
     }
+    // Обрабатывает `session` с данными `session`, `name`.
     nonisolated func session(_ session: MCSession, didFinishReceivingResourceWithName name: String,
         fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) { rejectResource(session) }
 
+    // Обрабатывает `rejectResource` с данными `session`.
     private nonisolated func rejectResource(_ session: MCSession) {
         _Concurrency.Task { @MainActor [weak self] in
             guard let self, self.session === session else { return }

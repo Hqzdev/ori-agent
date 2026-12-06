@@ -1,3 +1,5 @@
+// Показывает пользователю разрешения, влияющие на действия агента.
+
 import OriAPI
 import OriDesign
 import SwiftUI

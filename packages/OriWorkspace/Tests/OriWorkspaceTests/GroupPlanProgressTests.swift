@@ -1,8 +1,11 @@
+// Проверяет, как состояние шагов превращается в прогресс группового плана.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии `planCheckmarksStayOnOneMessageAndSurviveReload`.
 @Test func planCheckmarksStayOnOneMessageAndSurviveReload() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -37,6 +40,8 @@ import Testing
     try await reopened.close()
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `planParserKeepsMultilineDetailsAndDoesNotMistakeOrdinaryRepliesForPlans`.
 @Test func planParserKeepsMultilineDetailsAndDoesNotMistakeOrdinaryRepliesForPlans() {
     let plan = WorkspaceGroupPlanProgress(summary: "Line one\nLine two", steps: [
         .init(agentID: UUID(), name: "CEO", task: "Я проверю\nрезультат."),
@@ -51,6 +56,7 @@ import Testing
 
 private actor StepVerificationModel: ChatModel {
     private(set) var calls = 0
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task {
@@ -60,9 +66,11 @@ private actor StepVerificationModel: ChatModel {
             }
         }
     }
+    // Подсчитывает результат операции `countCall`.
     private func countCall() { calls += 1 }
 }
 
+// Проверяет ответ в сценарии `aReplyOrDiscoveryCannotCompleteARequiredCreateOperation`.
 @Test func aReplyOrDiscoveryCannotCompleteARequiredCreateOperation() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

@@ -1,3 +1,5 @@
+// Связывает настройки персонализации с моделями профиля и чата.
+
 import OriDesign
 import SwiftUI
 
@@ -43,6 +45,7 @@ struct PhonePersonalizationView: View {
         }
         .onChange(of: store.form.personalization) { _, _ in store.persistChatState() }
     }
+    // Показывает варианты в нужной части интерфейса.
     private func options<Value>(_ values: [Value], title: String, selection: Binding<Value>) -> some View
     where Value: RawRepresentable & Identifiable & Hashable, Value.RawValue == String {
         WorkspaceChoice(title: store.settingsText(title), selection: selection, options: values.map { .init($0, store.t($0.rawValue)) }, showsTitle: false)

@@ -1,3 +1,5 @@
+// Задаёт общие визуальные параметры представлений рабочего пространства.
+
 import SwiftUI
 
 /// Visual roles measured from the November screen set. Navigation belongs to each app.
@@ -20,7 +22,10 @@ public enum WorkspaceStyle {
 public struct WorkspaceButtonStyle: PrimitiveButtonStyle {
     public enum Kind { case primary, secondary, quiet, destructive }
     let kind: Kind
+    // Создаёт `WorkspaceButtonStyle` из `kind`.
     public init(_ kind: Kind = .primary) { self.kind = kind }
+    // Формирует представление `WorkspaceButtonStyle` из содержимого и состояния элемента
+    // управления.
     @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
         switch kind {
         case .primary:
@@ -42,7 +47,10 @@ public struct WorkspaceButtonStyle: PrimitiveButtonStyle {
 public struct WorkspaceRowButtonStyle: ButtonStyle {
     private let padding: CGFloat
     @Environment(\.isEnabled) private var enabled
+    // Создаёт `WorkspaceRowButtonStyle` из `padding`.
     public init(padding: CGFloat = 12) { self.padding = padding }
+    // Формирует представление `WorkspaceRowButtonStyle` из содержимого и состояния элемента
+    // управления.
     public func makeBody(configuration: Configuration) -> some View {
         #if os(iOS)
         configuration.label
@@ -63,10 +71,12 @@ public struct WorkspaceRowButtonStyle: ButtonStyle {
 }
 
 public extension View {
+    // Формирует `workspaceGlassContainer` для показа на экране.
     func workspaceGlassContainer() -> some View {
         GlassEffectContainer(spacing: 8) { self }
     }
 
+    // Формирует `workspaceInputSurface` для показа на экране.
     func workspaceInputSurface(cornerRadius: CGFloat = 20) -> some View {
         oriPanel(fill: OriColor.panel, radius: max(cornerRadius, 16))
     }

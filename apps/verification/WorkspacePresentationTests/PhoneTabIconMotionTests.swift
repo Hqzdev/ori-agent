@@ -1,3 +1,5 @@
+// Проверяет параметры смены состояния значков при переключении вкладок.
+
 import OriDesign
 import SwiftUI
 import UIKit
@@ -5,6 +7,8 @@ import XCTest
 
 @MainActor
 final class PhoneTabIconMotionTests: XCTestCase {
+    // Проверяет, что реализация сохраняет состояние между действиями в сценарии
+    // `testRepeatedTabSelectionKeepsArtworkStill`.
     func testRepeatedTabSelectionKeepsArtworkStill() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -28,6 +32,8 @@ final class PhoneTabIconMotionTests: XCTestCase {
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testSelectionPassesThroughIntermediatePositionsInBothDirections`.
     func testSelectionPassesThroughIntermediatePositionsInBothDirections() async throws {
         try XCTSkipIf(UIAccessibility.isReduceMotionEnabled, "System Reduce Motion is enabled")
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -56,6 +62,7 @@ final class PhoneTabIconMotionTests: XCTestCase {
         }
     }
 
+    // Определяет результат `selectionTrack` по `view`.
     private func selectionTrack(in view: UIView) -> PhoneTabSelectionIndicator.Track? {
         if let track = view as? PhoneTabSelectionIndicator.Track { return track }
         for child in view.subviews {
@@ -64,12 +71,14 @@ final class PhoneTabIconMotionTests: XCTestCase {
         return nil
     }
 
+    // Приостанавливает данные для `pause` с учётом `window`.
     private func pause(_ window: UIWindow, milliseconds: Int) async throws {
         window.layoutIfNeeded()
         try await _Concurrency.Task.sleep(for: .milliseconds(milliseconds))
         window.layoutIfNeeded()
     }
 
+    // Дожидается результат операции `waitUntilActive`.
     private func waitUntilActive() async throws {
         let deadline = Date().addingTimeInterval(5)
         while UIApplication.shared.applicationState != .active && Date() < deadline {
@@ -79,6 +88,7 @@ final class PhoneTabIconMotionTests: XCTestCase {
                           "The physical test app must be in the foreground to capture animation")
     }
 
+    // Захватывает данные для `capture` с учётом `rect`.
     private func capture(_ rect: CGRect, in window: UIWindow) -> UIImage {
         UIGraphicsImageRenderer(size: rect.size).image { context in
             context.cgContext.translateBy(x: -rect.minX, y: -rect.minY)

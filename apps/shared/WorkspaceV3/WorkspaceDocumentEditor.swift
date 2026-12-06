@@ -1,3 +1,5 @@
+// Даёт изменить документ внутри рабочего пространства перед сохранением или экспортом.
+
 import OriAppleIntegrations
 import OriDesign
 import OriWorkspace
@@ -68,6 +70,7 @@ struct WorkspaceDocumentEditor: View {
         Text(session.dirty ? (ru ? "Есть изменения" : "Unsaved changes") : (ru ? "Сохранено" : "Saved"))
             .font(.caption).foregroundStyle(.secondary).fixedSize()
     }
+    // Формирует `field` для показа на экране.
     private func field(_ placeholder: String, text: Binding<String>) -> some View {
         TextField(placeholder, text: text).textFieldStyle(.plain).padding(12)
             .background(WorkspaceStyle.ink.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))

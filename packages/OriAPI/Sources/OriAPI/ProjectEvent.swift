@@ -1,3 +1,5 @@
+// Описывает событие проекта, которое клиент получает после серверного изменения.
+
 import Foundation
 
 /// Unknown event types are preserved for forward compatibility; consumers may skip them.
@@ -13,6 +15,7 @@ public struct ProjectEvent: Codable, Equatable, Sendable {
     public let type: String
     public let payload: [String: String]
     private enum CodingKeys: String, CodingKey { case schemaVersion, eventId, seq, projectId, runId, entityId, entityVersion, occurredAt, type, payload }
+    // Восстанавливает `ProjectEvent` из сохранённого представления через декодер.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
@@ -29,6 +32,7 @@ public struct ProjectEvent: Codable, Equatable, Sendable {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Invalid or unsupported event envelope"))
         }
     }
+    // Передаёт поля `ProjectEvent` кодировщику для сохранения или обмена.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(schemaVersion, forKey: .schemaVersion)

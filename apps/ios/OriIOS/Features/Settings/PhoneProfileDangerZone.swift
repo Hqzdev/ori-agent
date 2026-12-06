@@ -1,3 +1,5 @@
+// Отделяет удаление данных и выход из аккаунта от обычного редактирования профиля.
+
 import SwiftUI
 
 struct PhoneProfileDangerZone: View {

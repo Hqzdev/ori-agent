@@ -2,7 +2,7 @@
 
 Общий тип факта памяти. Содержит текст, область, источник и статус использования.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/MemoryEntry.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/MemoryEntry.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/MemoryEntry.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/MemoryEntry.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

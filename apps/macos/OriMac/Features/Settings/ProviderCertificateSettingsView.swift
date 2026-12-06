@@ -1,3 +1,5 @@
+// Позволяет настроить доверие к сертификату используемого провайдера.
+
 import OriDesign
 import SwiftUI
 import AppKit
@@ -51,6 +53,7 @@ struct ProviderCertificateSettingsView: View {
         }
     }
 
+    // Выбирает настройки.
     private func choose() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "pem") ?? .data, UTType(filenameExtension: "crt") ?? .data]
@@ -73,6 +76,7 @@ struct ProviderCertificateSettingsView: View {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Сохраняет настройки.
     private func save() {
         guard let pending else { return }
         busy = true; error = nil

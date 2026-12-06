@@ -1,3 +1,5 @@
+// Строит экран сравнения по подготовленным данным изменений.
+
 import OriDesign
 import SwiftUI
 
@@ -33,12 +35,15 @@ struct DiffView: View {
             }
         }.kCard(radius: K.rLg, fill: K.bg)
     }
+    // Определяет результат `symbol` по `tone`.
     private func symbol(_ tone: DiffTone) -> String {
         switch tone { case .added: "+"; case .removed: "−"; default: " " }
     }
+    // Возвращает цвет по `tone`.
     private func color(_ tone: DiffTone) -> Color {
         switch tone { case .added: K.success; case .removed: K.danger; default: K.text3 }
     }
+    // Определяет результат `background` по `tone`.
     private func background(_ tone: DiffTone) -> Color {
         switch tone { case .added: K.diffAddBg; case .removed: K.diffDelBg; case .header: K.surface2; default: .clear }
     }

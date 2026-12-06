@@ -1,3 +1,5 @@
+// Собирает базовые элементы, из которых составлены рабочие экраны на Mac.
+
 //
 //  Components.swift
 //  OriMac
@@ -16,6 +18,7 @@ struct KIcon: View {
     var color: Color = K.text2
     var weight: Font.Weight = .regular
 
+    // Собирает исходные данные для `KIcon`, включая `name`, `size`, `color`.
     init(_ name: String, size: CGFloat = 16, color: Color = K.text2, weight: Font.Weight = .regular) {
         self.name = name
         self.size = size
@@ -39,6 +42,7 @@ struct HoverBackground: ViewModifier {
     var activeFill: Color = K.selected
     @State private var hovering = false
 
+    // Добавляет к переданному представлению поведение модификатора `HoverBackground`.
     func body(content: Content) -> some View {
         content
             .background(
@@ -51,11 +55,13 @@ struct HoverBackground: ViewModifier {
 }
 
 extension View {
+    // Формирует `kHover` для показа на экране.
     func kHover(radius: CGFloat = K.rMd, active: Bool = false, activeFill: Color = K.selected) -> some View {
         modifier(HoverBackground(radius: radius, active: active, activeFill: activeFill))
     }
 
     /// Card with a 1 px border, used for groups, terminal blocks and lists.
+    /// Формирует `kCard` для показа на экране.
     func kCard(radius: CGFloat = K.rLg, fill: Color = K.surface, stroke: Color = K.border) -> some View {
         self
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
@@ -64,6 +70,7 @@ extension View {
     }
 
     /// 1 px separator on one edge.
+    /// Формирует `kBorder` для показа на экране.
     func kBorder(_ edge: Edge, color: Color = K.border) -> some View {
         overlay(alignment: edge.alignment) {
             Rectangle()
@@ -103,6 +110,7 @@ struct KButtonStyle: ButtonStyle {
     var height: CGFloat = K.controlHeight
     var fullWidth = false
 
+    // Формирует представление `KButtonStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         OriButtonStyle(kind.oriKind, size: height >= K.controlHeightLarge ? .large : height < K.controlHeight ? .compact : .regular,
                         fullWidth: fullWidth)
@@ -445,6 +453,7 @@ extension String {
 }
 
 /// Text with `seconds` formatted like «1m 12s».
+/// Форматирует данные для `formatDuration` с учётом `seconds`.
 func formatDuration(_ seconds: Int) -> String {
     let m = seconds / 60
     let s = seconds % 60

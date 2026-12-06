@@ -1,3 +1,5 @@
+// Связывает интерфейс авторизации Mac с сервисом аккаунтов.
+
 import OriDesign
 import Foundation
 import OriAPI
@@ -32,11 +34,17 @@ enum AuthError: LocalizedError, Equatable {
 
 @MainActor
 protocol AuthService {
+    // Регистрирует адрес электронной почты.
     func register(email: String, password: String) async throws
+    // Записывает в журнал данные для `logIn` с учётом `email`.
     func logIn(email: String, password: String, remember: Bool) async throws -> AuthUser
+    // Отправляет код.
     func sendCode(to email: String) async throws
+    // Проверяет код.
     func verify(code: String, email: String) async throws
+    // Запрашивает данные для `requestReset` с учётом `email`.
     func requestReset(email: String) async throws
+    // Сбрасывает адрес электронной почты.
     func reset(email: String, code: String, password: String) async throws
 }
 
@@ -48,11 +56,14 @@ struct LiveAuthService: AuthService {
     private nonisolated struct Account: Decodable, Sendable { let id: UUID; let email: String; let displayName: String; let verified: Bool }
     private nonisolated struct Token: Decodable, Sendable { let token: String; let expiresAt: String }
     private nonisolated struct Login: Decodable, Sendable { let session: Token; let account: Account }
+    // Получает результат `client` через сервис.
     private func client() async throws -> BackendClient { try await BackendRuntime.shared.start(); return BackendRuntime.shared.client }
+    // Регистрирует адрес электронной почты.
     func register(email: String, password: String) async throws {
         let client = try await client()
         let _: Account = try await client.post("v2/auth/register", body: Credentials(email: email, password: password), as: Account.self)
     }
+    // Записывает в журнал данные для `logIn` с учётом `email`.
     func logIn(email: String, password: String, remember: Bool) async throws -> AuthUser {
         let client = try await client()
         let result = try await client.post("v2/auth/login", body: Credentials(email: email, password: password, remember: remember), as: Login.self)
@@ -60,22 +71,27 @@ struct LiveAuthService: AuthService {
         await client.useToken(result.session.token)
         return AuthUser(accountID: result.account.id, email: result.account.email, name: result.account.displayName)
     }
+    // Отправляет код.
     func sendCode(to email: String) async throws {
         let client = try await client()
         let _: [String: Bool] = try await client.post("v2/auth/resend", body: Verify(email: email, code: ""), as: [String: Bool].self)
     }
+    // Проверяет код.
     func verify(code: String, email: String) async throws {
         let client = try await client()
         let _: Account = try await client.post("v2/auth/verify", body: Verify(email: email, code: code), as: Account.self)
     }
+    // Запрашивает данные для `requestReset` с учётом `email`.
     func requestReset(email: String) async throws {
         let client = try await client()
         let _: [String: Bool] = try await client.post("v2/auth/password/request", body: Verify(email: email, code: ""), as: [String: Bool].self)
     }
+    // Сбрасывает адрес электронной почты.
     func reset(email: String, code: String, password: String) async throws {
         let client = try await client()
         let _: [String: Bool] = try await client.post("v2/auth/password/reset", body: Reset(email: email, code: code, password: password), as: [String: Bool].self)
     }
+    // Восстанавливает авторизацию.
     func restore() async throws -> AuthUser? {
         guard let token = try BackendKeychain.read("session") else { return nil }
         let client = try await client()
@@ -89,7 +105,10 @@ struct LiveAuthService: AuthService {
 @MainActor
 enum SessionStore {
     static var lastEmail: String { UserDefaults.standard.string(forKey: "blot.lastEmail") ?? "" }
+    // Обрабатывает `rememberEmail` с данными `email`.
     static func rememberEmail(_ email: String) { UserDefaults.standard.set(email, forKey: "blot.lastEmail") }
+    // Сохраняет пользователя.
     static func save(_ user: AuthUser) { rememberEmail(user.email) }
+    // Очищает сеанс.
     static func clear() { try? BackendKeychain.remove("session") }
 }

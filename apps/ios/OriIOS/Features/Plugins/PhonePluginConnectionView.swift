@@ -1,3 +1,5 @@
+// Открывает подходящий сценарий настройки выбранного плагина.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -70,6 +72,7 @@ struct PhonePluginConnectionView: View {
         }
     }
 
+    // Отключает подключение.
     private func disconnect() async {
         disconnecting = true
         defer { disconnecting = false }

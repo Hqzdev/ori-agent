@@ -1,3 +1,5 @@
+// Проводит пользователя от выбора агента или участников до открытия нового разговора.
+
 import OriDesign
 import OriDomain
 import SwiftUI

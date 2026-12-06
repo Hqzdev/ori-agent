@@ -1,3 +1,5 @@
+// Собирает открываемые результаты, полученные после выполнения работы.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -168,6 +170,7 @@ private struct RunBudgetView: View {
         }
     }
 
+    // Формирует бюджет для показа на экране.
     private func metric(_ title: String, _ value: Int64) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value.formatted()).font(KFont.ui(15, .medium)).foregroundStyle(K.text).monospacedDigit()
@@ -223,6 +226,7 @@ private struct RunGitView: View {
         .onAppear { suggestRefspec() }
     }
 
+    // Выполняет действие `suggestRefspec` в `RunGitView`.
     private func suggestRefspec() {
         guard refspec.isEmpty else { return }
         let marker = app.workspace.rows("CHECKPOINT", parentID: run.id).first {
@@ -237,6 +241,7 @@ private struct RunGitView: View {
         }
     }
 
+    // Подготавливает данные для `prepare` с учётом `type`.
     private func prepare(_ type: String, arguments: [String: BackendJSON]) {
         preparing = type
         error = nil

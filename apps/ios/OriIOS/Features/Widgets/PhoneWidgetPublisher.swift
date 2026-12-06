@@ -1,3 +1,5 @@
+// Передаёт данные из приложения виджетам для показа вне запущенного интерфейса.
+
 import OriDomain
 import OriWidgetSupport
 import OriWorkspace
@@ -14,6 +16,7 @@ final class PhoneWidgetPublisher {
 
     private var latest: (snapshot: WorkspaceSnapshot, language: String)?
 
+    // Обновляет снимок состояния.
     func update(_ snapshot: WorkspaceSnapshot, language: String, immediately: Bool = false) {
         latest = (snapshot, language)
         if immediately || snapshot.ownerID == nil {
@@ -29,6 +32,7 @@ final class PhoneWidgetPublisher {
         }
     }
 
+    // Публикует результат операции `publishLatest`.
     private func publishLatest() {
         guard let source = latest else { return }
         latest = nil
@@ -42,6 +46,7 @@ final class PhoneWidgetPublisher {
         }
     }
 
+    // Возвращает проект по `snapshot`.
     private nonisolated static func project(_ snapshot: WorkspaceSnapshot, language: String) -> WidgetSnapshot {
         let now = Date()
         let calculator = WorkspaceScheduleCalculator()
@@ -55,6 +60,7 @@ final class PhoneWidgetPublisher {
             actions: snapshot.preparedActions ?? [], schedules: schedules, language: language, now: now)
     }
 
+    // Передаёт обновлённый снимок данных для отображения в виджетах.
     private func write(_ value: WidgetSnapshot) {
         do {
             if try storage.write(value) { WidgetCenter.shared.reloadAllTimelines() }

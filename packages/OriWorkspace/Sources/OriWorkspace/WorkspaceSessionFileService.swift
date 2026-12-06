@@ -1,9 +1,12 @@
+// Обслуживает файловые операции в рамках выбранной сессии.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceDirectoryChoice: Sendable {
     public let path: String
     public let bookmark: Data
+    // Создаёт `WorkspaceDirectoryChoice` с указанными значениями `path`, `bookmark`.
     public init(path: String, bookmark: Data) { self.path = path; self.bookmark = bookmark }
 }
 public struct WorkspaceSessionDirectoryGrant: Identifiable, Sendable {
@@ -33,6 +36,8 @@ public actor WorkspaceSessionFileService {
     private var scopes: [UUID: URL] = [:]
     private var suspended = false
     private var toolsSuspended = false
+    // Создаёт `WorkspaceSessionFileService` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, files: WorkspaceFileService,
                 makeExecutor: @escaping @Sendable () -> any NativeExecuting,
                 choose: @escaping @Sendable (String, String?) async throws -> WorkspaceDirectoryChoice?) {
@@ -40,21 +45,25 @@ public actor WorkspaceSessionFileService {
         self.makeExecutor = makeExecutor; self.choose = choose
     }
     private var key: String { "session-directories:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Загружает данные из сервиса для `WorkspaceSessionFileService`.
     private func loadGrants() async throws -> [Grant] {
         if let grants { return grants }
         let data = try await credentials.read(key)
         let value = try data.map { try WorkspaceCoding.decode([Grant].self, from: $0) } ?? []
         grants = value; return value
     }
+    // Возвращает папки.
     public func directories() async throws -> [WorkspaceSessionDirectoryGrant] {
         try await loadGrants().map { .init(id: $0.id, conversationID: $0.conversation, agentID: $0.agent, path: $0.path) }
     }
+    // Отзывает папку.
     public func revokeDirectory(_ id: UUID) async throws {
         let values = try await loadGrants().filter { $0.id != id }
         try await credentials.write(WorkspaceCoding.encode(values), name: key); grants = values
         scopes.removeValue(forKey: id)?.stopAccessingSecurityScopedResource()
         await executor?.stopAll(); executor = nil
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         do {
             let (_, tools) = try await authorization(context)
@@ -62,10 +71,12 @@ public actor WorkspaceSessionFileService {
         } catch is CancellationError { throw CancellationError() }
         catch { return [] }
     }
+    // Проверяет право выполнить `authorize` с параметром `name`.
     public func authorize(_ name: String, context: WorkspaceToolContext) async throws -> UUID {
         let (conversation, tools) = try await authorization(context)
         guard tools.contains(name) else { throw NativeExecutionError.accessDenied }; return conversation
     }
+    // Возвращает разрешение на выполнение по `context`.
     private func authorization(_ context: WorkspaceToolContext) async throws -> (UUID, Set<String>) {
         guard !suspended, !toolsSuspended, let agentID = context.agentID else { throw NativeExecutionError.accessDenied }
         let projection = try await repository.projection(identity: identity)
@@ -92,11 +103,13 @@ public actor WorkspaceSessionFileService {
         guard !suspended, !toolsSuspended else { throw NativeExecutionError.accessDenied }
         return (source.conversationId, tools)
     }
+    // Подготавливает идентификатор разговора.
     public func prepare(conversationID: UUID? = nil) async throws -> ChatJSON {
         var parameters = ["owner_id": identity.ownerID.uuidString, "workspace_id": identity.workspaceID.uuidString]
         if let conversationID { parameters["conversation_id"] = conversationID.uuidString }
         return try await request(.workspacePrepare, root: "/", parameters: parameters)
     }
+    // Запрашивает операцию.
     public func request(_ operation: NativeRequest.Operation, root: String, parameters: [String: String]) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         guard !suspended else { throw NativeExecutionError.unavailable }
@@ -104,6 +117,7 @@ public actor WorkspaceSessionFileService {
         let command = NativeCommand(projectID: identity.workspaceID, root: root, executable: "/usr/bin/true")
         return try await executor!.request(.init(operation, command: command, parameters: parameters))
     }
+    // Выполняет файл.
     public func perform(_ call: ChatToolCall, context: WorkspaceToolContext, actionID: UUID) async throws -> ChatJSON {
         let conversation = try await authorize(call.name, context: context), fields = call.arguments.mcpFields
         if call.name == "workspace_request_directory" {
@@ -152,6 +166,7 @@ public actor WorkspaceSessionFileService {
         return .object(output)
     }
 
+    // Возвращает изменение файла по `id`.
     public func fileChange(_ id: UUID) async throws -> WorkspaceFileChange {
         let projection = try await repository.projection(identity: identity)
         guard let artifact = projection.artifacts.first(where: { $0.metadata.id == id }), artifact.name == WorkspaceFileChange.artifactName(id), artifact.byteCount <= 160 * 1024 else { throw NativeExecutionError.accessDenied }
@@ -173,6 +188,7 @@ public actor WorkspaceSessionFileService {
         return change
     }
 
+    // Читает изменение файла по переданному идентификатору.
     public func readFileChange(_ id: UUID) async throws -> String {
         let change = try await fileChange(id)
         let projection = try await repository.projection(identity: identity)
@@ -184,6 +200,7 @@ public actor WorkspaceSessionFileService {
         guard let content = result.mcpFields["content"]?.mcpString else { throw NativeExecutionError.accessDenied }
         return content
     }
+    // Обрабатывает `undoFileChange` с данными `id`.
     public func undoFileChange(_ id: UUID) async throws {
         let change = try await fileChange(id)
         guard change.canUndo, let before = change.before else { throw NativeExecutionError.invalidRequest }
@@ -195,9 +212,11 @@ public actor WorkspaceSessionFileService {
         let result = try await WorkspaceSessionFileTools(service: self, repository: repository, identity: identity).execute(call, context: context)
         guard result.mcpFields["state"]?.mcpString == "succeeded" else { throw NativeExecutionError.changed }
     }
+    // Предоставляет результат.
     private func grantResult(_ grant: Grant) -> ChatJSON {
         .object(["directory_id": .string(grant.id.uuidString), "name": .string((grant.path as NSString).lastPathComponent), "state": .string("granted")])
     }
+    // Определяет допуск.
     private func resolve(_ grant: Grant) throws -> String {
         #if os(macOS)
         if scopes[grant.id] == nil {
@@ -212,12 +231,16 @@ public actor WorkspaceSessionFileService {
         throw NativeExecutionError.unavailable
         #endif
     }
+    // Выполняет действие `suspend` в `WorkspaceSessionFileService`.
     public func suspend() async {
         suspended = true; await executor?.stopAll(); executor = nil
         for url in scopes.values { url.stopAccessingSecurityScopedResource() }; scopes.removeAll()
     }
+    // Выполняет действие `quiesceTools` в `WorkspaceSessionFileService`.
     public func quiesceTools() { toolsSuspended = true }
+    // Возобновляет файл.
     public func resume() { suspended = false; toolsSuspended = false }
+    // Определяет файл.
     public func resolve(invocationID: UUID, succeeded: Bool) async throws {
         guard let invocation = try await repository.record(OriV3.ToolInvocation.self, id: invocationID, workspaceID: identity.workspaceID),
               invocation.state == .unknown, invocation.execution.executorDeviceId == identity.deviceID,

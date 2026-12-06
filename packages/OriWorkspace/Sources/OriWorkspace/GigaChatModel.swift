@@ -1,3 +1,5 @@
+// Адаптирует запросы и ответы GigaChat к общему контракту моделей Ori.
+
 import Foundation
 
 /// One token refresh at a time. A failed completion is never silently regenerated.
@@ -9,12 +11,15 @@ public actor GigaChatTokenProvider {
     private let session: URLSession
     private var token: Token?
     private var refresh: Task<Token, Error>?
+    // Собирает исходные данные для `GigaChatTokenProvider`, включая `endpoint`, `authorizationKey`,
+    // `scope`.
     public init(endpoint: URL, authorizationKey: String, scope: String = "GIGACHAT_API_PERS", session: URLSession? = nil) throws {
         try ModelHTTP.validate(endpoint: endpoint, model: scope, secret: authorizationKey)
         guard ["GIGACHAT_API_PERS", "GIGACHAT_API_B2B", "GIGACHAT_API_CORP"].contains(scope),
               Data(base64Encoded: authorizationKey) != nil else { throw ChatModelError.invalidConfiguration }
         self.endpoint = endpoint; self.authorizationKey = authorizationKey; self.scope = scope; self.session = session ?? ModelHTTP.makeSession()
     }
+    // Возвращает токен доступа.
     public func accessToken() async throws -> String {
         if let token, Double(token.expires_at) / 1000 - Date().timeIntervalSince1970 > 60 { return token.access_token }
         let worker: Task<Token, Error>
@@ -46,6 +51,7 @@ public actor GigaChatTokenProvider {
             return value.access_token
         } catch { refresh = nil; throw error }
     }
+    // Сбрасывает токен.
     public func invalidate() { token = nil }
 }
 
@@ -54,15 +60,18 @@ public struct GigaChatModel: OriSelectableModel {
     private var model: String
     private let tokens: GigaChatTokenProvider
     private let session: URLSession
+    // Собирает исходные данные для `GigaChatModel`, включая `endpoint`, `model`, `tokens`.
     public init(endpoint: URL, model: String, tokens: GigaChatTokenProvider, session: URLSession? = nil) throws {
         try ModelHTTP.validate(endpoint: endpoint, model: model, secret: "token-provider")
         self.endpoint = endpoint; self.model = model; self.tokens = tokens; self.session = session ?? ModelHTTP.makeSession()
     }
+    // Определяет результат `selecting` по `tier`.
     public func selecting(_ tier: OriModelTier) -> any ChatModel {
         var copy = self
         copy.model = tier.providerID
         return copy
     }
+    // Возвращает поток данных по `request`.
     public func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         ModelHTTP.stream(session: session, dialect: .gigaChat, onUnauthorized: { await tokens.invalidate() }) {
             try await ModelHTTP.request(endpoint: endpoint, token: tokens.accessToken(),

@@ -1,3 +1,5 @@
+// Отделяет сохранение учётных данных от логики клиентов, которые их используют.
+
 import Foundation
 
 /// Actor reentrancy must not let an older suspended write finish after a successful removal.
@@ -5,7 +7,10 @@ actor WorkspaceCredentialPersistence {
     private let store: any WorkspaceCredentialStore
     private let name: String
     private var pending: Task<Void, Error>?
+    // Создаёт `WorkspaceCredentialPersistence` с переданными зависимостями для выполнения его
+    // операций.
     init(store: any WorkspaceCredentialStore, name: String) { self.store = store; self.name = name }
+    // Заменяет данные.
     func replace(with data: Data?) async throws {
         let previous = pending
         let store = self.store, name = self.name

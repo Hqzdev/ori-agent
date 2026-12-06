@@ -1,3 +1,5 @@
+// Даёт изменить материал, который хранится в контексте проекта.
+
 import OriAPI
 import Observation
 import PDFKit
@@ -20,6 +22,7 @@ final class ProjectMaterialDraft {
         title.count + content.count + 2 <= 16000
     }
 
+    // Импортирует файл.
     func importFile(_ url: URL) {
         do {
             let data = try LocalPreviewReader.read(url, maxBytes: 1_000_000)
@@ -34,6 +37,7 @@ final class ProjectMaterialDraft {
         } catch { self.error = error.localizedDescription }
     }
 
+    // Проверяет условие `save` для `projectID`.
     func save(projectID: UUID, in app: AppState) async -> Bool {
         guard !busy, valid else { return false }
         if request == nil {

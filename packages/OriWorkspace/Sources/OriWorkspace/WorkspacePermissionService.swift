@@ -1,3 +1,5 @@
+// Управляет разрешениями, по которым агент получает доступ к операциям.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -13,6 +15,8 @@ public struct WorkspaceActionDraft: Codable, Equatable, Sendable {
     public let resource: String
     public let parametersJSON: String
     public let consequences: String
+    // Собирает исходные данные для `WorkspaceActionDraft`, включая `toolID`, `resource`,
+    // `parametersJSON`.
     public init(toolID: String, resource: String, parametersJSON: String, consequences: String) {
         self.toolID = toolID; self.resource = resource; self.parametersJSON = parametersJSON; self.consequences = consequences
     }
@@ -22,8 +26,10 @@ public struct WorkspaceActionDraft: Codable, Equatable, Sendable {
 public struct WorkspacePermissionService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspacePermissionService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Подготавливает идентификатор команды.
     public func prepare(commandID: UUID, taskID: UUID, actionID: UUID? = nil, expectedVersion: Int = 0,
         draft: WorkspaceActionDraft, expiresAt: Date, now: Date = Date()) async throws -> UUID {
         guard !draft.toolID.isEmpty, !draft.resource.isEmpty, !draft.consequences.isEmpty,
@@ -61,6 +67,7 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Привязывает одноразовый допуск к подтверждённым параметрам и сроку действия.
     public func approve(commandID: UUID, actionID: UUID, expectedVersion: Int, digest: String, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let actionID: UUID; let expectedVersion: Int; let digest: String }
         let command = try WorkspaceCommand(type: "action.approve", workspaceID: identity.workspaceID,
@@ -71,6 +78,7 @@ public struct WorkspacePermissionService: Sendable {
             guard try Self.validDigest(action), action.digest == digest, action.expiresAt > now, [.waiting_approval, .prepared].contains(action.state) else {
                 throw WorkspaceStorageError.permissionDenied
             }
+            // Подтверждение связано с конкретной подготовкой и истекает вместе с ней.
             let grant = try OriV3.ApprovalGrant(metadata: tx.metadata(id: commandID, now: now), kind: .once, actionId: actionID,
                 operationClass: action.toolId, scope: "exact-preparation", resource: action.resource, digest: digest,
                 expiresAt: action.expiresAt, revoked: false)
@@ -80,6 +88,7 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Отклоняет идентификатор команды.
     public func deny(commandID: UUID, actionID: UUID, expectedVersion: Int, now: Date = Date()) async throws {
         struct Input: Encodable { let actionID: UUID; let expectedVersion: Int }
         let command = try WorkspaceCommand(type: "action.deny", workspaceID: identity.workspaceID,
@@ -93,8 +102,11 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Проверяет допуск, погашает его и сохраняет начало вызова в одной транзакции.
     public func begin(actionID: UUID, digest: String, now: Date = Date()) async throws -> WorkspaceCommandOutcome {
         struct Input: Encodable { let actionID: UUID; let digest: String }
+        // Повтор одной подготовки получает тот же идентификатор вызова и ту же запись
+        // выполнения.
         let invocationID = WorkspaceLogicalID.make(kind: "ToolInvocation", workspaceID: identity.workspaceID, parts: [actionID.uuidString, digest])
         let command = try WorkspaceCommand(type: "action.begin", workspaceID: identity.workspaceID, payload: Input(actionID: actionID, digest: digest)).data()
         return try await repository.executeOutcome(commandID: invocationID, command: command, identity: identity) { tx in
@@ -107,6 +119,7 @@ public struct WorkspacePermissionService: Sendable {
                 $0.operationClass == action.toolId && ($0.expiresAt.map { $0 > now } ?? false)
             }) else { throw WorkspaceStorageError.permissionDenied }
             try Self.revokeGrants(tx, actionID: actionID, now: now)
+            // Одноразовый допуск и начало вызова записываются в одной транзакции.
             let invocation = try OriV3.ToolInvocation(metadata: tx.metadata(id: invocationID, now: now), execution: task.execution,
                 preparedActionId: actionID, state: .running)
             try tx.put(invocation, expectedVersion: 0)
@@ -115,6 +128,7 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Сохраняет подтверждённый или неизвестный исход инструментального вызова.
     public func finish(commandID: UUID, invocationID: UUID, state: OriV3.ActionState, externalID: String? = nil,
         result: String? = nil, now: Date = Date()) async throws {
         guard [.succeeded, .failed, .unknown].contains(state), (result?.utf8.count ?? 0) <= 64 * 1024 else { throw WorkspaceStorageError.invalidParameters }
@@ -137,6 +151,7 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Восстанавливает данные для `recoverUncertainInvocations` с учётом `now`.
     public func recoverUncertainInvocations(now: Date = Date()) async throws {
         for invocation in try await repository.records(OriV3.ToolInvocation.self, workspaceID: identity.workspaceID)
             where invocation.execution.executorDeviceId == identity.deviceID && invocation.state == .running {
@@ -145,11 +160,13 @@ public struct WorkspacePermissionService: Sendable {
         }
     }
 
+    // Определяет результат `activeTask` по `tx`, `id`.
     private static func activeTask(_ tx: WorkspaceTransaction, id: UUID) throws -> OriV3.Task {
         let task = try tx.require(OriV3.Task.self, id: id)
         guard !WorkspaceTaskService.terminal(task.state) else { throw WorkspaceStorageError.permissionDenied }
         return task
     }
+    // Отзывает данные для `revokeGrants` с учётом `tx`.
     private static func revokeGrants(_ tx: WorkspaceTransaction, actionID: UUID, now: Date) throws {
         for grant in try tx.records(OriV3.ApprovalGrant.self) where grant.actionId == actionID && !grant.revoked {
             let revoked = try OriV3.ApprovalGrant(metadata: tx.metadata(id: grant.metadata.id, now: now, replacing: grant.metadata),
@@ -158,6 +175,7 @@ public struct WorkspacePermissionService: Sendable {
             try tx.put(revoked, expectedVersion: grant.metadata.version)
         }
     }
+    // Задаёт действие.
     private static func setAction(_ tx: WorkspaceTransaction, _ action: OriV3.PreparedAction, state: OriV3.ActionState, now: Date) throws {
         let updated = try OriV3.PreparedAction(metadata: tx.metadata(id: action.metadata.id, now: now, replacing: action.metadata),
             execution: action.execution, toolId: action.toolId, resource: action.resource, parameters: action.parameters,
@@ -165,6 +183,7 @@ public struct WorkspacePermissionService: Sendable {
         try tx.put(updated, expectedVersion: action.metadata.version)
     }
 
+    // Проверяет условие `validDigest` для `action`.
     private static func validDigest(_ action: OriV3.PreparedAction) throws -> Bool {
         guard let preparationID = action.preparationId else { return false }
         return try action.digest == digest(preparationID: preparationID, actionID: action.metadata.id, execution: action.execution,
@@ -172,6 +191,7 @@ public struct WorkspacePermissionService: Sendable {
             consequences: action.consequences, expiresAt: action.expiresAt)
     }
 
+    // Вычисляет отпечаток разрешение.
     private static func digest(preparationID: UUID, actionID: UUID, execution: OriV3.ExecutionContext, toolID: String,
         resource: String, parameters: String, consequences: String, expiresAt: Date) throws -> String {
         struct Binding: Encodable {

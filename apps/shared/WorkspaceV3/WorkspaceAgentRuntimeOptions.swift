@@ -1,3 +1,5 @@
+// Определяет доступные настройки выполнения для агента на экране создания или редактирования.
+
 import SwiftUI
 
 /// The selected model is frozen in an agent revision when it is saved.

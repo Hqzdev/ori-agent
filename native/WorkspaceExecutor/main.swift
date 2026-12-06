@@ -1,9 +1,12 @@
+// Принимает команды от приложения через XPC и завершает дочерние процессы при разрыве соединения.
+
 import OriWorkspace
 import Foundation
 
 /// Each authenticated app connection owns its executor. Losing the app closes all its child processes.
 final class ExecutorConnection: NSObject, NativeExecutorXPC, @unchecked Sendable {
     let executor = NativeExecutor()
+    // Выполняет данные.
     func perform(_ data: Data, reply: @escaping (Data?, String?) -> Void) {
         let response = ExecutorResponse(reply)
         Task {
@@ -19,6 +22,7 @@ final class ExecutorConnection: NSObject, NativeExecutorXPC, @unchecked Sendable
             }
         }
     }
+    // Обрабатывает `shutdown` с данными `reply`.
     func shutdown(reply: @escaping () -> Void) {
         let response = ExecutorResponse { _, _ in reply() }
         Task { await executor.stopAll(); response.send(nil, nil) }
@@ -26,11 +30,14 @@ final class ExecutorConnection: NSObject, NativeExecutorXPC, @unchecked Sendable
 }
 private final class ExecutorResponse: @unchecked Sendable {
     let reply: (Data?, String?) -> Void
+    // Создаёт `ExecutorResponse` из `reply`.
     init(_ reply: @escaping (Data?, String?) -> Void) { self.reply = reply }
+    // Отправляет данные.
     func send(_ data: Data?, _ error: String?) { reply(data, error) }
 }
 
 final class ExecutorListener: NSObject, NSXPCListenerDelegate {
+    // Обрабатывает подключение отдельного процесса.
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard connection.effectiveUserIdentifier == getuid() else { return false }
         let main = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

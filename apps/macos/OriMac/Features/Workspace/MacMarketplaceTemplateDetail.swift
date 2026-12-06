@@ -1,3 +1,5 @@
+// Показывает содержимое шаблона агента до применения его к рабочему пространству.
+
 import OriDesign
 import SwiftUI
 
@@ -65,6 +67,7 @@ struct MacMarketplaceTemplateDetail: View {
             .interactiveDismissDisabled(store.busy)
     }
 
+    // Добавляет агента.
     private func addAgent() {
         saveError = nil
         let draft = WorkspaceAgentForm(name: store.t(template.name), instructions: store.t(template.instructions),

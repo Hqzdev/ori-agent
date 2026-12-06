@@ -1,3 +1,5 @@
+// Описывает браузерные операции, которые исполнитель может предложить модели.
+
 import Foundation
 
 public enum WorkspaceBrowserCatalog {
@@ -19,7 +21,9 @@ public enum WorkspaceBrowserCatalog {
         tool("browser_close", "Close this task's tab. Unsaved forms require manual closure.", ["tab_id": string], ["tab_id"])
     ]
     public static var toolIDs: [String] { definitions.map(\.name) }
+    // Проверяет условие `recordsAction` для `name`.
     public static func recordsAction(_ name: String) -> Bool { ["browser_attach", "browser_click", "browser_type", "browser_copy_cookies", "browser_purchase"].contains(name) }
+    // Возвращает инструмент по `name`.
     private static func tool(_ name: String, _ description: String, _ fields: [String: ChatJSON], _ required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(fields), "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))
     }

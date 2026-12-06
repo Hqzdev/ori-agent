@@ -1,3 +1,5 @@
+// Позволяет выбрать уровень доступа для работы агента из поля ввода.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -64,6 +66,7 @@ private enum ApprovalOption: CaseIterable {
         }
     }
 
+    // Подбирает заголовок для отображения с учётом `russian`.
     func title(russian: Bool) -> String {
         switch self {
         case .ask: russian ? "Спрашивать разрешение" : "Ask for approval"
@@ -71,6 +74,7 @@ private enum ApprovalOption: CaseIterable {
         }
     }
 
+    // Подбирает поясняющий текст для отображения с учётом `russian`.
     func detail(russian: Bool) -> String {
         switch self {
         case .ask: russian ? "Подтверждать вручную действия, требующие разрешения." : "Confirm actions that require approval yourself."

@@ -2,6 +2,6 @@
 
 Применяет общие проверки входящего HTTP-запроса облака. Используется контроллерами, которым требуется дополнительная проверка границы запроса.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/web/CloudRequestBoundary.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/web/CloudRequestBoundary.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/web/CloudRequestBoundary.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/web/CloudRequestBoundary.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Маршруты облачного API](index.md).

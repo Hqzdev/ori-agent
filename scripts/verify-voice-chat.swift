@@ -1,3 +1,5 @@
+// Проверяет связь голосового ввода и вывода с разговором.
+
 import AppKit
 import OriAppleIntegrations
 import OriDomain
@@ -9,19 +11,27 @@ import Foundation
     var active = false
     var phrase = "Привет"
     var preparedLocale: Locale?
+    // Подготавливает входные данные.
     func prepare(locale: Locale) async throws { preparedLocale = locale }
+    // Запускает входные данные.
     func start(update: @escaping @MainActor (String) -> Void, activity: @escaping @MainActor () -> Void, failure: @escaping @MainActor (Error) -> Void) async throws { active = true }
+    // Завершает входные данные.
     func finish() async throws -> String { active = false; return phrase }
+    // Останавливает входные данные.
     func stop() async { active = false }
 }
 @MainActor private final class ChatVoiceOutput: VoiceSpeaking {
     var spoken: [String] = []
     var preparedLocale: Locale?
+    // Подготавливает результат вывода.
     func prepare(locale: Locale) throws { preparedLocale = locale }
+    // Обрабатывает `speak` с данными `text`.
     func speak(_ text: String) async throws { spoken.append(text) }
+    // Останавливает результат вывода.
     func stop() {}
 }
 private struct ChatVoiceModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             continuation.yield(.text("Проверка голосового чата завершена."))
@@ -29,6 +39,7 @@ private struct ChatVoiceModel: ChatModel {
         }
     }
 }
+// Дожидается данные для `waitUntil` с учётом `condition`.
 @MainActor private func waitUntil(_ condition: () -> Bool) async throws {
     for _ in 0..<300 {
         if condition() { return }
@@ -38,6 +49,7 @@ private struct ChatVoiceModel: ChatModel {
 }
 
 @MainActor @main private enum VoiceChatVerification {
+    // Запускает сценарий `VoiceChatVerification` из точки входа.
     static func main() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ori-voice-chat-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -80,6 +92,7 @@ private struct ChatVoiceModel: ChatModel {
         print("PASS: leaving the chat releases voice input")
         try await local.close()
     }
+    // Проверяет данные для `checkTurn` с учётом `store`.
     private static func checkTurn(store: WorkspaceStore, input: ChatVoiceInput, output: ChatVoiceOutput, conversationID: UUID) async throws {
         store.form.composer.draft = "Unsent keyboard draft"
         let before = output.spoken.count

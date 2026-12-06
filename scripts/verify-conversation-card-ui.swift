@@ -1,3 +1,5 @@
+// Проверяет представления карточек, вложенных в историю разговора.
+
 import AppKit
 import OriDesign
 import OriDomain
@@ -6,6 +8,7 @@ import SwiftUI
 
 @main @MainActor
 struct VerifyConversationCardUI {
+    // Запускает сценарий `VerifyConversationCardUI` из точки входа.
     static func main() async throws {
         guard CommandLine.arguments.count == 2 else { throw WorkspaceStorageError.invalidParameters }
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -40,6 +43,7 @@ struct VerifyConversationCardUI {
         try await VerifyMacChatInterface.render(to: directory.appendingPathComponent("shells"))
         print("PASS: all \(samples.count) production cards rendered in light and dark on the physical Mac (\(samples.count * 2) native frames). External actions were not invoked.")
     }
+    // Захватывает данные для `capture` с учётом `window`.
     static func capture(_ window: NSWindow, to url: URL) throws {
         let capture = Process()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")

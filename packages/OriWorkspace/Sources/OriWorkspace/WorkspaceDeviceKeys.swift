@@ -1,3 +1,5 @@
+// Работает с ключами, которыми устройство подтверждает свою принадлежность рабочему пространству.
+
 import CryptoKit
 import Foundation
 
@@ -33,9 +35,11 @@ public actor WorkspaceDeviceKeys {
     private var material: Material
     private var pendingWrite: Task<Void, Error>?
 
+    // Создаёт `WorkspaceDeviceKeys` с переданными зависимостями для выполнения его операций.
     private init(identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, name: String, material: Material) {
         self.identity = identity; self.credentials = credentials; self.name = name; self.material = material
     }
+    // Открывает ключи.
     public static func open(identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore) async throws -> WorkspaceDeviceKeys {
         let name = "device-keys:" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString
         let material: Material
@@ -52,10 +56,12 @@ public actor WorkspaceDeviceKeys {
         }
         return WorkspaceDeviceKeys(identity: identity, credentials: credentials, name: name, material: material)
     }
+    // Формирует ключи.
     public func publicKeys() throws -> WorkspaceDevicePublicKeys {
         try .init(signingKey: P256.Signing.PrivateKey(rawRepresentation: material.signing).publicKey.x963Representation,
                   encryptionKey: P256.KeyAgreement.PrivateKey(rawRepresentation: material.agreement).publicKey.x963Representation)
     }
+    // Выполняет действие `initializeWorkspace` в `WorkspaceDeviceKeys`.
     public func initializeWorkspace() async throws {
         if let pendingWrite { _ = try? await pendingWrite.value }
         guard material.currentEpoch == nil, material.epochKeys.isEmpty else { return }
@@ -64,22 +70,27 @@ public actor WorkspaceDeviceKeys {
         next.epochKeys[1] = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
         try await save(next)
     }
+    // Возвращает результат `cryptography` для текущего состояния `WorkspaceDeviceKeys`.
     public func cryptography() throws -> WorkspaceSyncCryptography {
         guard let epoch = material.currentEpoch else { throw WorkspaceSyncError.unknownKeyEpoch }
         return try WorkspaceSyncCryptography(identity: identity, signingPrivateKey: material.signing, epochKeys: material.epochKeys, currentEpoch: epoch)
     }
+    // Возвращает `currentEpoch` для `WorkspaceDeviceKeys`.
     public func currentEpoch() throws -> Int64 {
         guard let epoch = material.currentEpoch else { throw WorkspaceSyncError.unknownKeyEpoch }
         return epoch
     }
+    // Подписывает подтверждение.
     public func signProof(domain: String, ids: [UUID], values: [Data]) throws -> Data {
         try P256.Signing.PrivateKey(rawRepresentation: material.signing).signature(for: Self.proofMessage(domain: domain, ids: ids, values: values)).derRepresentation
     }
+    // Проверяет подтверждение.
     public nonisolated static func verifyProof(_ signature: Data, signingKey: Data, domain: String, ids: [UUID], values: [Data]) throws {
         let key = try P256.Signing.PublicKey(x963Representation: signingKey)
         let signature = try P256.Signing.ECDSASignature(derRepresentation: signature)
         guard key.isValidSignature(signature, for: proofMessage(domain: domain, ids: ids, values: values)) else { throw WorkspaceSyncError.invalidSignature }
     }
+    // Подготавливает результат операции `prepareNextKeyEpoch`.
     public func prepareNextKeyEpoch() async throws -> Int64 {
         if let pendingWrite { _ = try? await pendingWrite.value }
         guard let current = material.currentEpoch, current < Int64.max else { throw WorkspaceSyncError.unknownKeyEpoch }
@@ -90,12 +101,14 @@ public actor WorkspaceDeviceKeys {
         try await save(next)
         return epoch
     }
+    // Активирует версию ключа.
     public func activateKeyEpoch(_ epoch: Int64) async throws {
         if let pendingWrite { _ = try? await pendingWrite.value }
         guard epoch >= (material.currentEpoch ?? 0), material.epochKeys[epoch] != nil else { throw WorkspaceSyncError.unknownKeyEpoch }
         var next = material; next.currentEpoch = epoch
         try await save(next)
     }
+    // Отбирает подходящие элементы для `wrapKeys`.
     public func wrapKeys(for recipientID: UUID, encryptionKey: Data, epoch requestedEpoch: Int64? = nil,
                          trustedDevices: [UUID: WorkspaceDevicePublicKeys] = [:]) throws -> Data {
         guard let current = material.currentEpoch else { throw WorkspaceSyncError.unknownKeyEpoch }
@@ -114,6 +127,7 @@ public actor WorkspaceDeviceKeys {
             recipientID: recipientID, epoch: epoch, ephemeralKey: publicKey, ciphertext: ciphertext))
     }
     /// Caller first verifies the owner's signature over the exact wrapped bytes and recipient keys.
+    /// Фиксирует получение данные для `acceptWrappedKeys` с учётом `bytes`.
     @discardableResult
     public func acceptWrappedKeys(_ bytes: Data, signerID: UUID, epoch: Int64) async throws -> [UUID: WorkspaceDevicePublicKeys] {
         if let pendingWrite { _ = try? await pendingWrite.value }
@@ -144,6 +158,7 @@ public actor WorkspaceDeviceKeys {
         try await save(next)
         return ring.trustedDevices ?? [:]
     }
+    // Сохраняет ключи.
     private func save(_ next: Material) async throws {
         let previous = pendingWrite
         let worker = Task {
@@ -153,6 +168,7 @@ public actor WorkspaceDeviceKeys {
         pendingWrite = worker
         try await worker.value
     }
+    // Сохраняет ключи.
     private func persist(_ next: Material) async throws {
         guard (next.currentEpoch ?? 0) >= (material.currentEpoch ?? 0), material.epochKeys.allSatisfy({
             $0.key > (material.currentEpoch ?? 0) || next.epochKeys[$0.key] == $0.value
@@ -162,13 +178,16 @@ public actor WorkspaceDeviceKeys {
         try await credentials.write(JSONEncoder().encode(next), name: name)
         material = next
     }
+    // Предоставляет шапку.
     private nonisolated static func grantHeader(workspaceID: UUID, signerID: UUID, recipientID: UUID, epoch: Int64, ephemeralKey: Data) -> Data {
         proofMessage(domain: "BLOT-DEVICE-KEY-GRANT-1", ids: [workspaceID, signerID, recipientID], values: [integer(epoch), ephemeralKey])
     }
+    // Определяет результат `integer` по `value`.
     public nonisolated static func integer(_ value: Int64) -> Data {
         var value = value.bigEndian
         return withUnsafeBytes(of: &value) { Data($0) }
     }
+    // Определяет результат `proofMessage` по `domain`, `ids`.
     private nonisolated static func proofMessage(domain: String, ids: [UUID], values: [Data]) -> Data {
         var result = Data(domain.utf8); result.append(0)
         for id in ids { var raw = id.uuid; withUnsafeBytes(of: &raw) { result.append(contentsOf: $0) } }

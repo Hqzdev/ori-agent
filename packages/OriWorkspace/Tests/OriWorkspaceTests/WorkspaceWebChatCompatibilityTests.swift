@@ -1,8 +1,12 @@
+// Проверяет совместимость записей разговоров с форматом, используемым веб-клиентом.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `sharedWebChatsInstallOnAppleReplicasAndReplyRoundTrips`.
 @Test func sharedWebChatsInstallOnAppleReplicasAndReplyRoundTrips() async throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

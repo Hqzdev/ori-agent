@@ -1,3 +1,5 @@
+// Готовит строки чата на iPhone, рассчитывая интервалы, показ автора и статуса доставки по соседним сообщениям.
+
 import OriDomain
 import SwiftUI
 
@@ -11,18 +13,21 @@ enum PhoneMessageTimeline {
         var id: UUID { message.metadata.id }
     }
 
+    // Возвращает строки по `messages`.
     static func rows(in messages: [OriV3.Message], activityMessageIDs: Set<UUID> = []) -> [Row] {
         let visible = messages.filter { WorkspaceMessagePresentation.isVisible($0) || activityMessageIDs.contains($0.metadata.id) }
         return visible.enumerated().map { index, message in
             let previous = index > 0 ? visible[index - 1] : nil
             let next = index + 1 < visible.count ? visible[index + 1] : nil
             let error = [.failed, .interrupted, .canceled].contains(message.delivery)
+            // Успешный статус достаточно показать в конце серии сообщений. Сбой виден у конкретной строки.
             return Row(message: message, spacing: spacing(before: message, previous: previous),
                        showsDelivery: error || (message.role == .user && !consecutive(message, next)),
                        showsAuthor: WorkspaceMessageSeries.starts(message, after: previous))
         }
     }
 
+    // Определяет результат `spacing` по `message`, `previous`.
     private static func spacing(before message: OriV3.Message, previous: OriV3.Message?) -> CGFloat {
         guard let previous else { return 0 }
         if message.role == .assistant, !WorkspaceMessageSeries.starts(message, after: previous) { return 12 }
@@ -30,6 +35,7 @@ enum PhoneMessageTimeline {
         return message.metadata.createdAt.timeIntervalSince(previous.metadata.createdAt) >= 120 ? 32 : 22
     }
 
+    // Проверяет условие `consecutive` для `first`.
     private static func consecutive(_ first: OriV3.Message, _ second: OriV3.Message?) -> Bool {
         guard let second, first.role == second.role, first.authorAgentId == second.authorAgentId else { return false }
         let interval = second.metadata.createdAt.timeIntervalSince(first.metadata.createdAt)

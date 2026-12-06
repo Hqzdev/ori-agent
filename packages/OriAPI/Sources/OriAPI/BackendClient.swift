@@ -1,3 +1,5 @@
+// Связывает Swift-клиент с HTTP-командами и чтением состояния Java-сервера.
+
 import Foundation
 
 /// ID команды создаётся до отправки и может повторно использоваться после обрыва.
@@ -7,12 +9,14 @@ public actor BackendClient {
     private var token: String?
     private var pendingDirectory: URL?
 
+    // Создаёт `BackendClient` с указанными значениями `baseURL`, `token`, `session`.
     public init(baseURL: URL, token: String? = nil, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.token = token
         self.session = session
     }
 
+    // Использует токен.
     public func useToken(_ value: String?) { if value != token { pendingDirectory = nil }; token = value }
 
     /// Каталог выбирает приложение для конкретной установки и аккаунта; токены сюда не записываются.
@@ -21,6 +25,7 @@ public actor BackendClient {
         pendingDirectory = directory
     }
 
+    // Восстанавливает результат операции `recoverPendingCommands`.
     public func recoverPendingCommands() async throws -> [BackendReceipt] {
         guard let pendingDirectory else { return [] }
         let files = try FileManager.default.contentsOfDirectory(at: pendingDirectory, includingPropertiesForKeys: nil).filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
@@ -44,6 +49,7 @@ public actor BackendClient {
         return result
     }
 
+    // Отбирает подходящие элементы для `rejectedCommands`.
     public func rejectedCommands() throws -> [BackendRejectedCommand] {
         guard let pendingDirectory else { return [] }
         let directory = pendingDirectory.appendingPathComponent("rejected")
@@ -52,6 +58,7 @@ public actor BackendClient {
             .filter { $0.pathExtension == "json" }.map { try JSONDecoder().decode(BackendRejectedCommand.self, from: Data(contentsOf: $0)) }
     }
 
+    // Возвращает записи по `kind`.
     public func records<Value: Codable & Sendable>(_ kind: String, projectId: UUID? = nil, parentId: UUID? = nil, as type: Value.Type) async throws -> [BackendEntity<Value>] {
         var result: [BackendEntity<Value>] = []
         var cursor: String?
@@ -67,13 +74,16 @@ public actor BackendClient {
         }
     }
 
+    // Возвращает байты по `path`.
     public func bytes(_ path: String) async throws -> Data { try await perform(path, method: "GET", body: nil) }
 
+    // Возвращает путь.
     public func get<Result: Decodable & Sendable>(_ path: String, as type: Result.Type) async throws -> Result {
         let data = try await perform(path, method: "GET", body: nil)
         return try JSONDecoder().decode(type, from: data)
     }
 
+    // Получает результат `post` через сервис с параметрами `path`, `body`.
     public func post<Payload: Encodable & Sendable, Result: Decodable & Sendable>(
         _ path: String, body: Payload, as type: Result.Type
     ) async throws -> Result {
@@ -81,10 +91,12 @@ public actor BackendClient {
         return try JSONDecoder().decode(type, from: data)
     }
 
+    // Записывает путь.
     public func put<Payload: Encodable & Sendable>(_ path: String, body: Payload) async throws {
         _ = try await perform(path, method: "PUT", body: JSONEncoder().encode(body))
     }
 
+    // Возвращает команду по `type`.
     public func command<Payload: Encodable & Sendable>(
         _ type: String, payload: Payload, projectId: UUID? = nil,
         expectedVersion: Int64? = nil, commandId: UUID = UUID()
@@ -115,6 +127,7 @@ public actor BackendClient {
         }
     }
 
+    // Возвращает снимок состояния.
     public func snapshot() async throws -> BackendSnapshot {
         var snapshot = try await get("v2/snapshot", as: BackendSnapshot.self)
         guard snapshot.schemaVersion == 2, Int64(snapshot.watermark) != nil else { throw URLError(.cannotParseResponse) }
@@ -130,6 +143,7 @@ public actor BackendClient {
         return snapshot
     }
 
+    // Возвращает события по `after`.
     public func events(after: Int64) throws -> AsyncThrowingStream<BackendEvent, any Error> {
         guard let token else { throw URLError(.userAuthenticationRequired) }
         return BackendEventStream(session: session).events(baseURL: baseURL, token: token, after: after)
@@ -141,11 +155,13 @@ public actor BackendClient {
         if let pendingDirectory { try await client.persistPendingCommands(in: pendingDirectory) }
     }
 
+    // Возвращает курсор по `entity`.
     private static func cursor<Value>(_ entity: BackendEntity<Value>) -> String {
         Data("\(entity.createdAt)\n\(entity.id.uuidString.lowercased())".utf8).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
 
+    // Выполняет путь.
     private func perform(_ path: String, method: String, body: Data?) async throws -> Data {
         guard !path.hasPrefix("/"), !path.contains(".."),
               let url = URL(string: path, relativeTo: baseURL)?.absoluteURL,

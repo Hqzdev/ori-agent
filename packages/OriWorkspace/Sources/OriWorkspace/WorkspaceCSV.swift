@@ -1,12 +1,17 @@
+// Обрабатывает табличные данные в формате CSV для файлов и документов.
+
 import Foundation
 
 /// Bounded RFC4180-style reader shared by local table previews; quoted newlines stay in their cells.
 public struct WorkspaceCSV: Sendable {
+    // Создаёт `WorkspaceCSV` с исходными настройками.
     public init() {}
+    // Возвращает строки по `text`.
     public func rows(_ text: String) throws -> [[String]] {
         guard text.utf8.count <= 2 * 1024 * 1024 else { throw WorkspaceFileError.tooLarge }
         var rows: [[String]] = [], row: [String] = [], value = ""
         var quoted = false, closed = false, index = text.startIndex
+        // Завершает работу `WorkspaceCSV`.
         func finishCell() throws {
             guard row.count < 100 else { throw WorkspaceStorageError.invalidParameters }
             row.append(value); value = ""; closed = false

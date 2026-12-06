@@ -1,3 +1,5 @@
+// Хранит состояние входа и запускает запросы, инициированные экраном.
+
 //
 //  LoginViewModel.swift
 //  OriMac
@@ -48,6 +50,7 @@ final class LoginViewModel {
     /// Screen to return to from «Use a different email».
     private var verifyOrigin: AuthScreen = .signUp
 
+    // Создаёт `LoginViewModel` с переданными зависимостями для выполнения его операций.
     init(service: (any AuthService)? = nil, lastEmail: String = "") {
         self.service = service ?? LiveAuthService()
         self.email = lastEmail
@@ -70,12 +73,14 @@ final class LoginViewModel {
 
     // MARK: Navigation
 
+    // Показывает данные для `show` с учётом `screen`.
     func show(_ screen: AuthScreen) {
         error = nil
         password = ""
         withAnimation(KMotion.standard) { self.screen = screen }
     }
 
+    // Использует результат операции `useDifferentEmail`.
     func useDifferentEmail() {
         countdown?.cancel()
         code = ""
@@ -85,6 +90,7 @@ final class LoginViewModel {
     // MARK: Actions
 
     /// «Log in» with email and password.
+    /// Записывает в журнал результат операции `logIn`.
     func logIn() {
         guard !isLoading else { return }
         guard isEmailValid else { return fail(.invalidEmail) }
@@ -95,6 +101,7 @@ final class LoginViewModel {
     }
 
     /// «Continue with email» on sign up, or «Email me a sign-in code instead» on log in.
+    /// Отправляет код.
     func sendCode() {
         guard !isLoading else { return }
         guard isEmailValid else { return fail(.invalidEmail) }
@@ -118,12 +125,14 @@ final class LoginViewModel {
         }
     }
 
+    // Выполняет действие `resendCode` в `LoginViewModel`.
     func resendCode() {
         guard resendSeconds == 0, !isLoading else { return }
         code = ""
         sendCode()
     }
 
+    // Проверяет результат операции `verify`.
     func verify() {
         guard canSubmitCode else { return }
         let entered = code
@@ -140,6 +149,7 @@ final class LoginViewModel {
         }
     }
 
+    // Запрашивает результат операции `requestPasswordReset`.
     func requestPasswordReset() {
         guard !isLoading else { return }
         isLoading = true
@@ -155,6 +165,7 @@ final class LoginViewModel {
         }
     }
 
+    // Сбрасывает пароль.
     func resetPassword() {
         guard !isLoading, code.count == Self.codeLength else { return }
         isLoading = true
@@ -175,10 +186,12 @@ final class LoginViewModel {
         email.trimmingCharacters(in: .whitespaces).lowercased()
     }
 
+    // Фиксирует сбой пояснение ошибки.
     private func fail(_ error: AuthError) {
         withAnimation(KMotion.quick) { self.error = error.errorDescription }
     }
 
+    // Запускает данные для `run` с учётом `clearCodeOnError`.
     private func run(clearCodeOnError: Bool = false, _ operation: @escaping () async throws -> AuthUser) {
         error = nil
         isLoading = true
@@ -196,6 +209,7 @@ final class LoginViewModel {
         }
     }
 
+    // Запускает работу `LoginViewModel`.
     private func startCountdown() {
         countdown?.cancel()
         resendSeconds = 60

@@ -2,7 +2,7 @@
 
 Очистка содержимого, для которого больше нет действующей ссылки.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/artifact) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/artifact) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

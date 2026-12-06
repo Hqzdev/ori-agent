@@ -1,3 +1,5 @@
+// Проверяет облачный контракт на нескольких устройствах, включая сопряжение, аренды и передачу вложений.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -11,6 +13,7 @@ struct Seed: Codable {
     let devices: [DeviceSeed]
 }
 @main struct Verification {
+    // Запускает сценарий `Verification` из точки входа.
     static func main() async throws {
         let arguments = CommandLine.arguments
         guard arguments.count == 4, let origin = URL(string: arguments[3]) else {
@@ -237,6 +240,7 @@ struct Seed: Codable {
         default: throw WorkspaceCloudError.invalidConfiguration
         }
     }
+    // Обрабатывает `pair` с данными `issuer`, `receiver`.
     private static func pair(issuer: WorkspaceCloudDevices, receiver: WorkspaceCloudDevices, name: String, kind: String) async throws {
         let invite = try await issuer.createInvite()
         let claimed = try await receiver.claim(invite, name: name, kind: kind)
@@ -263,8 +267,11 @@ private struct WorkspaceCloudTokensForSeed: Encodable {
 }
 private actor EphemeralCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values.removeValue(forKey: name) }
 }
 
@@ -273,8 +280,11 @@ private actor SuspendedCredentials: WorkspaceCredentialStore {
     private var writeStarted = false
     private var writeWaiters: [CheckedContinuation<Void, Never>] = []
     private var release: CheckedContinuation<Void, Never>?
+    // Создаёт `SuspendedCredentials` из `initial`.
     init(initial: Data) { value = initial }
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { value }
+    // Записывает данные.
     func write(_ data: Data, name: String) async {
         await withCheckedContinuation { continuation in
             release = continuation
@@ -284,11 +294,14 @@ private actor SuspendedCredentials: WorkspaceCredentialStore {
         }
         value = data
     }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { value = nil }
+    // Дожидается результат операции `waitForWrite`.
     func waitForWrite() async {
         if writeStarted { return }
         await withCheckedContinuation { writeWaiters.append($0) }
     }
+    // Освобождает результат операции `releaseWrite`.
     func releaseWrite() { release?.resume(); release = nil }
 }
 
@@ -297,8 +310,11 @@ private actor InterruptedSnapshotBlobs: WorkspaceAttachmentTransport {
     let underlying: any WorkspaceAttachmentTransport
     private var interrupted = false
     private var reads: [Int: Int] = [:]
+    // Создаёт `InterruptedSnapshotBlobs` с переданными зависимостями для выполнения его операций.
     init(underlying: any WorkspaceAttachmentTransport) { self.underlying = underlying }
+    // Записывает часть данных.
     func put(_ chunk: WorkspaceEncryptedFileChunk) async throws { try await underlying.put(chunk) }
+    // Возвращает данные для `get` с учётом `blobID`.
     func get(blobID: UUID, index: Int) async throws -> WorkspaceEncryptedFileChunk {
         if index == 1, !interrupted {
             interrupted = true
@@ -308,14 +324,19 @@ private actor InterruptedSnapshotBlobs: WorkspaceAttachmentTransport {
         reads[index, default: 0] += 1
         return value
     }
+    // Определяет результат `successfulReads` по `index`.
     func successfulReads(index: Int) -> Int { reads[index, default: 0] }
 }
 
 private struct TamperedSnapshotManifest: WorkspaceSnapshotTransport {
     let underlying: any WorkspaceSnapshotTransport
+    // Запрашивает данные для `request` с учётом `id`.
     func request(id: UUID, minimumCursor: Int64) async throws -> WorkspaceSnapshotStatus { try await underlying.request(id: id, minimumCursor: minimumCursor) }
+    // Получает результат `pending` через сервис.
     func pending() async throws -> [WorkspaceSnapshotRequest] { try await underlying.pending() }
+    // Публикует данные для `publish` с учётом `offer`.
     func publish(_ offer: WorkspaceSnapshotOffer) async throws { try await underlying.publish(offer) }
+    // Возвращает статус по `id`.
     func status(id: UUID) async throws -> WorkspaceSnapshotStatus {
         let status = try await underlying.status(id: id)
         var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(status)) as! [String: Any]

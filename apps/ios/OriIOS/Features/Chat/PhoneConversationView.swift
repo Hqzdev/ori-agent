@@ -1,3 +1,5 @@
+// Собирает историю и поле ввода для выбранного разговора на iPhone.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -160,6 +162,7 @@ struct PhoneConversationView: View {
 
     }
 
+    // Показывает строку сообщения в нужной части интерфейса.
     private func messageRow(_ row: PhoneMessageTimeline.Row) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let plan = store.groupPlan(for: row.message) {
@@ -187,15 +190,18 @@ struct PhoneConversationView: View {
         .transition(PhoneMessageMotion.arrival(for: row.message.role, reduced: reduceMotion))
     }
 
+    // Выбирает данные для `selectPinnedMessage` с учётом `id`.
     private func selectPinnedMessage(_ id: UUID) {
         pinnedNavigation.selectPin(id, in: store.currentPinnedMessages)
         store.messageNavigationTarget = id
     }
 
+    // Обновляет результат операции `updatePinnedNavigation`.
     private func updatePinnedNavigation() {
         pinnedNavigation.update(visibleIDs: visibleMessageIDs, pins: store.currentPinnedMessages, atBottom: followsLatest)
     }
 
+    // Обновляет результат операции `updateVisibility`.
     private func updateVisibility() {
         store.updateChatVisibility(scenePhase == .active ? store.selectedConversationID : nil, atLatest: followsLatest)
     }
@@ -212,7 +218,7 @@ struct PhoneConversationView: View {
                 OriIconButton(store.t("Schedule this task"), symbol: "calendar.badge.plus") { store.navigate(.createSchedule) }
                 OriIconButton(store.t("Files"), symbol: "folder") { store.navigate(.files) }
                 OriIconButton(store.t("Computers"), symbol: "desktopcomputer") { store.navigate(.devices) }
-                OriIconButton(store.t("Task details"), symbol: "list.bullet") { store.navigate(.running) }
+                OriIconButton(store.t("Task details"), symbol: "list.bullet") { store.openConversationTasks() }
                 if let chat = store.currentConversation { WorkspaceChatActionsMenu(chat: chat).environment(store).disabled(store.busy) }
             } label: {
                 OriIcon(symbol: "ellipsis").font(.title3)

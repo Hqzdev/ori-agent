@@ -1,3 +1,5 @@
+// Передаёт ввод, вложения и команды отправки текущему разговору.
+
 import OriDesign
 import OriDomain
 import AVFoundation
@@ -82,6 +84,7 @@ struct PhoneConversationComposer: View {
         .sensoryFeedback(.selection, trigger: menu.page)
     }
 
+    // Определяет результат `presented` по `destination`.
     private func presented(_ destination: PhoneAttachmentSource) -> Binding<Bool> {
         Binding(get: { source == destination }, set: { visible in
             if visible { source = destination }
@@ -89,6 +92,7 @@ struct PhoneConversationComposer: View {
         })
     }
 
+    // Выбирает данные для `selectSource` с учётом `selected`.
     private func selectSource(_ selected: PhoneAttachmentSource) async {
         messageFocused = false
         if selected == .plugins {
@@ -110,6 +114,7 @@ struct PhoneConversationComposer: View {
         source = selected
     }
 
+    // Загружает данные для `loadPhotos` с учётом `photos`.
     private func loadPhotos(_ photos: [PhotosPickerItem]) async {
         guard !photos.isEmpty else { return }
         let conversationID = store.selectedConversationID
@@ -129,6 +134,7 @@ struct PhoneConversationComposer: View {
         catch { store.error = store.t(error.localizedDescription) }
     }
 
+    // Сохраняет данные для `savePhoto` с учётом `data`.
     private func savePhoto(_ data: Data, fileExtension: String) async {
         let conversationID = store.selectedConversationID
         loadingAttachments = true
@@ -140,6 +146,7 @@ struct PhoneConversationComposer: View {
         } catch { store.error = store.t(error.localizedDescription) }
     }
 
+    // Импортирует файлы.
     private func importFiles(_ urls: [URL]) async {
         let conversationID = store.selectedConversationID
         loadingAttachments = true
@@ -153,6 +160,7 @@ struct PhoneConversationComposer: View {
         } catch { store.error = store.t(error.localizedDescription) }
     }
 
+    // Отправляет результат операции `send`.
     private func send() {
         guard canSend, !store.busy, !loadingAttachments else { return }
         _Concurrency.Task { await store.perform(.send) }

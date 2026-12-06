@@ -1,3 +1,5 @@
+// Описывает состояния реакции, которые можно передать компоненту персонажа.
+
 //
 //  OriReactions.swift
 //  OriDesign
@@ -57,11 +59,13 @@ public final class OriReactionController {
     @ObservationIgnored private var expiresAt = Date.distantPast
     @ObservationIgnored private let now: () -> Date
 
+    // Создаёт `OriReactionController` из `now`.
     public init(now: @escaping () -> Date = { Date() }) {
         self.now = now
     }
 
     /// Returns true when the event became the current reaction.
+    /// Проверяет условие `receive` для `event`.
     @discardableResult
     public func receive(_ event: OriComposerEvent) -> Bool {
         expire()
@@ -78,11 +82,13 @@ public final class OriReactionController {
     }
 
     /// Clears a reaction whose time is up. Call it on a timer or before reading `state(over:)`.
+    /// Выполняет действие `expire` в `OriReactionController`.
     public func expire() {
         if current != nil && now() >= expiresAt { current = nil }
     }
 
     /// Drops the current reaction, e.g. when the screen goes away or motion is reduced.
+    /// Отменяет работу `OriReactionController`.
     public func cancel() {
         current = nil
         expiresAt = .distantPast
@@ -95,6 +101,7 @@ public final class OriReactionController {
     }
 
     /// The state to show: attention states from the agent win, then the reaction, then the base.
+    /// Возвращает состояние по `base`.
     public func state(over base: OriState) -> OriState {
         if base.isAttention { return base }
         return current?.state ?? base

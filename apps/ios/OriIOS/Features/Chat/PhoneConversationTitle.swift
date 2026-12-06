@@ -1,3 +1,5 @@
+// Формирует заголовок с учётом того, открыт личный или групповой чат.
+
 import OriDomain
 import OriDesign
 import SwiftUI

@@ -1,3 +1,5 @@
+// Показывает страницу, с которой работает агент, в контексте чата.
+
 import AppKit
 import OriAppleIntegrations
 import OriDesign

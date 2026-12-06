@@ -1,3 +1,5 @@
+// Связывает маршруты задачи с экраном выполнения, подтверждения, результата или связанного файла.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -21,8 +23,18 @@ struct WorkspaceTaskView: View {
             if store.mode == .live { WorkspaceTaskExecutionView() }
             else { running }
             #endif
-        case .approval: approval
-        case .result: result
+        case .approval, .result:
+            #if os(iOS)
+            if store.mode == .live {
+                PhoneTaskOutcomeView(route: route)
+            } else if route == .approval {
+                approval
+            } else {
+                result
+            }
+            #else
+            if route == .approval { approval } else { result }
+            #endif
         case .file: document
         case .review: review
         case .blocked: blocked
@@ -73,6 +85,7 @@ struct WorkspaceTaskView: View {
             Spacer(minLength: 50)
         }.frame(maxWidth: 820).frame(maxWidth: .infinity)
     }
+    // Формирует задачу для показа на экране.
     private func suggestion(_ title: String, detail: String, symbol: String) -> some View {
         Button { store.form.composer.draft = store.t(detail) } label: {
             VStack(alignment: .leading, spacing: 12) {
@@ -343,3 +356,49 @@ struct WorkspaceTaskView: View {
     }
     private var browser: some View { WorkspaceBrowserDestination() }
 }
+
+#if os(iOS)
+private struct PhoneTaskOutcomeView: View {
+    let route: WorkspaceRoute
+    @Environment(WorkspaceStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let task = store.taskPage {
+                Text(task.goal).font(.headline)
+                if route == .approval {
+                    let cards = store.snapshot.taskApprovalCards(for: task)
+                    if cards.isEmpty {
+                        status("Для этой задачи нет запросов на подтверждение.", "No approval requests for this task.")
+                    }
+                    ForEach(cards, id: \.metadata.id) { card in
+                        WorkspaceConversationCardView(card: card, fallback: "")
+                    }
+                } else {
+                    WorkspaceTaskStateLabel(state: task.state).foregroundStyle(.secondary)
+                    // Карточка операции и итоговое сообщение хранятся отдельно. На экране могут быть доступны оба результата.
+                    let card = store.snapshot.taskResultCard(for: task)
+                    let response = store.snapshot.taskResponse(for: task)
+                    if let response {
+                        Text(response.content).textSelection(.enabled)
+                    }
+                    if let card {
+                        WorkspaceConversationCardView(card: card, fallback: "")
+                    }
+                    if card == nil && response == nil {
+                        status("Результат пока недоступен.", "The result is not available yet.")
+                    }
+                }
+            } else {
+                status("Задача недоступна.", "This task is unavailable.")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // Показывает статус в нужной части интерфейса.
+    private func status(_ russian: String, _ english: String) -> some View {
+        Text(store.language == "ru" ? russian : english).foregroundStyle(.secondary)
+    }
+}
+#endif

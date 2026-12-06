@@ -1,3 +1,5 @@
+// Показывает настройки, относящиеся к браузерным сессиям агентов.
+
 import OriDomain
 import OriDesign
 import OriAppleIntegrations
@@ -98,6 +100,7 @@ struct WorkspaceBrowserSettingsView: View {
         let actions = Set((store.snapshot.preparedActions ?? []).filter { $0.toolId.hasPrefix("browser_") }.map(\.metadata.id))
         return (store.snapshot.toolInvocations ?? []).filter { $0.state == .unknown && $0.execution.executorDeviceId == store.snapshot.localDeviceID && actions.contains($0.preparedActionId) }
     }
+    // Определяет настройки.
     private func resolve(_ succeeded: Bool) {
         guard let id = resolving, let commands = store.browserCommands else { return }; resolving = nil
         _Concurrency.Task {
@@ -105,6 +108,7 @@ struct WorkspaceBrowserSettingsView: View {
             catch { self.error = error.localizedDescription }
         }
     }
+    // Сохраняет настройки.
     private func save(revoke: Bool) {
         guard let commands = store.browserCommands else { return }; busy = true; saved = false; error = nil
         _Concurrency.Task {

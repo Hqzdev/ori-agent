@@ -1,11 +1,15 @@
+// Координирует сохранение группы и сценарии совместной работы.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceGroupService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceGroupService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт идентификатор команды.
     public func create(commandID: UUID, title: String, agentIDs: [UUID], now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let title: String; let agentIDs: [UUID] }
         let command = try WorkspaceCommand(type: "group.create", workspaceID: identity.workspaceID,
@@ -23,6 +27,7 @@ public struct WorkspaceGroupService: Sendable {
         }
     }
 
+    // Обновляет идентификатор команды.
     public func update(commandID: UUID, conversationID: UUID, expectedVersion: Int, title: String,
                        agentIDs: [UUID], now: Date = Date()) async throws {
         struct Input: Encodable { let conversationID: UUID; let expectedVersion: Int; let title: String; let agentIDs: [UUID] }
@@ -49,6 +54,7 @@ public struct WorkspaceGroupService: Sendable {
         }
     }
 
+    // Задаёт агента.
     public func setAgent(commandID: UUID, conversationID: UUID, agentID: UUID, removed: Bool, now: Date = Date()) async throws {
         struct Input: Encodable { let conversationID: UUID; let agentID: UUID; let removed: Bool }
         let command = try WorkspaceCommand(type: "group.participant.set", workspaceID: identity.workspaceID,
@@ -62,6 +68,7 @@ public struct WorkspaceGroupService: Sendable {
         }
     }
 
+    // Обрабатывает `member` с данными `tx`, `conversationID`.
     static func member(_ tx: WorkspaceTransaction, conversationID: UUID, participantID: UUID,
                                kind: OriV3.ParticipantKind, removed: Bool, now: Date) throws {
         let id = WorkspaceLogicalID.make(kind: "ConversationParticipant", workspaceID: tx.identity.workspaceID,

@@ -1,3 +1,5 @@
+// Готовит поток микрофона для компонентов распознавания речи.
+
 import AVFoundation
 import Foundation
 import Speech
@@ -12,14 +14,18 @@ final class VoiceAudioCapture: @unchecked Sendable {
     private let activity: @Sendable () -> Void
     private var closed = false
     private var lastActivity: TimeInterval = 0
+    // Собирает исходные данные для `VoiceAudioCapture`, включая `source`, `destination`,
+    // `continuation`.
     init(source: AVAudioFormat, destination: AVAudioFormat,
          continuation: AsyncThrowingStream<AnalyzerInput, Error>.Continuation, activity: @escaping @Sendable () -> Void) throws {
         guard let converter = AVAudioConverter(from: source, to: destination) else { throw VoiceFailure.audioUnavailable }
         self.converter = converter; self.format = destination; self.continuation = continuation; self.activity = activity
     }
+    // Возвращает `tapBlock` для `VoiceAudioCapture`.
     nonisolated func tapBlock() -> @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void {
         { [self] buffer, _ in append(buffer) }
     }
+    // Дописывает данные для `append` с учётом `buffer`.
     func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock(); defer { lock.unlock() }
         guard !closed else { return }
@@ -44,6 +50,8 @@ final class VoiceAudioCapture: @unchecked Sendable {
             }
         }
     }
+    // Фиксирует сбой пояснение ошибки.
     private func fail(_ error: Error) { closed = true; continuation.finish(throwing: error) }
+    // Завершает работу `VoiceAudioCapture`.
     func finish() { lock.lock(); defer { lock.unlock() }; closed = true; continuation.finish() }
 }

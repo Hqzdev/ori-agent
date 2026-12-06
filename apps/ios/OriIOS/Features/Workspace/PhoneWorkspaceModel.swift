@@ -1,3 +1,5 @@
+// Подключает состояние рабочего пространства к жизненному циклу приложения iPhone.
+
 import OriDesign
 import Foundation
 import Observation
@@ -25,6 +27,7 @@ final class PhoneWorkspaceModel {
     private var pendingGoal: String?
     private var pendingProject: UUID?
 
+    // Создаёт `PhoneWorkspaceModel` с переданными зависимостями для выполнения его операций.
     init(client: BackendClient) { self.client = client }
 
     var chats: [BackendEntity<BackendJSON>] { conversations.filter { $0.data.text("mode") == "WORK" } }
@@ -33,6 +36,7 @@ final class PhoneWorkspaceModel {
     var canCreateChat: Bool { !busy && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var canCreateRun: Bool { !busy && selectedProject != nil && !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    // Обновляет рабочее пространство.
     func refresh() async {
         defer { loading = false }
         do {
@@ -49,6 +53,7 @@ final class PhoneWorkspaceModel {
         catch { loadError = error.localizedDescription }
     }
 
+    // Создаёт чат.
     func createChat() async {
         guard canCreateChat else { return }
         busy = true
@@ -67,6 +72,7 @@ final class PhoneWorkspaceModel {
         } catch { chatError = error.localizedDescription }
     }
 
+    // Создаёт запуск.
     func createRun() async {
         guard canCreateRun, let selectedProject else { return }
         busy = true

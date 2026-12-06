@@ -2,7 +2,7 @@
 
 Регистрирует первое устройство и возвращает список устройств и их публичных данных. Проверяет состояние регистрации и активность устройства при обращении сервисов.
 
-[Исходник: `backend/cloud/src/main/java/dev/ori/cloud/identity/CloudDevices.java`](../../../../../../../../../backend/cloud/src/main/java/dev/ori/cloud/identity/CloudDevices.java)
+[Исходник: `backend/cloud/src/dev/ori/cloud/identity/CloudDevices.java`](../../../../../../../../../backend/cloud/src/dev/ori/cloud/identity/CloudDevices.java)
 
 Модуль: [cloud](../../../../../../../README.md). Раздел: [Облачная идентификация](index.md).
 

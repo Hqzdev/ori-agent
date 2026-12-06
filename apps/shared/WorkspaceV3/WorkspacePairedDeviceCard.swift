@@ -1,3 +1,5 @@
+// Показывает отдельное устройство и доступные операции с данным сопряжением.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -134,6 +136,7 @@ struct WorkspacePairedDeviceCard: View {
         #endif
     }
 
+    // Обновляет карточку.
     private func refresh() async {
         guard !unavailable else { return }
         working = true; failure = nil
@@ -142,6 +145,7 @@ struct WorkspacePairedDeviceCard: View {
         catch { failure = ru ? "Не удалось обновить статус. Попробуйте ещё раз." : "Could not refresh status. Try again." }
     }
 
+    // Передаёт запрос на отзыв доступа выбранного устройства.
     private func revoke() async {
         guard !unavailable, !device.revoked, let commands = store.pairingCommands else { return }
         working = true; failure = nil

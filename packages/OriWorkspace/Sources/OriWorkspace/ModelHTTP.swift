@@ -1,17 +1,22 @@
+// Собирает общие операции HTTP для адаптеров языковых моделей.
+
 import Foundation
 
 /// Credentials are never forwarded to a different origin, including redirects.
 final class ModelRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }
 
 enum ModelHTTP {
+    // Формирует сеанс.
     static func makeSession() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil; config.urlCache = nil
         return URLSession(configuration: config, delegate: ModelRedirectPolicy(), delegateQueue: nil)
     }
+    // Проверяет входные данные по `endpoint` и отклоняет неподходящие значения.
     static func validate(endpoint: URL, model: String, secret: String) throws {
         guard endpoint.scheme == "https", endpoint.host != nil, endpoint.user == nil, endpoint.password == nil,
               endpoint.query == nil, endpoint.fragment == nil,
@@ -19,6 +24,7 @@ enum ModelHTTP {
               !secret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !secret.contains(where: { $0.isNewline }) else { throw ChatModelError.invalidConfiguration }
     }
+    // Запрашивает адрес сервиса.
     static func request(endpoint: URL, token: String, body: [String: Any]) throws -> URLRequest {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"; request.timeoutInterval = 120
@@ -28,6 +34,7 @@ enum ModelHTTP {
         request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         return request
     }
+    // Возвращает поток данных по `session`.
     static func stream(session: URLSession, dialect: ChatCompletionStreamParser.Dialect,
                        onUnauthorized: (@Sendable () async -> Void)? = nil,
                        makeRequest: @escaping @Sendable () async throws -> URLRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
@@ -77,6 +84,7 @@ enum ModelHTTP {
 }
 
 enum ModelRequestEncoder {
+    // Преобразует входные данные в результат `compatible`.
     static func compatible(_ request: ChatModelRequest, model: String) throws -> [String: Any] {
         guard request.maximumOutputTokens > 0, request.requiredTool == nil || request.tools.contains(where: { $0.name == request.requiredTool }) else { throw ChatModelError.invalidConfiguration }
         let messages = try request.messages.map { message -> [String: Any] in
@@ -101,6 +109,7 @@ enum ModelRequestEncoder {
         }
         return body
     }
+    // Отбирает подходящие элементы для `gigaChat`.
     static func gigaChat(_ request: ChatModelRequest, model: String) throws -> [String: Any] {
         guard request.maximumOutputTokens > 0, request.requiredTool == nil || request.tools.contains(where: { $0.name == request.requiredTool }) else { throw ChatModelError.invalidConfiguration }
         // GigaChat requires a single system message at the start, including memory and runtime instructions.
@@ -127,5 +136,6 @@ enum ModelRequestEncoder {
         }
         return body
     }
+    // Определяет результат `object` по `value`.
     private static func object<T: Encodable>(_ value: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) }
 }

@@ -1,9 +1,13 @@
+// Проверяет, как записи расписаний соотносятся с выбранным днём.
+
 import OriDomain
 import Foundation
 import XCTest
 
 @MainActor
 final class PhoneScheduleDayContentTests: XCTestCase {
+    // Проверяет, что реализация сохраняет состояние между действиями в сценарии
+    // `testSelectingAnotherDayChangesRunsAndKeepsPausedSchedulesVisible`.
     func testSelectingAnotherDayChangesRunsAndKeepsPausedSchedulesVisible() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Yekaterinburg"))
@@ -17,6 +21,7 @@ final class PhoneScheduleDayContentTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(second.runs.first).schedule.enabled)
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testRunBelongsToTheVisibleDayAcrossTimeZones`.
     func testRunBelongsToTheVisibleDayAcrossTimeZones() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Yekaterinburg"))
@@ -27,6 +32,7 @@ final class PhoneScheduleDayContentTests: XCTestCase {
         XCTAssertEqual(PhoneScheduleDayContent(schedules: [late], day: tuesday, calendar: calendar).runs.count, 1)
     }
 
+    // Планирует имя.
     private func schedule(_ name: String, weekdays: [Int], enabled: Bool = true, time: String = "08:30",
                           timezone: String = "Asia/Yekaterinburg") throws -> OriV3.Automation {
         try .init(metadata: .init(id: UUID(), ownerId: UUID(), version: 1, createdAt: .now, updatedAt: .now),

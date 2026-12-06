@@ -2,7 +2,7 @@
 
 Сообщение v3 с текстом, автором и состоянием доставки. Хранит место в чате, связи с ответами, упоминаниями, вложениями и исполняющим устройством.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Message.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Message.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Message.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Message.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

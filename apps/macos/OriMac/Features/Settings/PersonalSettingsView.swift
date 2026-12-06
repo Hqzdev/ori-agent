@@ -1,3 +1,5 @@
+// Выводит параметры, связанные с индивидуальным использованием приложения.
+
 import OriDesign
 import SwiftUI
 
@@ -93,6 +95,7 @@ struct PersonalSettingsView: View {
         }
     }
 
+    // Формирует настройки для показа на экране.
     private func shortcut(_ title: String, _ keys: String) -> some View {
         SettingsRow(title: title) {
             Text(keys).font(KFont.mono(12)).foregroundStyle(K.text2)

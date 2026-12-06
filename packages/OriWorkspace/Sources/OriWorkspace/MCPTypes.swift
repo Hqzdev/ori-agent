@@ -1,3 +1,5 @@
+// Хранит структуры сообщений и инструментов, передаваемые по протоколу MCP.
+
 import CryptoKit
 import Foundation
 
@@ -35,11 +37,13 @@ public struct MCPConfiguration: Codable, Equatable, Sendable {
     public var trustedLocalProcess: Bool
     public var executableBookmark: Data?
     public var directoryBookmark: Data?
+    // Создаёт `MCPConfiguration` с переданными зависимостями для выполнения его операций.
     public init(transport: Transport = .http, endpoint: String = "", arguments: [String] = [], workingDirectory: String = "",
                 environment: [String: String] = [:], bearerToken: String = "", timeout: Double = 60, trustedLocalProcess: Bool = false) {
         self.transport = transport; self.endpoint = endpoint; self.arguments = arguments; self.workingDirectory = workingDirectory
         self.environment = environment; self.bearerToken = bearerToken; self.timeout = timeout; self.trustedLocalProcess = trustedLocalProcess
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     public func validate() throws {
         if let oauth {
             guard transport == .http, MCPOAuthClient.matches(resource: oauth.resource, endpoint: endpoint), oauth.tokenEndpoint.scheme == "https",
@@ -80,12 +84,14 @@ public struct MCPTool: Codable, Equatable, Sendable, Identifiable {
     public let description: String
     public let inputSchema: ChatJSON
     public var id: String { name }
+    // Создаёт `MCPTool` из `json`.
     init(_ json: ChatJSON) throws {
         guard case .object(let fields) = json, case .string(let name) = fields["name"],
               !name.isEmpty, name.utf8.count <= 128, case .object = fields["inputSchema"] else { throw MCPError.protocolViolation }
         self.name = name; inputSchema = fields["inputSchema"]!
         if case .string(let text) = fields["description"] { description = String(text.prefix(4000)) } else { description = name }
     }
+    // Преобразует входные данные в результат `toolID`.
     public func toolID(connectionID: UUID, configurationID: UUID) -> String {
         let data = (try? WorkspaceCoding.encode(self)) ?? Data()
         let digest = SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
@@ -96,6 +102,7 @@ public struct MCPTool: Codable, Equatable, Sendable, Identifiable {
 extension ChatJSON {
     var mcpFields: [String: ChatJSON] { if case .object(let fields) = self { fields } else { [:] } }
     var mcpString: String? { if case .string(let text) = self { text } else { nil } }
+    // Проверяет условие `mcpContains` для `strings`.
     func mcpContains(_ strings: [String]) -> Bool {
         switch self {
         case .string(let text): strings.contains(where: text.contains)
@@ -107,6 +114,8 @@ extension ChatJSON {
 }
 
 public protocol MCPTransport: Sendable {
+    // Обменивает сообщение.
     func exchange(_ message: ChatJSON) async throws -> ChatJSON?
+    // Закрывает транспорт.
     func close() async
 }

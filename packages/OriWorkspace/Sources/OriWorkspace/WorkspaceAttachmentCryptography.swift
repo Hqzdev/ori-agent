@@ -1,3 +1,5 @@
+// Шифрует содержимое вложений для передачи вне локального хранилища.
+
 import CryptoKit
 import Foundation
 
@@ -13,11 +15,14 @@ public struct WorkspaceAttachmentDescriptor: Encodable, Equatable, Sendable {
         WorkspaceLogicalID.make(kind: "EncryptedAttachment", workspaceID: workspaceID,
             parts: [artifactID.uuidString, hash, String(keyEpoch)])
     }
+    // Собирает исходные данные для `WorkspaceAttachmentDescriptor`, включая `workspaceID`,
+    // `artifactID`, `hash`.
     public init(workspaceID: UUID, artifactID: UUID, hash: String, byteCount: Int, keyEpoch: Int64) throws {
         guard hash.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil,
               (0...32 * 1024 * 1024).contains(byteCount), keyEpoch > 0 else { throw WorkspaceSyncError.invalidChange }
         self.workspaceID = workspaceID; self.artifactID = artifactID; self.hash = hash; self.byteCount = byteCount; self.keyEpoch = keyEpoch
     }
+    // Проверяет входные данные по `index` и отклоняет неподходящие значения.
     func validate(index: Int, plaintextBytes: Int) throws {
         guard index >= 0, index < chunkCount, plaintextBytes == min(Self.chunkBytes, max(0, byteCount - index * Self.chunkBytes)) else {
             throw WorkspaceSyncError.invalidChange
@@ -26,6 +31,7 @@ public struct WorkspaceAttachmentDescriptor: Encodable, Equatable, Sendable {
 }
 
 extension WorkspaceSyncCryptography {
+    // Шифрует данные для `encryptAttachmentChunk` с учётом `data`.
     public func encryptAttachmentChunk(_ data: Data, descriptor: WorkspaceAttachmentDescriptor, index: Int) throws -> Data {
         try descriptor.validate(index: index, plaintextBytes: data.count)
         let key = try attachmentKey(descriptor)
@@ -34,6 +40,7 @@ extension WorkspaceSyncCryptography {
         guard let ciphertext = sealed.combined else { throw WorkspaceSyncError.invalidChange }
         return ciphertext
     }
+    // Расшифровывает данные для `decryptAttachmentChunk` с учётом `ciphertext`.
     public func decryptAttachmentChunk(_ ciphertext: Data, descriptor: WorkspaceAttachmentDescriptor, index: Int) throws -> Data {
         guard ciphertext.count <= WorkspaceAttachmentDescriptor.chunkBytes + 28 else { throw WorkspaceSyncError.invalidChange }
         let sealed = try AES.GCM.SealedBox(combined: ciphertext)
@@ -42,10 +49,12 @@ extension WorkspaceSyncCryptography {
         try descriptor.validate(index: index, plaintextBytes: result.count)
         return result
     }
+    // Определяет результат `attachmentNonce` по `index`.
     private func attachmentNonce(_ index: Int) throws -> AES.GCM.Nonce {
         guard index >= 0, index < 512 else { throw WorkspaceSyncError.invalidChange }
         return try AES.GCM.Nonce(data: Data(repeating: 0, count: 4) + WorkspaceDeviceKeys.integer(Int64(index)))
     }
+    // Определяет результат `attachmentHeader` по `descriptor`, `index`.
     private func attachmentHeader(_ descriptor: WorkspaceAttachmentDescriptor, index: Int) throws -> Data {
         struct Binding: Encodable { let descriptor: WorkspaceAttachmentDescriptor; let index: Int }
         return try WorkspaceCoding.encode(Binding(descriptor: descriptor, index: index))

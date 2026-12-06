@@ -1,3 +1,5 @@
+// Связывает операции Google с общим механизмом вызова инструментов.
+
 import OriDomain
 import Foundation
 
@@ -7,6 +9,7 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
     private let identity: WorkspaceIdentity
     private let files: WorkspaceFileService?
     private let confirm: @Sendable (String, String) async throws -> Bool
+    // Создаёт `WorkspaceGoogleTools` с переданными зависимостями для выполнения его операций.
     public init(service: WorkspaceGoogleService, repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService? = nil,
                 confirm: @escaping @Sendable (String, String) async throws -> Bool) {
         self.service = service; self.repository = repository; self.identity = identity; self.files = files; self.confirm = confirm
@@ -15,6 +18,7 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
         let accounts = ChatToolDefinition(name: "google_accounts", description: "List the Google account UUIDs and enabled services assigned to this agent on this device. Call with {}. No tokens are returned.", parameters: .object(["type": .string("object"), "properties": .object([:]), "required": .array([]), "additionalProperties": .bool(false)]))
         return [accounts] + WorkspaceGoogleCatalog.definitions
     }
+    // Получает результат `eligible` через сервис с параметрами `context`.
     private func eligible(context: WorkspaceToolContext) async throws -> [WorkspaceGoogleAccount] {
         let access = WorkspaceExternalAccess(repository: repository, identity: identity)
         var result: [WorkspaceGoogleAccount] = []
@@ -25,20 +29,25 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
         }
         return result
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         let accounts = try await eligible(context: context)
         return definitions.filter { definition in definition.name == "google_accounts" ? context.allowedToolIDs.contains(definition.name) && !accounts.isEmpty : context.allowedToolIDs.contains(definition.name) && accounts.contains { $0.plugin == WorkspaceGoogleCatalog.plugin(definition.name) } }
     }
+    // Получает результат `preferredInitialTool` через сервис с параметрами `userRequest`,
+    // `context`.
     public func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String? {
         let policy = WorkspaceCapabilityPolicy(userRequest: userRequest)
         guard context.taskID == nil, policy.requestsAction else { return nil }
         let accounts = try await eligible(context: context)
         return accounts.contains { policy.mentions(id: $0.plugin.rawValue, name: $0.plugin.name) } ? "google_accounts" : nil
     }
+    // Определяет результат `invalidArgumentsResult` по `call`.
     public func invalidArgumentsResult(for call: ChatToolCall) -> ChatJSON? {
         guard definitions.contains(where: { $0.name == call.name }) else { return nil }
         return .object(["error": .string("invalid_arguments"), "instructions": .string("No operation was executed. Match the tool schema exactly; omit unused optional fields instead of null. google_accounts accepts {} only. Other Google tools require an actual account_id UUID from google_accounts for the requested service. Correct the arguments and try again.")])
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         if call.name == "google_accounts" {
             return .array(try await eligible(context: context).map { .object(["account_id": .string($0.id.uuidString), "service": .string($0.plugin.rawValue), "email": .string($0.email)]) })
@@ -98,6 +107,7 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
                 return try await perform(input, account: account)
             }
     }
+    // Формирует данные для `makeUpload` из `arguments`.
     private func makeUpload(_ arguments: ChatJSON, context: WorkspaceToolContext) async throws -> GoogleDriveUpload {
         let fields = arguments.mcpFields
         guard let name = fields["name"]?.mcpString,
@@ -119,11 +129,14 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
         }
         return try .init(name: name, mimeType: type, parentID: fields["parent_id"]?.mcpString, data: data)
     }
+    // Выполняет инструменты.
     private func perform(_ call: ChatToolCall, account: WorkspaceGoogleAccount) async throws -> ChatJSON {
         let fields = call.arguments.mcpFields, id = account.id
+        // Возвращает текст по `name`.
         func text(_ name: String) throws -> String {
             guard let value = fields[name]?.mcpString, !value.isEmpty, value.utf8.count <= 48_000 else { throw WorkspaceStorageError.invalidParameters }; return value
         }
+        // Возвращает страницу.
         func page() -> [String: String] { fields["next_page"]?.mcpString.map { ["pageToken": $0] } ?? [:] }
         switch call.name {
         case "gmail_check_access":
@@ -162,6 +175,7 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
         default: throw WorkspaceToolError.unknownTool
         }
     }
+    // Отбирает подходящие элементы для `recentMail`.
     private func recentMail(accountID: UUID, limit: Int) async throws -> ChatJSON {
         let host = "gmail.googleapis.com", path = ["gmail", "v1", "users", "me", "messages"]
         let listing = try await service.request(accountID: accountID, host: host, path: path,
@@ -187,11 +201,13 @@ public struct WorkspaceGoogleTools: WorkspaceToolExecuting {
         }
         return .array(summaries)
     }
+    // Возвращает черновик по `arguments`.
     private static func draft(_ arguments: ChatJSON, sender: String) throws -> WorkspaceCardContent.MailDraft {
         let fields = arguments.mcpFields
         guard let recipient = fields["recipient"]?.mcpString, let subject = fields["subject"]?.mcpString, let body = fields["body"]?.mcpString else { throw WorkspaceStorageError.invalidParameters }
         return .init(sender: sender, recipient: recipient, subject: subject, body: body)
     }
+    // Определяет результат `mime` по `draft`.
     static func mime(_ draft: WorkspaceCardContent.MailDraft) throws -> String {
         let header = [draft.sender, draft.recipient, draft.subject]
         guard header.allSatisfy({ !$0.contains(where: { $0.isNewline || $0 == "\0" }) && $0.utf8.count <= 800 }), draft.body.utf8.count <= 48_000,

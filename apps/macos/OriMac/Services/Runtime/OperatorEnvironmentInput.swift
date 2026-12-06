@@ -1,3 +1,5 @@
+// Подготавливает параметры окружения приложения для запуска локальных сервисов.
+
 import OriDesign
 import Foundation
 
@@ -7,6 +9,7 @@ final class OperatorEnvironmentInput {
     private var loaded = false
     private var encoded: Data?
 
+    // Возвращает конфигурацию при наличии данных.
     func configuration() throws -> Data? {
         if loaded { return encoded }
         guard ProcessInfo.processInfo.environment["BLOT_ENV_STDIN"] == "1" else { return nil }
@@ -26,6 +29,8 @@ final class OperatorEnvironmentInput {
         return result
     }
 
+    // Возвращает результат `invalidConfiguration` для текущего состояния
+    // `OperatorEnvironmentInput`.
     private func invalidConfiguration() -> NSError {
         NSError(domain: "OriConfiguration", code: 1,
                           userInfo: [NSLocalizedDescriptionKey: "Нужен .env в UTF-8 размером до 256 KiB"])

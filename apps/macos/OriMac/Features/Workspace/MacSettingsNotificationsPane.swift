@@ -1,3 +1,5 @@
+// Выводит параметры уведомлений в отдельной панели настроек.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -39,6 +41,7 @@ struct MacSettingsNotificationsPane: View {
             }
         }.task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }
+    // Запрашивает разрешение.
     private func requestPermission() {
         _Concurrency.Task {
             do {

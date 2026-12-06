@@ -1,3 +1,5 @@
+// Проверяет подготовку и восстановление резервных данных рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -9,24 +11,32 @@ private actor BackupTestTransport: WorkspaceCloudBackupTransport {
     private var committed: [UUID: WorkspaceCloudBackupManifest] = [:]
     private var failCommit = false
     private(set) var begins = 0
+    // Фиксирует сбой результат операции `failNextCommit`.
     func failNextCommit() { failCommit = true }
+    // Возвращает `manifests` для `BackupTestTransport`.
     func manifests() -> [WorkspaceCloudBackupManifest] { Array(committed.values) }
+    // Начинает транспорт.
     func begin(_ manifest: WorkspaceCloudBackupManifest) {
         begins += 1; pending[manifest.snapshotID] = manifest
     }
+    // Отправляет транспорт.
     func upload(snapshotID: UUID, part: Int, data: Data) { parts[snapshotID, default: [:]][part] = data }
+    // Обрабатывает `commit` с данными `snapshotID`.
     func commit(snapshotID: UUID) throws {
         guard let manifest = pending[snapshotID], parts[snapshotID]?.count == manifest.chunkCount else { throw WorkspaceSyncError.invalidSnapshot }
         committed = committed.filter { $0.value.deviceID != manifest.deviceID }
         committed[snapshotID] = manifest
         if failCommit { failCommit = false; throw URLError(.networkConnectionLost) }
     }
+    // Загружает с сервера транспорт.
     func download(snapshotID: UUID, part: Int) throws -> Data {
         guard let bytes = parts[snapshotID]?[part] else { throw WorkspaceSyncError.invalidSnapshot }
         return bytes
     }
 }
 
+// Проверяет, что реализация восстанавливает сохранённые данные в сценарии
+// `cloudBackupRestoresChatsAndProjectsAndMergesOfflineEdits`.
 @Test func cloudBackupRestoresChatsAndProjectsAndMergesOfflineEdits() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -66,6 +76,7 @@ private actor BackupTestTransport: WorkspaceCloudBackupTransport {
     try await first.close(); try await second.close()
 }
 
+// Проверяет снимок состояния в сценарии `cloudBackupRetriesTheSameSnapshotAfterLostCommitResponse`.
 @Test func cloudBackupRetriesTheSameSnapshotAfterLostCommitResponse() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

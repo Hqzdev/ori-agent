@@ -2,7 +2,7 @@
 
 Выбирает обработчик вызова инструмента для агентской сессии. Делегирует чтение файлов, коммуникацию, подготовку патча и операции исполнения профильным компонентам.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/ToolService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/ToolService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/ToolService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/ToolService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

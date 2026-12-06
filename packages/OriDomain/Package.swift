@@ -1,4 +1,7 @@
 // swift-tools-version: 6.2
+
+// Собирает общие доменные модели без зависимости от интерфейса или хранилища.
+
 import PackageDescription
 
 let package = Package(
@@ -7,7 +10,7 @@ let package = Package(
     products: [.library(name: "OriDomain", targets: ["OriDomain"])],
     dependencies: [],
     targets: [
-        .target(name: "OriDomain", dependencies: []),
-        .testTarget(name: "OriDomainTests", dependencies: ["OriDomain"]),
+        .target(name: "OriDomain", dependencies: [], exclude: ["README.md", "V3/README.md"]),
+        .testTarget(name: "OriDomainTests", dependencies: ["OriDomain"], exclude: ["README.md"]),
     ]
 )

@@ -1,3 +1,5 @@
+// Преобразует данные слайдов в сохраняемый документ презентации.
+
 import CoreGraphics
 import CoreText
 import Foundation
@@ -7,9 +9,12 @@ public struct WorkspacePresentationDocumentWriter: Sendable {
     public struct Slide: Codable, Sendable {
         public let title: String
         public let body: String
+        // Создаёт `Slide` с указанными значениями `title`, `body`.
         public init(title: String, body: String) { self.title = title; self.body = body }
     }
+    // Создаёт `WorkspacePresentationDocumentWriter` с исходными настройками.
     public init() {}
+    // Определяет результат `pdf` по `slides`.
     public func pdf(slides: [Slide]) throws -> Data {
         guard (1...30).contains(slides.count), slides.allSatisfy({
             !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.title.utf8.count <= 1000
@@ -34,6 +39,7 @@ public struct WorkspacePresentationDocumentWriter: Sendable {
             return output as Data
         } catch { context.endPDFPage(); context.closePDF(); throw error }
     }
+    // Обрабатывает `draw` с данными `text`, `rect`.
     private func draw(_ text: String, in rect: CGRect, font: String, sizes: [CGFloat], context: CGContext) throws {
         for size in sizes {
             let attributed = NSAttributedString(string: text, attributes: [

@@ -1,3 +1,5 @@
+// Собирает данные почтового сервера, необходимые для соответствующего сценария настройки.
+
 import OriDesign
 import SwiftUI
 import OriAPI
@@ -31,6 +33,7 @@ struct SMTPSetupView: View {
                 .keyboardShortcut(.defaultAction)
         }
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         guard let port = Int(port) else { error = "Enter a valid port"; return }
         busy = true

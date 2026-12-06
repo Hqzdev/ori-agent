@@ -1,31 +1,39 @@
+// Связывает действия над сообщениями с состоянием командного разговора.
+
 import AppKit
 import Foundation
 
 extension MacTeamPresentation {
     var replyingTo: MacDemoMessage? { messages.first { $0.id == replyToID } }
 
+    // Определяет результат `authorName` по `message`.
     func authorName(of message: MacDemoMessage) -> String {
         message.isUser ? "Вы" : agents.first { $0.id == message.authorID }?.name ?? "Агент"
     }
 
+    // Определяет результат `messageText` по `message`.
     func messageText(_ message: MacDemoMessage) -> String {
         MacDemoMessageText.plain(message.text, agents: agents)
     }
 
+    // Отвечает сообщение.
     func reply(to message: MacDemoMessage) {
         replyToID = message.id
         composerFocusRequest += 1
     }
 
+    // Обрабатывает `react` с данными `emoji`, `message`.
     func react(_ emoji: String, to message: MacDemoMessage) {
         demo.toggleReaction(emoji, messageID: message.id, conversation: conversationKey)
     }
 
+    // Копирует сообщение.
     func copy(_ message: MacDemoMessage) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(messageText(message), forType: .string)
     }
 
+    // Обрабатывает `remember` с данными `message`.
     func remember(_ message: MacDemoMessage) {
         let text = messageText(message)
         guard !demo.state.memories.contains(where: { $0.text == text }) else { return }

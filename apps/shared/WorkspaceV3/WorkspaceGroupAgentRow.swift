@@ -1,3 +1,5 @@
+// Показывает агента как участника группы и отображает доступные действия с участием.
+
 import OriDesign
 import OriDomain
 import SwiftUI

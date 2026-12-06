@@ -1,3 +1,5 @@
+// Координирует работу агента с браузером в рамках рабочего пространства.
+
 import OriDomain
 import Foundation
 
@@ -12,17 +14,20 @@ public actor WorkspaceBrowserService {
     private var suspended = false
     private var scopes: Set<WorkspaceBrowserScope> = []
     private var observation: _Concurrency.Task<Void, Never>?
+    // Создаёт `WorkspaceBrowserService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore, driver: any WorkspaceBrowserExecuting, automaticAccess: Bool = false) {
         self.repository = repository; self.identity = identity; self.credentials = credentials; self.driver = driver
         self.automaticAccess = automaticAccess
     }
     private var key: String { "browser:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Возвращает настройки.
     public func settings() async throws -> WorkspaceBrowserAccess {
         if let access { return access }
         let data = try await credentials.read(key)
         let value = try data.map { try WorkspaceCoding.decode(WorkspaceBrowserAccess.self, from: $0) } ?? .init()
         access = value; return value
     }
+    // Настраивает агентов.
     public func configure(agents: Set<UUID>, origins: Set<String>) async throws {
         let normalized = try Set(origins.map { try WorkspaceBrowserURL.origin(WorkspaceBrowserURL.validated($0)) })
         guard agents.count <= 100, normalized.count <= 100 else { throw WorkspaceBrowserError.denied }
@@ -52,6 +57,7 @@ public actor WorkspaceBrowserService {
         let tools: Set<String>
         let sessionKey: WorkspaceBrowserSessionKey
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         do {
             let authorization = try await authorization(context)
@@ -59,11 +65,13 @@ public actor WorkspaceBrowserService {
         } catch is CancellationError { throw CancellationError() }
         catch { return [] }
     }
+    // Проверяет право выполнить `authorize` с параметром `name`.
     public func authorize(_ name: String, context: WorkspaceToolContext) async throws -> WorkspaceBrowserCommand {
         let authorization = try await authorization(context)
         guard authorization.tools.contains(name) else { throw WorkspaceBrowserError.denied }
         return .init(id: UUID(), name: name, arguments: .object([:]), scope: authorization.scope, origins: authorization.origins, sessionKey: authorization.sessionKey)
     }
+    // Возвращает разрешение на выполнение по `context`.
     private func authorization(_ context: WorkspaceToolContext) async throws -> Authorization {
         guard !suspended, let agentID = context.agentID else { throw WorkspaceBrowserError.denied }
         let access: WorkspaceBrowserAccess
@@ -102,17 +110,24 @@ public actor WorkspaceBrowserService {
         return Authorization(scope: .init(sourceID: context.sourceMessageID, taskID: context.taskID, agentID: agentID), origins: automaticAccess ? ["*"] : access.origins, tools: tools,
             sessionKey: group.map { .group($0.metadata.id) } ?? .agent(agentID))
     }
+    // Возвращает `browserProfiles` для `WorkspaceBrowserService`.
     public func browserProfiles() async -> [WorkspaceBrowserProfileInfo] { await driver.browserProfiles() }
+    // Копирует данные для `copyCookies` с учётом `transfer`.
     public func copyCookies(_ transfer: WorkspaceCardContent.CookieTransfer) async throws -> Int { try await driver.copyCookies(transfer) }
+    // Начинает данные для `beginManual` с учётом `command`.
     public func beginManual(_ command: WorkspaceBrowserCommand, tabID: UUID) async throws { try await driver.beginManual(session: command.sessionKey, tabID: tabID) }
+    // Завершает данные для `endManual` с учётом `command`.
     public func endManual(_ command: WorkspaceBrowserCommand) async { await driver.endManual(session: command.sessionKey) }
+    // Подготавливает команду в текущем контексте.
     public func prepare(_ command: WorkspaceBrowserCommand) async throws -> WorkspaceBrowserBinding { try await driver.prepare(command) }
+    // Выполняет команду в текущем контексте.
     public func perform(_ command: WorkspaceBrowserCommand, binding: WorkspaceBrowserBinding) async throws -> WorkspaceBrowserResult {
         try _Concurrency.Task.checkCancellation()
         if command.scope.taskID != nil { scopes.insert(command.scope); observeTasks() }
         return try await withTaskCancellationHandler { try await driver.execute(command, binding: binding) }
         onCancel: { _Concurrency.Task { await self.driver.stop(scope: command.scope) } }
     }
+    // Наблюдает за `observeTasks`.
     private func observeTasks() {
         guard observation == nil else { return }
         observation = _Concurrency.Task { [weak self, repository] in
@@ -122,6 +137,7 @@ public actor WorkspaceBrowserService {
             }
         }
     }
+    // Сверяет задачи.
     private func reconcileTasks() async {
         guard !suspended else { return }
         guard let projection = try? await repository.taskExecutionProjection(identity: identity) else { return }
@@ -135,6 +151,7 @@ public actor WorkspaceBrowserService {
             if !active { await driver.stop(scope: scope); scopes.remove(scope) }
         }
     }
+    // Определяет браузер.
     public func resolve(invocationID: UUID, succeeded: Bool) async throws {
         guard let invocation = try await repository.record(OriV3.ToolInvocation.self, id: invocationID, workspaceID: identity.workspaceID),
               invocation.metadata.ownerId == identity.ownerID, invocation.state == .unknown, invocation.execution.executorDeviceId == identity.deviceID,
@@ -142,6 +159,8 @@ public actor WorkspaceBrowserService {
         try await WorkspacePermissionService(repository: repository, identity: identity).finish(commandID: UUID(), invocationID: invocationID,
             state: succeeded ? .succeeded : .failed, result: "{\"state\":\"verified_by_user\"}")
     }
+    // Выполняет действие `suspend` в `WorkspaceBrowserService`.
     public func suspend() async { suspended = true; observation?.cancel(); observation = nil; scopes.removeAll(); await driver.stop(scope: nil) }
+    // Возобновляет браузер.
     public func resume() { suspended = false }
 }

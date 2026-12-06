@@ -2,7 +2,7 @@
 
 Реализует Git-операции на файловой системе: чтение состояния и diff, изолированные рабочие каталоги, применение изменений и операции с удалённым репозиторием.
 
-[Исходник: `backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/git/LocalGitGateway.java`](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/git/LocalGitGateway.java)
+[Исходник: `backend/infrastructure/src/dev/ori/infrastructure/workspace/git/LocalGitGateway.java`](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/git/LocalGitGateway.java)
 
 Модуль: [infrastructure](../../../../../../../../README.md). Раздел: [Git и рабочие каталоги](index.md).
 

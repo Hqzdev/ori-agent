@@ -1,3 +1,5 @@
+// Хранит сведения, по которым внешнее действие можно показать пользователю перед подтверждением.
+
 import OriDomain
 import Foundation
 
@@ -6,6 +8,7 @@ struct WorkspaceExternalReview: Sendable {
     let repository: WorkspaceRepository
     let identity: WorkspaceIdentity
     let confirm: @Sendable (String, String) async throws -> Bool
+    // Запускает данные для `run` с учётом `call`.
     func run(call: ChatToolCall, context: WorkspaceToolContext, resource: String, content: WorkspaceCardContent,
              authorize: @Sendable () async throws -> Void,
              perform: @Sendable (WorkspaceCardResponse?) async throws -> ChatJSON) async throws -> ChatJSON {

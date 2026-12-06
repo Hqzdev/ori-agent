@@ -1,22 +1,28 @@
+// Определяет доступ к конкретной операции плагина по контексту выполнения.
+
 import OriDomain
 import Foundation
 
 /// Plugin connections grant tools on their own device to every workspace agent.
 public enum WorkspacePluginAccess {
+    // Проверяет условие `isActive` для `connection`.
     public static func isActive(_ connection: OriV3.Connection, deviceID: UUID, projection: WorkspaceProjection) -> Bool {
         connection.deviceId == deviceID && connection.state == .connected
             && !projection.conflicts.contains { !$0.resolved && $0.recordKind == "Connection" && $0.recordId == connection.metadata.id }
     }
 
+    // Проверяет условие `isActive` для `connection`.
     public static func isActive(_ connection: OriV3.McpConnection, deviceID: UUID, projection: WorkspaceProjection) -> Bool {
         isDeviceMCP(connection, deviceID: deviceID)
             && !projection.conflicts.contains { !$0.resolved && $0.recordKind == "McpConnection" && $0.recordId == connection.metadata.id }
     }
 
+    // Проверяет условие `isAppleActive` для `connection`.
     public static func isAppleActive(_ connection: OriV3.Connection, deviceID: UUID, projection: WorkspaceProjection) -> Bool {
         isActive(connection, deviceID: deviceID, projection: projection) && hasAppleGrant(connection, grants: projection.grants)
     }
 
+    // Отбирает подходящие элементы для `externalTools`.
     static func externalTools(_ pluginID: String?) -> Set<String> {
         guard let pluginID else { return [] }
         if let plugin = WorkspaceGooglePlugin(rawValue: pluginID) {
@@ -28,15 +34,18 @@ public enum WorkspacePluginAccess {
         return []
     }
 
+    // Проверяет условие `isDeviceMCP` для `connection`.
     static func isDeviceMCP(_ connection: OriV3.McpConnection, deviceID: UUID) -> Bool {
         connection.state == .connected && connection.endpoint == "device:" + deviceID.uuidString
     }
 
+    // Определяет результат `appleToolPrefix` по `pluginID`.
     static func appleToolPrefix(_ pluginID: String?) -> String? {
         guard let pluginID, pluginID.hasPrefix("apple."), pluginID.count > 6 else { return nil }
         return "apple_" + pluginID.dropFirst(6) + "_"
     }
 
+    // Проверяет, есть ли подключение.
     static func hasAppleGrant(_ connection: OriV3.Connection, grants: [OriV3.ApprovalGrant]) -> Bool {
         grants.contains {
             $0.kind == .rule && !$0.revoked && $0.resource == connection.metadata.id.uuidString
@@ -44,6 +53,7 @@ public enum WorkspacePluginAccess {
         }
     }
 
+    // Проверяет условие `permitsPreparation` для `toolID`.
     static func permitsPreparation(toolID: String, resource: String, in tx: WorkspaceTransaction) throws -> Bool {
         let parts = resource.split(separator: "/", maxSplits: 1)
         guard let first = parts.first, let id = UUID(uuidString: String(first)) else { return false }

@@ -1,3 +1,5 @@
+// Проверяет переходы состояния задачи в ходе выполнения.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -5,8 +7,11 @@ import Foundation
 private actor ServiceTaskModel: ChatModel {
     private(set) var count = 0
     private var held = true
+    // Обрабатывает `hold` с данными `value`.
     func hold(_ value: Bool) { held = value }
+    // Начинает задачу.
     private func begin() { count += 1 }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -22,12 +27,15 @@ private actor ServiceTaskModel: ChatModel {
 }
 
 @main struct VerifyTaskExecution {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String = "Unexpected task state") { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while try await !condition(), ContinuousClock.now < deadline { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out waiting for durable task state")
     }
+    // Запускает сценарий `VerifyTaskExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

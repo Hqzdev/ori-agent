@@ -1,3 +1,5 @@
+// Подготавливает воспроизводимые кадры интерфейса Mac для выбранных сценариев.
+
 import OriDesign
 import SwiftUI
 
@@ -9,6 +11,7 @@ struct MacRenderScenario {
     let configure: (AppState) -> Void
     let overlay: (AppState) -> AnyView?
 
+    // Собирает исходные данные для `MacRenderScenario`, включая `name`, `auth`, `configure`.
     init(_ name: String, auth: AuthScreen? = nil,
          configure: @escaping (AppState) -> Void = { _ in },
          overlay: @escaping (AppState) -> AnyView? = { _ in nil }) {
@@ -186,23 +189,27 @@ struct MacRenderScenario {
         return cases
     }
 
+    // Обрабатывает `completedTask` с данными `state`.
     private static func completedTask(_ state: AppState) {
         state.openTask(projectID: "tradr", taskID: "pnl")
         state.approve(projectID: "tradr", taskID: "pnl")
     }
 
+    // Очищает данные для `clearTaskThread` с учётом `state`.
     private static func clearTaskThread(_ state: AppState) {
         guard let project = state.projects.firstIndex(where: { $0.id == "tradr" }),
               let task = state.projects[project].tasks.firstIndex(where: { $0.id == "pnl" }) else { return }
         state.projects[project].tasks[task].thread = []
     }
 
+    // Обрабатывает `workConversation` с данными `state`.
     private static func workConversation(_ state: AppState) {
         state.openWorkChat()
         state.workChatDraft = "Помоги составить план на неделю"
         state.sendWorkChatMessage()
     }
 
+    // Определяет результат `modelPanel` по `choosing`.
     private static func modelPanel(choosing: Bool) -> ModelPickerPanel {
         ModelPickerPanel(options: ModelOption.options(from: ["Ori 1", "Ori 1 Mini"]),
                          selectedModel: .constant(""), effort: .constant(.high),

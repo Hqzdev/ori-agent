@@ -1,3 +1,5 @@
+// Наполняет режим предварительного просмотра примерами без обращения к данным аккаунта.
+
 import Foundation
 
 /// Embedded copy of fixtures/v3/presentation.json; loaded only by preview injection.

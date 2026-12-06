@@ -1,3 +1,5 @@
+// Связывает вызовы модели с инструментами, авторизацией и сохранением результатов.
+
 import OriDomain
 import Foundation
 
@@ -8,6 +10,8 @@ public struct WorkspaceToolContext: Sendable {
     public let agentID: UUID?
     public let connectionID: UUID?
     public let allowedToolIDs: Set<String>
+    // Собирает исходные данные для `WorkspaceToolContext`, включая `sourceMessageID`, `taskID`,
+    // `allowedToolIDs`.
     public init(sourceMessageID: UUID, taskID: UUID?, allowedToolIDs: Set<String>, agentID: UUID? = nil, connectionID: UUID? = nil, inlineCards: Bool = false) {
         self.inlineCards = inlineCards
         self.sourceMessageID = sourceMessageID; self.taskID = taskID; self.allowedToolIDs = allowedToolIDs
@@ -17,19 +21,28 @@ public struct WorkspaceToolContext: Sendable {
 
 public protocol WorkspaceToolExecuting: Sendable {
     var definitions: [ChatToolDefinition] { get }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition]
+    // Выполняет данные для `execute` с учётом `call`.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON
+    // Проверяет допустимость данные для `validate` с учётом `call`.
     func validate(_ call: ChatToolCall, definition: ChatToolDefinition) throws
+    // Определяет результат `preferredInitialTool` по `userRequest`, `context`.
     func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String?
+    // Определяет результат `invalidArgumentsResult` по `call`.
     func invalidArgumentsResult(for call: ChatToolCall) -> ChatJSON?
 }
 
 public extension WorkspaceToolExecuting {
+    // Определяет результат `preferredInitialTool` по `userRequest`, `context`.
     func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String? { nil }
+    // Определяет результат `invalidArgumentsResult` по `call`.
     func invalidArgumentsResult(for call: ChatToolCall) -> ChatJSON? { nil }
+    // Проверяет допустимость данные для `validate` с учётом `call`.
     func validate(_ call: ChatToolCall, definition: ChatToolDefinition) throws {
         try ToolArgumentValidator.validate(call.arguments, schema: definition.parameters)
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         definitions.filter { context.allowedToolIDs.contains($0.name) }
     }
@@ -43,12 +56,15 @@ public struct WorkspaceToolRegistry: Sendable {
     private let inlineCards: Bool
     private let restrictedToolIDs: Set<String>?
     private let beforeExecute: (@Sendable (ChatToolCall, WorkspaceToolContext) async throws -> Void)?
+    // Собирает исходные данные для `WorkspaceToolRegistry`, включая `providers`, `inlineCards`,
+    // `restrictedToolIDs`.
     public init(providers: [any WorkspaceToolExecuting], inlineCards: Bool = false, restrictedToolIDs: Set<String>? = nil,
                 beforeExecute: (@Sendable (ChatToolCall, WorkspaceToolContext) async throws -> Void)? = nil) throws {
         let names = providers.flatMap { $0.definitions.map(\.name) }
         guard Set(names).count == names.count else { throw WorkspaceToolError.invalidArguments }
         self.providers = providers; self.inlineCards = inlineCards; self.restrictedToolIDs = restrictedToolIDs; self.beforeExecute = beforeExecute
     }
+    // Отбирает подходящие элементы для `assignedToolIDs`.
     public func assignedToolIDs(configuration: OriV3.AgentConfigurationRevision?, projection: WorkspaceProjection, deviceID: UUID) -> Set<String> {
         guard let configuration else { return [] }
         var assigned = Set(configuration.toolIds)
@@ -69,18 +85,23 @@ public struct WorkspaceToolRegistry: Sendable {
         return assigned
     }
     public var inlineCardsEnabled: Bool { inlineCards }
+    // Получает результат `preferredInitialTool` через сервис с параметрами `userRequest`,
+    // `context`.
     public func preferredInitialTool(userRequest: String, context: WorkspaceToolContext, available: Set<String>) async throws -> String? {
         for provider in providers {
             if let name = try await provider.preferredInitialTool(userRequest: userRequest, context: context), available.contains(name) { return name }
         }
         return nil
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func definitions(allowed: Set<String>) -> [ChatToolDefinition] { providers.flatMap(\.definitions).filter { allowed.contains($0.name) && (restrictedToolIDs?.contains($0.name) ?? true) } }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         var result: [ChatToolDefinition] = []
         for provider in providers { result += try await provider.availableDefinitions(context: context) }
         return result.filter { restrictedToolIDs?.contains($0.name) ?? true }
     }
+    // Выполняет данные для `execute` с учётом `call`.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         guard context.allowedToolIDs.contains(call.name),
@@ -100,6 +121,7 @@ public struct WorkspaceToolRegistry: Sendable {
 }
 
 private enum ToolArgumentValidator {
+    // Проверяет входные данные по `value` и отклоняет неподходящие значения.
     static func validate(_ value: ChatJSON, schema: ChatJSON, depth: Int = 0) throws {
         guard depth <= 16, case .object(let spec) = schema, case .string(let type) = spec["type"] else { throw WorkspaceToolError.invalidArguments }
         if case .array(let choices) = spec["enum"], !choices.contains(value) { throw WorkspaceToolError.invalidArguments }

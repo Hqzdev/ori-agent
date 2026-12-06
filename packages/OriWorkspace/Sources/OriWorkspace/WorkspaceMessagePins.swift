@@ -1,3 +1,5 @@
+// Связывает записи закрепления с сообщениями в пределах разговора.
+
 import OriDomain
 import Foundation
 
@@ -14,14 +16,17 @@ final class WorkspaceMessagePinStore {
     private let database: SQLiteDatabase
     private static let prefix = "message-pin:"
 
+    // Создаёт `WorkspaceMessagePinStore` с переданными зависимостями для выполнения его операций.
     init(database: SQLiteDatabase) { self.database = database }
 
+    // Возвращает результат `states` для текущего состояния `WorkspaceMessagePinStore`.
     func states() throws -> [WorkspaceMessagePin] {
         try database.query("SELECT value FROM local_settings WHERE key LIKE 'message-pin:%'") {
             try WorkspaceCoding.decode(WorkspaceMessagePin.self, from: Data(SQLiteDatabase.text($0, 0).utf8))
         }.sorted { $0.messageID.uuidString < $1.messageID.uuidString }
     }
 
+    // Задаёт сообщение.
     func set(message: OriV3.Message, pinned: Bool, identity: WorkspaceIdentity) throws {
         let known = try states()
         if known.first(where: { $0.messageID == message.metadata.id })?.pinned == pinned { return }
@@ -31,7 +36,10 @@ final class WorkspaceMessagePinStore {
             pinned: pinned, counter: counter + 1, deviceID: identity.deviceID))
     }
 
+    // Объединяет закрепления устройств и выбирает актуальную версию по счётчику.
     func merge(_ incoming: [WorkspaceMessagePin], identity: WorkspaceIdentity) throws {
+        // В одном снимке допустимо одно состояние закрепления на сообщение. Повтор означал бы
+        // неоднозначное состояние.
         guard Set(incoming.map(\.messageID)).count == incoming.count else { throw WorkspaceSyncError.invalidSnapshot }
         let known = Dictionary(uniqueKeysWithValues: try states().map { ($0.messageID, $0) })
         for pin in incoming {
@@ -48,12 +56,15 @@ final class WorkspaceMessagePinStore {
                     guard old == pin else { throw WorkspaceSyncError.replayConflict }
                     continue
                 }
+                // При одинаковом счётчике устройства выбирают победителя одинаково, сравнивая
+                // свои идентификаторы.
                 guard pin.counter > old.counter || (pin.counter == old.counter && pin.deviceID.uuidString > old.deviceID.uuidString) else { continue }
             }
             try save(pin)
         }
     }
 
+    // Сохраняет данные для `save` с учётом `pin`.
     private func save(_ pin: WorkspaceMessagePin) throws {
         let data = try WorkspaceCoding.encode(pin)
         try database.execute("INSERT INTO local_settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

@@ -1,3 +1,5 @@
+// Даёт исправить подготовленные слайды перед сохранением результата.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI

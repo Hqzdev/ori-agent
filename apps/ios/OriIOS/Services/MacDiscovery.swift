@@ -1,3 +1,5 @@
+// Находит доступный Mac для сценария подключения с iPhone.
+
 import OriDesign
 import Foundation
 
@@ -10,6 +12,7 @@ final class MacDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @
     private var completion: CheckedContinuation<URL?, Never>?
     private var timeout: Task<Void, Never>?
 
+    // Ищет данные для `find` с учётом `installationId`.
     func find(installationId: String) async -> URL? {
         expectedInstallation = installationId
         return await withCheckedContinuation { continuation in
@@ -22,8 +25,10 @@ final class MacDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @
         }
     }
 
+    // Отменяет работу `MacDiscovery`.
     func cancel() { finish(nil) }
 
+    // Обрабатывает `netServiceBrowser` с данными `browser`, `service`.
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
         guard completion != nil, services.count < 16,
               service.name.hasPrefix("Ori " + expectedInstallation.prefix(8)) else { return }
@@ -32,6 +37,7 @@ final class MacDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @
         service.resolve(withTimeout: 3)
     }
 
+    // Обрабатывает `netServiceDidResolveAddress` с данными `service`.
     func netServiceDidResolveAddress(_ service: NetService) {
         guard let data = service.txtRecordData() else { return }
         let record = NetService.dictionary(fromTXTRecord: data)
@@ -42,8 +48,10 @@ final class MacDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @
         if let url = address.url { finish(url) }
     }
 
+    // Обрабатывает `netServiceBrowser` с данными `browser`, `errorDict`.
     func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) { finish(nil) }
 
+    // Завершает данные для `finish` с учётом `value`.
     private func finish(_ value: URL?) {
         guard let completion else { return }
         self.completion = nil

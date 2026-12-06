@@ -1,22 +1,27 @@
+// Связывает интерфейс подключения мессенджера с возможностями рабочего пространства.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
 import OriWorkspace
 import SwiftUI
 
-@MainActor protocol WorkspaceMessagingProviding { func messagingService() async throws -> WorkspaceMessagingService }
+@MainActor protocol WorkspaceMessagingProviding { /* Возвращает `messagingService` для `WorkspaceMessagingProviding`. */ func messagingService() async throws -> WorkspaceMessagingService }
 extension LocalWorkspaceService: WorkspaceMessagingProviding {
+    // Получает результат `messagingService` через сервис.
     func messagingService() async throws -> WorkspaceMessagingService {
         if let messaging { return messaging }; let identity = try await context()
         if let messaging { return messaging }
         let service = WorkspaceMessagingService(repository: repository, identity: identity, credentials: mcpCredentials); messaging = service; return service
     }
+    // Получает результат `messagingTools` через сервис.
     func messagingTools() async throws -> WorkspaceMessagingTools {
         let center = appleIntegrations.interactions
         return WorkspaceMessagingTools(service: try await messagingService(), repository: repository, identity: try await context()) { title, detail in try await center.confirm(title: title, details: detail) }
     }
 }
 extension WorkspaceAccountApplicationService: WorkspaceMessagingProviding {
+    // Получает результат `messagingService` через сервис.
     func messagingService() async throws -> WorkspaceMessagingService {
         guard let local = workspaceCommands as? LocalWorkspaceService else { throw WorkspaceServiceError.unavailable }; return try await local.messagingService()
     }
@@ -71,7 +76,9 @@ struct WorkspaceMessagingConnectView: View {
         URL(string: "blot-agent-ios:/plugins/" + provider.rawValue)!
         #endif
     }
+    // Перечитывает работу `WorkspaceMessagingConnectView`.
     private func reload() async { do { accounts = try await store.messagingCommands?.messagingService().accounts().filter { $0.provider == provider } ?? [] } catch { failure = WorkspaceFailureCopy.message(error) } }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     private func signIn() {
         perform { service in
             let authorization = try WorkspaceMessagingAuthorization(provider: provider, clientID: clientID, redirectURI: callback)
@@ -79,7 +86,9 @@ struct WorkspaceMessagingConnectView: View {
             try await service.connect(authorization, callback: result)
         }
     }
+    // Подключает результат операции `connectBot`.
     private func connectBot() { perform { service in try await service.connectSlackBot(botToken); botToken = "" } }
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: @escaping @MainActor (WorkspaceMessagingService) async throws -> Void) {
         guard !working, let commands = store.messagingCommands else { return }; working = true; failure = nil
         _Concurrency.Task {

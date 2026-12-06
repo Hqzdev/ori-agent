@@ -1,3 +1,5 @@
+// Предоставляет общие элементы ввода для форм приложений Ori.
+
 import SwiftUI
 
 public extension EnvironmentValues {
@@ -10,7 +12,9 @@ public struct OriTextFieldStyle: TextFieldStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.oriReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    // Создаёт `OriTextFieldStyle` с исходными настройками.
     public init() {}
+    // Формирует `_body` для показа на экране.
     public func _body(configuration: TextField<Self._Label>) -> some View {
         configuration.textFieldStyle(.plain)
             .padding(.horizontal, 14).padding(.vertical, 12)
@@ -30,7 +34,9 @@ public struct OriToggleStyle: ToggleStyle {
     private let showsLabel: Bool
     @Environment(\.oriReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    // Создаёт `OriToggleStyle` из `showsLabel`.
     public init(showsLabel: Bool = true) { self.showsLabel = showsLabel }
+    // Формирует представление `OriToggleStyle` из содержимого и состояния элемента управления.
     public func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 16) {
@@ -51,6 +57,7 @@ public struct OriToggleStyle: ToggleStyle {
 }
 
 public extension View {
+    // Формирует `oriChromeSurface` для показа на экране.
     func oriChromeSurface(cornerRadius: CGFloat = 22) -> some View {
         modifier(OriChromeSurface(radius: cornerRadius))
     }
@@ -60,6 +67,7 @@ private struct OriChromeSurface: ViewModifier {
     let radius: CGFloat
     @Environment(\.oriChatChrome) private var chat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    // Добавляет к переданному представлению поведение модификатора `OriChromeSurface`.
     func body(content: Content) -> some View {
         if chat && !reduceTransparency {
             content.glassEffect(.regular.interactive(), in: .rect(cornerRadius: radius))
@@ -72,7 +80,9 @@ private struct OriChromeSurface: ViewModifier {
 public struct OriDisclosureStyle: DisclosureGroupStyle {
     @Environment(\.oriReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    // Создаёт `OriDisclosureStyle` с исходными настройками.
     public init() {}
+    // Формирует представление `OriDisclosureStyle` из содержимого и состояния элемента управления.
     public func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { configuration.isExpanded.toggle() } label: {
@@ -93,8 +103,10 @@ public struct OriProgressStyle: ProgressViewStyle {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.oriReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    // Создаёт `OriProgressStyle` с исходными настройками.
     public init() {}
     private var size: CGFloat { controlSize == .mini ? 12 : controlSize == .small ? 16 : 22 }
+    // Формирует представление `OriProgressStyle` из содержимого и состояния элемента управления.
     public func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let fraction = configuration.fractionCompleted {

@@ -1,8 +1,12 @@
+// Проверяет состояние команд, которые клиент отправил и ещё ожидает подтвердить.
+
 import Foundation
 import Testing
 
 @testable import OriAPI
 
+// Проверяет, что реализация сохраняет состояние между действиями в сценарии
+// `commandKeepsOriginalIdentityAfterLostResponse`.
 @Test func commandKeepsOriginalIdentityAfterLostResponse() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -28,6 +32,8 @@ import Testing
             atPath: directory.appendingPathComponent(id.uuidString + ".json").path))
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `confirmedRejectionDoesNotBlockFollowingRecovery`.
 @Test func confirmedRejectionDoesNotBlockFollowingRecovery() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -47,12 +53,15 @@ import Testing
     #expect(rejected.first?.error.code == "version_conflict")
 }
 
+// Готовит тестовые данные `fixtureSession` для вызова проверяемого кода.
 private func fixtureSession() -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [CommandProtocolFixture.self]
     return URLSession(configuration: configuration)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `workspaceCommandsKeepOriginalPayloadAndIgnoreOldAccountRetry`.
 @MainActor @Test func workspaceCommandsKeepOriginalPayloadAndIgnoreOldAccountRetry() async throws {
     let session = fixtureSession()
     var client = BackendClient(baseURL: URL(string: "https://fixture.invalid/fail/")!, session: session)
@@ -75,6 +84,8 @@ private func fixtureSession() -> URLSession {
     #expect(commands.active.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `synchronizationReportsLostConnectionInsteadOfShowingStaleDataAsLive`.
 @Test func synchronizationReportsLostConnectionInsteadOfShowingStaleDataAsLive() async throws {
     let client = BackendClient(
         baseURL: URL(string: "https://fixture.invalid/fail/")!, session: fixtureSession())
@@ -88,9 +99,13 @@ private func fixtureSession() -> URLSession {
 }
 
 private final class CommandProtocolFixture: URLProtocol, @unchecked Sendable {
+    // Определяет, доступно ли действие `canInit` для `request`.
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "fixture.invalid" }
+    // Определяет результат `canonicalRequest` по `request`.
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    // Останавливает работу `CommandProtocolFixture`.
     override func stopLoading() {}
+    // Запускает работу `CommandProtocolFixture`.
     override func startLoading() {
         guard let url = request.url else { return }
         if url.path.hasPrefix("/fail/") {
@@ -117,6 +132,7 @@ private final class CommandProtocolFixture: URLProtocol, @unchecked Sendable {
             client?.urlProtocolDidFinishLoading(self)
         } catch { client?.urlProtocol(self, didFailWithError: error) }
     }
+    // Собирает представление `CommandProtocolFixture` для текущего состояния.
     private func body() -> Data {
         if let data = request.httpBody { return data }
         guard let stream = request.httpBodyStream else { return Data() }

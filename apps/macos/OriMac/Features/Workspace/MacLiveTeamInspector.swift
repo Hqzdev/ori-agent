@@ -1,3 +1,5 @@
+// Подставляет актуальные данные активного рабочего пространства в панель сведений.
+
 import OriWorkspace
 import OriDesign
 import OriDomain
@@ -53,9 +55,11 @@ struct MacLiveTeamInspector: View {
             }.scrollIndicators(.hidden)
         }
     }
+    // Открывает маршрут.
     private func navigate(_ route: WorkspaceRoute) {
         if let panelNavigation { panelNavigation.open(route) } else { store.navigate(route) }
     }
+    // Редактирует агента.
     private func editAgent(_ id: UUID) {
         store.selectAgent(id, destination: .editAgent, navigating: panelNavigation == nil)
         panelNavigation?.open(.editAgent)

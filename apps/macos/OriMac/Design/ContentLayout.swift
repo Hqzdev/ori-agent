@@ -1,3 +1,5 @@
+// Задаёт общие правила размещения содержимого и заголовков в окне.
+
 import OriDesign
 import SwiftUI
 
@@ -32,6 +34,7 @@ struct PageContent<Content: View>: View {
 private struct ComposerPlacement: ViewModifier {
     let hasPet: Bool
 
+    // Добавляет к переданному представлению поведение модификатора `ComposerPlacement`.
     func body(content: Content) -> some View {
         ContentColumn { content }
             .padding(.top, hasPet ? K.composerPetClearance : 0)
@@ -40,6 +43,7 @@ private struct ComposerPlacement: ViewModifier {
 }
 
 extension View {
+    // Формирует `composerPlacement` для показа на экране.
     func composerPlacement(hasPet: Bool = false) -> some View {
         modifier(ComposerPlacement(hasPet: hasPet))
     }

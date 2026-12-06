@@ -1,3 +1,5 @@
+// Связывает запуск навыка с его входными данными и результатом.
+
 import OriDomain
 import Foundation
 
@@ -5,7 +7,9 @@ import Foundation
 public struct WorkspaceSkillRunService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceSkillRunService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Запускает идентификатор команды.
     public func run(commandID: UUID, skillID: UUID, revisionID: UUID? = nil, agentID: UUID,
                     values: [String: String], conversationID: UUID? = nil, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable {

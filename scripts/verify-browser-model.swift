@@ -1,3 +1,5 @@
+// Проверяет данные, которыми браузерный инструмент обменивается с моделью.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -6,16 +8,21 @@ import WebKit
 
 private actor BrowserModelCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 private struct BrowserVerificationModel: ChatModel {
     let origin: String
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             do {
                 let results = request.messages.filter { $0.role == "tool" }
+                // Возвращает результат при наличии данных.
                 func result(_ name: String) -> [String: ChatJSON]? {
                     guard let message = results.last(where: { $0.name == name }), let value = try? JSONDecoder().decode(ChatJSON.self, from: Data(message.content.utf8)), case .object(let fields) = value else { return nil }; return fields
                 }
@@ -39,6 +46,7 @@ private struct BrowserVerificationModel: ChatModel {
 }
 @MainActor
 enum BrowserModelVerification {
+    // Запускает данные для `run` с учётом `origin`.
     static func run(origin: String, directory: URL, automatic: Bool = false) async throws {
         let database = directory.appendingPathComponent("model.sqlite")
         let repository = try WorkspaceRepository(url: database), identity = try await repository.localIdentity()
@@ -73,6 +81,7 @@ enum BrowserModelVerification {
         print("PASS: chat → actual WebKit → DOM → exact confirmation → durable invocation → model result")
     }
 
+    // Обрабатывает `selectedTab` с данными `origin`, `directory`.
     static func selectedTab(origin: String, directory: URL, group: Bool, automatic: Bool = false) async throws {
         let scenarioDirectory = directory.appendingPathComponent((automatic ? "auto-" : "") + (group ? "group-selected" : "direct-selected"), isDirectory: true)
         let database = scenarioDirectory.appendingPathComponent("workspace.sqlite")
@@ -97,6 +106,7 @@ enum BrowserModelVerification {
             guard ContinuousClock.now < deadline else { throw WorkspaceBrowserError.timeout }
             try await _Concurrency.Task.sleep(for: .milliseconds(20))
         }
+        // Готовит запрос вопроса и передаёт его обработчику диалога.
         func ask() async throws {
             let id = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: chat, content: "Посмотри, я открыл сайт, ты его видишь?")
             let source = try await repository.record(OriV3.Message.self, id: id, workspaceID: identity.workspaceID)!
@@ -119,6 +129,7 @@ enum BrowserModelVerification {
 }
 
 private struct SelectedBrowserVerificationModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let systems = request.messages.filter { $0.role == "system" }.map(\.content).joined(separator: "\n")

@@ -1,3 +1,5 @@
+// Разделяет список MCP-серверов, параметры подключения и настройки доступа.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -11,6 +13,7 @@ struct WorkspaceMCPSettingsView: View {
     @State private var busy = false
     @State private var resolving: OriV3.ToolInvocation?
     private var russian: Bool { store.language == "ru" }
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { russian ? ru : en }
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -55,10 +58,12 @@ struct WorkspaceMCPSettingsView: View {
                 Button(text("Отмена", "Cancel"), role: .cancel) { resolving = nil }
             }
     }
+    // Отбирает подходящие элементы для `unknown`.
     private func unknown(_ id: UUID) -> [OriV3.ToolInvocation] {
         let actions = Set((store.snapshot.preparedActions ?? []).filter { $0.resource == id.uuidString && $0.toolId.hasPrefix("mcp_") }.map(\.metadata.id))
         return (store.snapshot.toolInvocations ?? []).filter { $0.state == .unknown && $0.execution.executorDeviceId == store.snapshot.localDeviceID && actions.contains($0.preparedActionId) }
     }
+    // Перечитывает настройки.
     private func reload() async {
         do {
             guard let commands = store.mcpCommands else { return }
@@ -66,6 +71,7 @@ struct WorkspaceMCPSettingsView: View {
             try await store.refreshMCP()
         } catch { self.error = error.localizedDescription }
     }
+    // Сверяет настройки.
     private func reconcile(_ succeeded: Bool) {
         guard let invocation = resolving, let commands = store.mcpCommands else { return }; resolving = nil; busy = true
         _Concurrency.Task {
@@ -99,6 +105,7 @@ struct WorkspaceMCPEditor: View {
     @State private var error: String?
     @State private var busy = false
     @State private var removing = false
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { russian ? ru : en }
     var body: some View {
         NavigationStack {
@@ -146,6 +153,7 @@ struct WorkspaceMCPEditor: View {
         #endif
         .interactiveDismissDisabled(busy)
     }
+    // Выполняет рабочий запуск.
     private func perform(_ work: @escaping @MainActor (WorkspaceMCPService) async throws -> Void) {
         guard !busy, let commands else { return }; busy = true; error = nil
         _Concurrency.Task {
@@ -155,6 +163,7 @@ struct WorkspaceMCPEditor: View {
             catch { self.error = (error as? MCPError)?.localizedDescription ?? text("Не удалось выполнить операцию MCP. Проверьте параметры и доступ.", "MCP operation failed. Check settings and access.") }
         }
     }
+    // Проверяет результат операции `inspect`.
     private func inspect() {
         perform { service in
             var input = configuration
@@ -166,6 +175,7 @@ struct WorkspaceMCPEditor: View {
             inspection = result; tools = result.tools
         }
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         perform { service in
             if let initial { try await service.setAccess(id: initial.id, selectedTools: selected) }
@@ -173,6 +183,7 @@ struct WorkspaceMCPEditor: View {
             dismiss()
         }
     }
+    // Обновляет работу `WorkspaceMCPEditor`.
     private func refresh() {
         guard let initial else { return }
         perform { service in
@@ -180,6 +191,7 @@ struct WorkspaceMCPEditor: View {
             tools = try await service.access().first { $0.id == initial.id }?.tools ?? []
         }
     }
+    // Отключает результат операции `disconnect`.
     private func disconnect() {
         guard let initial else { return }
         perform { service in try await service.disconnect(id: initial.id); dismiss() }

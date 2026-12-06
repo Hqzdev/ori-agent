@@ -1,3 +1,5 @@
+// Определяет данные, которыми ядро обменивается с исполнителем нативных команд.
+
 import Foundation
 
 public enum NativeExecutionError: Error, Equatable, Sendable, LocalizedError {
@@ -26,6 +28,7 @@ public enum NativeExecutionError: Error, Equatable, Sendable, LocalizedError {
         case .gitFailed: "gitFailed"
         }
     }
+    // Возвращает удалённый источник по `text`.
     static func remote(_ text: String) -> NativeExecutionError {
         let fields = text.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         switch fields.first.map(String.init) {
@@ -50,11 +53,13 @@ public struct NativeCommand: Codable, Equatable, Sendable {
     public let arguments: [String]
     public let environment: [String: String]
     public let timeout: Int
+    // Собирает исходные данные для `NativeCommand`, включая `id`, `projectID`, `root`.
     public init(id: UUID = UUID(), projectID: UUID, root: String, directory: String = ".", executable: String,
                 arguments: [String] = [], environment: [String: String] = [:], timeout: Int = 120) {
         self.id = id; self.projectID = projectID; self.root = root; self.directory = directory; self.executable = executable
         self.arguments = arguments; self.environment = environment; self.timeout = timeout
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     public func validate() throws {
         guard root.hasPrefix("/"), !root.contains("\0"), !directory.hasPrefix("/"), !directory.contains("\0"),
               executable.hasPrefix("/"), !executable.contains("\0"), executable.utf8.count <= 4096,
@@ -89,16 +94,20 @@ public struct NativeRequest: Codable, Sendable {
     public let operation: Operation
     public let command: NativeCommand
     public let parameters: [String: String]
+    // Создаёт `NativeRequest` с указанными значениями `operation`, `command`, `parameters`.
     public init(_ operation: Operation, command: NativeCommand, parameters: [String: String] = [:]) {
         self.operation = operation; self.command = command; self.parameters = parameters
     }
 }
 
 public protocol NativeExecuting: Sendable {
+    // Запрашивает запрос.
     func request(_ request: NativeRequest) async throws -> ChatJSON
+    // Останавливает работу `NativeExecuting`.
     func stopAll() async
 }
 
 extension NativeProcessSnapshot {
+    // Возвращает JSON.
     func json() throws -> ChatJSON { try JSONDecoder().decode(ChatJSON.self, from: WorkspaceCoding.encode(self)) }
 }

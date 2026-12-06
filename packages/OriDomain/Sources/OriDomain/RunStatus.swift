@@ -1,3 +1,5 @@
+// Определяет состояния запуска, на которые опирается клиент.
+
 public enum RunStatus: String, Codable, CaseIterable, Sendable {
     case draft = "DRAFT"
     case planning = "PLANNING"

@@ -1,3 +1,5 @@
+// Показывает изменения файла из результата работы агента и позволяет открыть подробное сравнение.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
@@ -73,6 +75,7 @@ struct WorkspaceFileChangeCard: View {
         guard let change else { return ru ? "Изменения файла" : "File changes" }
         return (change.created ? (ru ? "Создан " : "Created ") : (ru ? "Изменён " : "Edited ")) + (change.path as NSString).lastPathComponent
     }
+    // Выполняет действие `undo` в `WorkspaceFileChangeCard`.
     private func undo() async {
         guard !saving, !undone, let files = store.fileCommands else { return }
         saving = true; failure = nil; defer { saving = false }
@@ -114,6 +117,7 @@ struct WorkspaceFileDifferenceView: View {
         }.padding(22).frame(minWidth: 380, idealWidth: 700, minHeight: 360, idealHeight: 560)
             .background(WorkspaceStyle.canvas).workspacePanelControls()
     }
+    // Формирует `textBlock` для показа на экране.
     private func textBlock(_ title: String, text: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.callout.weight(.medium)).foregroundStyle(color)

@@ -1,3 +1,5 @@
+// Отображает карточки действий и результатов по данным текущего разговора.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -115,7 +117,9 @@ struct WorkspaceConversationCardView: View {
         if active, case .command = content { return .orange }
         return .secondary
     }
+    // Возвращает текст по `russian`.
     private func text(_ russian: String, _ english: String) -> String { ru ? russian : english }
+    // Показывает шапку в нужной части интерфейса.
     private func header(_ content: WorkspaceCardContent) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             if case .slack = content { Image("PluginSlack").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true) }
@@ -166,6 +170,7 @@ struct WorkspaceConversationCardView: View {
         return text("Истекло", "Expired")
     }
 
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func contents(_ content: WorkspaceCardContent) -> some View {
         switch content {
         case .email(let draft):
@@ -353,6 +358,7 @@ struct WorkspaceConversationCardView: View {
         }
     }
 
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func takeoverActions(_ handoff: WorkspaceCardContent.Takeover) -> some View {
         if card.executorDeviceId == store.snapshot.localDeviceID {
             primary(text("Открыть браузер", "Take over")) {
@@ -363,6 +369,7 @@ struct WorkspaceConversationCardView: View {
         secondaryButton(text("Я закончил", "I'm done"), action: "done")
         secondaryButton(text("Пропустить", "Skip"), action: "skip")
     }
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func taskActions(_ result: WorkspaceCardContent.TaskResult) -> some View {
         if let url = result.pullRequestURL, url.scheme == "https" { primary(text("Открыть PR", "View PR"), requiresPending: false) { store.openBrowserURL(url) } }
         if result.branch != nil || !result.files.isEmpty {
@@ -395,10 +402,12 @@ struct WorkspaceConversationCardView: View {
         return (URL(fileURLWithPath: app), URL(fileURLWithPath: project.repositoryPath))
     }
     #endif
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func credentialActions(_ credential: WorkspaceCardContent.Credential) -> some View {
         SecureField(credential.name, text: $secret).textFieldStyle(.plain).privacySensitive().padding(10).background(field, in: RoundedRectangle(cornerRadius: 14))
         primary(text("Сохранить защищённо", "Save securely")) { saveSecret() }.fixedSize().disabled(secret.isEmpty || card.executorDeviceId != store.snapshot.localDeviceID)
     }
+    // Формирует карточку для показа на экране.
     private func cookieDomains(_ transfer: WorkspaceCardContent.CookieTransfer) -> some View {
         let source = store.browser?.profiles.first { $0.id == transfer.sourceProfileID }?.name ?? text("Исходный профиль", "Source profile")
         let destination = store.browser?.profiles.first { $0.id == transfer.destinationProfileID }?.name ?? text("Целевой профиль", "Destination profile")
@@ -418,12 +427,15 @@ struct WorkspaceConversationCardView: View {
             }
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(field, in: RoundedRectangle(cornerRadius: 14))
     }
+    // Определяет результат `purchaseAmount` по `minor`, `currency`.
     private func purchaseAmount(_ minor: Int, currency: String) -> String {
         (Double(minor) / 100).formatted(.currency(code: currency))
     }
+    // Формирует карточку для показа на экране.
     private func price(_ name: String, _ price: String) -> some View {
         HStack { Text(name); Spacer(); Text(price).foregroundStyle(.secondary) }
     }
+    // Показывает письмо в нужной части интерфейса.
     private func mail(_ draft: WorkspaceCardContent.MailDraft, editing: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             mailField(text("От", "From"), draft.sender); Divider()
@@ -438,12 +450,15 @@ struct WorkspaceConversationCardView: View {
             }
         }.padding(12).background(field, in: RoundedRectangle(cornerRadius: 14))
     }
+    // Определяет результат `mailBinding` по `key`.
     private func mailBinding(_ key: WritableKeyPath<WorkspaceCardContent.MailDraft, String>) -> Binding<String> {
         Binding(get: { editedMail?[keyPath: key] ?? "" }, set: { editedMail?[keyPath: key] = $0 })
     }
+    // Формирует карточку для показа на экране.
     private func mailField(_ title: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 12) { Text(title).foregroundStyle(.secondary); Text(value).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
     }
+    // Формирует карточку для показа на экране.
     private func primary(_ title: String, requiresPending: Bool = true, perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
             Text(title).font(cardFont).padding(.horizontal, 8).frame(minHeight: minimumHeight)
@@ -457,6 +472,7 @@ struct WorkspaceConversationCardView: View {
         30
         #endif
     }
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func buttons(primary title: String, action: String, secondary: String, secondaryAction: String) -> some View {
         if active {
             ViewThatFits(in: .horizontal) {
@@ -465,11 +481,13 @@ struct WorkspaceConversationCardView: View {
             }
         }
     }
+    // Формирует карточку для показа на экране.
     private func secondaryButton(_ title: String, action: String) -> some View {
         Button { respond(action) } label: {
             Text(title).padding(.horizontal, 6).frame(minHeight: minimumHeight)
         }.buttonStyle(WorkspaceButtonStyle(.secondary)).buttonBorderShape(.capsule).foregroundStyle(WorkspaceStyle.ink).disabled(submitting)
     }
+    // Возвращает ответ действие.
     private func respond(_ action: String, value: String? = nil) {
         guard active, !submitting, let commands = store.cardCommands else { return }
         submitting = true; failure = nil
@@ -479,6 +497,7 @@ struct WorkspaceConversationCardView: View {
             catch { failure = text("Не удалось сохранить. Проверьте актуальное состояние и повторите.", "Couldn't save. Check the current state and try again.") }
         }
     }
+    // Сохраняет секрет.
     private func saveSecret() {
         guard active, !submitting, let commands = store.cardCommands else { return }
         submitting = true; failure = nil
@@ -489,6 +508,7 @@ struct WorkspaceConversationCardView: View {
             catch { failure = text("Не удалось сохранить ключ. Введите его снова.", "Couldn't save the key. Enter it again.") }
         }
     }
+    // Подбирает заголовок для отображения с учётом `content`.
     private func title(_ content: WorkspaceCardContent) -> String {
         switch content {
         case .email: text("Черновик письма", "Email draft")
@@ -513,6 +533,7 @@ struct WorkspaceConversationCardView: View {
         case .mailFailure: text("Письмо не отправлено", "Email wasn't sent")
         }
     }
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func mailActions(_ draft: WorkspaceCardContent.MailDraft) -> some View {
         primary(text("Отправить", "Send")) {
             guard let raw = try? JSONEncoder().encode(editedMail ?? draft) else { return }
@@ -520,10 +541,12 @@ struct WorkspaceConversationCardView: View {
         }
         secondaryButton(text("Удалить черновик", "Discard"), action: "discard")
     }
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func slackActions(_ draft: WorkspaceCardContent.SlackDraft) -> some View {
         primary(text("Отправить сообщение", "Send message")) { respond("send", value: editedSlack ?? draft.body) }
         secondaryButton(text("Удалить", "Discard"), action: "discard")
     }
+    // Готовит запрос действия.
     @ViewBuilder private func questionActions(_ question: WorkspaceCardContent.Question) -> some View {
         if question.allowsCustomAnswer {
             TextField(text("Введите свой ответ", "Type your own answer"), text: $custom, axis: .vertical).lineLimit(1...6)
@@ -534,6 +557,7 @@ struct WorkspaceConversationCardView: View {
         primary(text("Ответить", "Submit")) { respond("submit", value: selection ?? custom.trimmingCharacters(in: .whitespacesAndNewlines)) }
             .fixedSize().disabled((selection ?? custom.trimmingCharacters(in: .whitespacesAndNewlines)).isEmpty)
     }
+    // Формирует карточку для показа на экране.
     private func pluginRow(_ plugin: WorkspaceCardContent.Plugin) -> some View {
         let connection = store.snapshot.mcpConnections.first { $0.metadata.id == plugin.connectionID }
         return Button { store.navigate(.mcp) } label: {
@@ -553,6 +577,7 @@ struct WorkspaceConversationCardView: View {
             }.contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityHint(text("Открыть настройки подключения", "Open connection settings"))
     }
+    // Подбирает подпись подключения для переданного состояния.
     private func connectionTitle(_ state: OriV3.ConnectionState?) -> String {
         switch state {
         case .connected: text("Подключено", "Connected")
@@ -562,6 +587,7 @@ struct WorkspaceConversationCardView: View {
         case .disconnected, nil: text("Добавлено · требуется подключение", "Added · connection required")
         }
     }
+    // Формирует карточку для показа на экране.
     @ViewBuilder private func commandButtons(_ command: WorkspaceCardContent.Command) -> some View {
         primary(action?.toolId == "browser_type" ? text("Ввести", "Enter text") : text("Разрешить", "Allow")) { respond("allow") }
         if command.ruleScope != nil { secondaryButton(text("Всегда разрешать", "Always allow"), action: "allow_rule") }

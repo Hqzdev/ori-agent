@@ -1,3 +1,5 @@
+// Показывает подписку и лимиты выбранного аккаунта по данным сервиса оплаты.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -6,7 +8,7 @@ import SwiftUI
 import AppKit
 #endif
 
-@MainActor protocol WorkspaceBillingProviding { func billingClient() -> WorkspaceBillingClient }
+@MainActor protocol WorkspaceBillingProviding { /* Возвращает `billingClient` для `WorkspaceBillingProviding`. */ func billingClient() -> WorkspaceBillingClient }
 extension WorkspaceAccountApplicationService: WorkspaceBillingProviding {}
 
 struct WorkspaceBillingView: View {

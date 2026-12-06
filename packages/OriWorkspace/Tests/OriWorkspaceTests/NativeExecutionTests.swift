@@ -1,8 +1,11 @@
+// Проверяет результаты локального исполнения при контролируемых входных данных и ограничениях.
+
 #if os(macOS)
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Получает результат `nativeWait` через сервис с параметрами `engine`, `command`.
 private func nativeWait(_ engine: NativeProcessEngine, _ command: NativeCommand) async throws -> NativeProcessSnapshot {
     _ = try await engine.start(command)
     let deadline = ContinuousClock.now.advanced(by: .seconds(8))
@@ -14,6 +17,8 @@ private func nativeWait(_ engine: NativeProcessEngine, _ command: NativeCommand)
     _ = try? await engine.stop(command.id); throw NativeExecutionError.unavailable
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeProcessesCaptureBothStreamsBoundOutputAndTerminateGroups`.
 @Test func nativeProcessesCaptureBothStreamsBoundOutputAndTerminateGroups() async throws {
     let engine = NativeProcessEngine(), project = UUID()
     let command = NativeCommand(projectID: project, root: "/private/tmp", executable: "/bin/sh", arguments: ["-c", "printf hello; printf problem >&2"])
@@ -33,6 +38,7 @@ private func nativeWait(_ engine: NativeProcessEngine, _ command: NativeCommand)
     #expect(try await engine.status(cancel.id).state == .canceled)
 }
 
+// Проверяет ожидаемое поведение в сценарии `nativeFilesRejectEscapesSymlinksAndStaleWrites`.
 @Test func nativeFilesRejectEscapesSymlinksAndStaleWrites() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -54,6 +60,7 @@ private struct NativeGitFixture {
     let engine = NativeProcessEngine()
     let project = UUID()
     var command: NativeCommand { .init(projectID: project, root: folder.path, executable: "/usr/bin/git") }
+    // Создаёт `NativeGitFixture` и подготавливает его начальное состояние.
     init() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         _ = try await run(["init", "-b", "mac/test"])
@@ -61,6 +68,7 @@ private struct NativeGitFixture {
         try Data("first\n".utf8).write(to: folder.appendingPathComponent("a.txt")); try Data("user\n".utf8).write(to: folder.appendingPathComponent("b.txt"))
         _ = try await run(["add", "."]); _ = try await run(["commit", "-m", "Initial"])
     }
+    // Запускает данные для `run` с учётом `args`.
     func run(_ args: [String]) async throws -> String {
         let result = try await nativeWait(engine, .init(projectID: project, root: folder.path, executable: "/usr/bin/git", arguments: args,
             environment: ["PATH": "/usr/bin:/bin", "HOME": folder.path, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"]))
@@ -68,6 +76,8 @@ private struct NativeGitFixture {
     }
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `nativeGitCommitFreezesContentAndPreservesUnrelatedStagedChanges`.
 @Test func nativeGitCommitFreezesContentAndPreservesUnrelatedStagedChanges() async throws {
     let f = try await NativeGitFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     try Data("task\n".utf8).write(to: f.folder.appendingPathComponent("a.txt"))
@@ -83,6 +93,8 @@ private struct NativeGitFixture {
     #expect(try await f.run(["diff", "--", "a.txt"]).isEmpty)
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `nativeGitRejectsChangedPreparationAndProtectedBranches`.
 @Test func nativeGitRejectsChangedPreparationAndProtectedBranches() async throws {
     let f = try await NativeGitFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     try Data("task".utf8).write(to: f.folder.appendingPathComponent("a.txt"))
@@ -94,6 +106,8 @@ private struct NativeGitFixture {
     await #expect(throws: NativeExecutionError.accessDenied) { _ = try await service.perform(.gitPrepareCommit, command: f.command, parameters: ["paths": "[\"a.txt\"]", "message": "No"] ) }
 }
 
+// Проверяет, что реализация выбирает нужную ветку обработки в сценарии
+// `nativeGitPushUsesExactPreparedCommitAndReconcilesLocalRemote`.
 @Test func nativeGitPushUsesExactPreparedCommitAndReconcilesLocalRemote() async throws {
     let f = try await NativeGitFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let remote = f.folder.appendingPathComponent("remote.git")
@@ -110,6 +124,8 @@ private struct NativeGitFixture {
     #expect(restored.mcpFields["state"] == .string("succeeded"))
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeStopAlsoTerminatesAnObservedChildInAnotherProcessGroup`.
 @Test func nativeStopAlsoTerminatesAnObservedChildInAnotherProcessGroup() async throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -126,6 +142,8 @@ private struct NativeGitFixture {
     #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("escaped").path))
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeExecutorEnforcesFourProcessLimitAndReportsMissingTools`.
 @Test func nativeExecutorEnforcesFourProcessLimitAndReportsMissingTools() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -142,6 +160,8 @@ private struct NativeGitFixture {
     await fresh.stopAll()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `nativeCommitAndPushCanTargetTaskBranchWithoutChangingUserCheckoutOrIndex`.
 @Test func nativeCommitAndPushCanTargetTaskBranchWithoutChangingUserCheckoutOrIndex() async throws {
     let f = try await NativeGitFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     _ = try await f.run(["branch", "-m", "main"])

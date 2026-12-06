@@ -1,3 +1,5 @@
+// Хранит данные, необходимые для представления рабочего разговора.
+
 import OriDesign
 import Foundation
 import Observation
@@ -5,6 +7,7 @@ import OriAPI
 
 struct WorkChatMessage: Identifiable {
     let id: UUID
+    // Создаёт `WorkChatMessage` с указанными значениями `id`, `text`, `fromUser`.
     init(id: UUID = UUID(), text: String, fromUser: Bool) { self.id = id; self.text = text; self.fromUser = fromUser }
     let text: String
     let fromUser: Bool
@@ -35,6 +38,7 @@ final class WorkChatSession: Identifiable {
     private var observation: _Concurrency.Task<Void, Never>?
     private(set) var canRetry = false
 
+    // Собирает исходные данные для `WorkChatSession`, включая `id`, `title`, `projectID`.
     init(id: String = UUID().uuidString, title: String, projectID: String? = nil,
          messages: [WorkChatMessage] = [], assistant: AssistantProfile? = nil) {
         self.id = id
@@ -44,6 +48,7 @@ final class WorkChatSession: Identifiable {
         self.assistant = assistant
     }
 
+    // Отправляет текст.
     func send(_ text: String) {
         guard !isSending else { return }
         isSending = true
@@ -78,6 +83,7 @@ final class WorkChatSession: Identifiable {
         }
     }
 
+    // Загружает историю.
     func loadHistory() async throws {
         guard let backendID else { return }
         try await refreshMessages(backendID)
@@ -90,6 +96,7 @@ final class WorkChatSession: Identifiable {
         }
     }
 
+    // Отменяет сеанс.
     func cancel() {
         guard let generationID, isSending else { return }
         Task {
@@ -98,6 +105,7 @@ final class WorkChatSession: Identifiable {
         }
     }
 
+    // Повторяет сеанс.
     func retry() {
         guard let generationID, canRetry, !isSending else { return }
         isSending = true; error = nil
@@ -113,8 +121,10 @@ final class WorkChatSession: Identifiable {
         }
     }
 
+    // Останавливает работу `WorkChatSession`.
     func stopObserving() { observation?.cancel(); observation = nil }
 
+    // Следит за изменениями `id` и передаёт их подписчику.
     private func observeGeneration(_ id: UUID) async {
         canRetry = false
         while !Task.isCancelled {
@@ -138,6 +148,7 @@ final class WorkChatSession: Identifiable {
         }
     }
 
+    // Обновляет сообщения.
     private func refreshMessages(_ id: UUID) async throws {
         let rows = try await BackendRuntime.shared.client.records("MESSAGE", parentId: id, as: MessageValue.self)
         messages = rows.sorted { $0.data.ordinal < $1.data.ordinal }.map { WorkChatMessage(id: $0.id, text: $0.data.content, fromUser: $0.data.role == "user") }
@@ -146,6 +157,7 @@ final class WorkChatSession: Identifiable {
     private nonisolated struct MessageValue: Codable, Sendable { let role: String; let content: String; let ordinal: Int64 }
     private nonisolated struct GenerationValue: Codable, Sendable { let status: String; let error: String? }
 
+    // Переименовывает заголовок.
     func rename(_ title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
@@ -169,12 +181,14 @@ final class WorkChatState {
     private(set) var expandedProjectID: String?
     var draft = ""
 
+    // Создаёт `WorkChatState` с указанными значениями `projects`, `sessions`.
     init(projects: [WorkChatProject] = [], sessions: [WorkChatSession] = []) {
         self.projects = projects
         self.sessions = sessions
         expandedProjectID = projects.first?.id
     }
 
+    // Загружает состояние.
     func load() async throws {
         nonisolated struct ConversationValue: Codable, Sendable { let title: String; let mode: String; let archived: Bool }
         let client = BackendRuntime.shared.client
@@ -188,6 +202,7 @@ final class WorkChatState {
         updateProjects(try await client.records("PROJECT", as: BackendJSON.self))
     }
 
+    // Обновляет проекты.
     func updateProjects(_ rows: [WorkspaceRow]) {
         projects = rows.filter { !$0.data.flag("archived") }.map {
             WorkChatProject(id: $0.id.uuidString, name: $0.data.text("name"))
@@ -197,28 +212,34 @@ final class WorkChatState {
         }
     }
 
+    // Регистрирует проект.
     func registerProject(id: String, name: String) {
         guard !projects.contains(where: { $0.id == id }) else { return }
         projects.append(WorkChatProject(id: id, name: name))
     }
 
+    // Очищает состояние.
     func clear() { sessions.forEach { $0.stopObserving() }; sessions = []; projects = []; selectedProjectID = nil; expandedProjectID = nil; draft = "" }
 
     var selectedProject: WorkChatProject? { projects.first { $0.id == selectedProjectID } }
 
+    // Выбирает проект.
     func selectProject(_ id: String?) {
         guard id == nil || projects.contains(where: { $0.id == id }) else { return }
         selectedProjectID = id
     }
 
+    // Переключает проект.
     func toggleProject(_ id: String) {
         guard projects.contains(where: { $0.id == id }) else { return }
         expandedProjectID = expandedProjectID == id ? nil : id
         selectedProjectID = id
     }
 
+    // Возвращает сеанс при наличии данных.
     func session(_ id: String) -> WorkChatSession? { sessions.first { $0.id == id } }
 
+    // Создаёт текст.
     func create(_ text: String) -> WorkChatSession {
         let session = WorkChatSession(title: String(text.prefix(80)), projectID: selectedProjectID)
         session.send(text)
@@ -227,16 +248,19 @@ final class WorkChatState {
         return session
     }
 
+    // Создаёт состояние.
     func create(assistant: AssistantProfile) -> WorkChatSession {
         let session = WorkChatSession(title: assistant.name, projectID: selectedProjectID, assistant: assistant)
         sessions.insert(session, at: 0)
         return session
     }
 
+    // Добавляет сеанс.
     func add(_ session: WorkChatSession) { sessions.insert(session, at: 0) }
 }
 
 extension AppState {
+    // Открывает данные для `openAssistantChat` с учётом `assistant`.
     func openAssistantChat(_ assistant: AssistantProfile) {
         openWorkChat(workChat.create(assistant: assistant).id)
     }
@@ -253,6 +277,7 @@ extension AppState {
         }
     }
 
+    // Открывает данные для `openWorkChat` с учётом `id`.
     func openWorkChat(_ id: String? = nil) {
         if let id, workChat.session(id) == nil { return }
         if let id { shell.markRead("chat:" + id) }
@@ -262,17 +287,20 @@ extension AppState {
         if id != nil { shell.lastWorkChat = workRoute }
     }
 
+    // Открывает данные для `openWorkChatProject` с учётом `id`.
     func openWorkChatProject(_ id: String) {
         guard workChat.projects.contains(where: { $0.id == id }) else { return }
         workChat.toggleProject(id)
         openWorkChat()
     }
 
+    // Открывает работу `AppState`.
     func openQuickChat() {
         workChat.selectProject(nil)
         openWorkChat()
     }
 
+    // Отправляет результат операции `sendWorkChatMessage`.
     func sendWorkChatMessage() {
         let text = workChatDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }

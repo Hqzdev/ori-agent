@@ -1,9 +1,12 @@
+// Готовит каталог доступных шаблонов агентов для витрины.
+
 import Foundation
 
 enum MacAgentMarketplaceCatalog {
     enum Category: String, CaseIterable {
         case productivity, content, research, sales, support, finance, design, engineering, operations, learning
 
+        // Подбирает заголовок для отображения с учётом `russian`.
         func title(russian: Bool) -> String {
             switch self {
             case .productivity: russian ? "Планирование" : "Productivity"
@@ -34,6 +37,7 @@ enum MacAgentMarketplaceCatalog {
             }
         }
 
+        // Определяет результат `guidance` по `russian`.
         fileprivate func guidance(russian: Bool) -> String {
             switch self {
             case .productivity:
@@ -67,6 +71,7 @@ enum MacAgentMarketplaceCatalog {
         let englishBrief: String
         let russianBrief: String
 
+        // Собирает исходные данные для `Specialist`, включая `id`, `englishName`, `russianName`.
         init(_ id: String, _ englishName: String, _ russianName: String, _ englishBrief: String, _ russianBrief: String) {
             self.id = id
             self.englishName = englishName
@@ -75,6 +80,7 @@ enum MacAgentMarketplaceCatalog {
             self.russianBrief = russianBrief
         }
 
+        // Определяет результат `template` по `category`, `shape`.
         func template(in category: Category, shape: String, russian: Bool) -> MacDemoTemplate {
             let name = russian ? russianName : englishName
             let brief = russian ? russianBrief : englishBrief
@@ -89,6 +95,7 @@ enum MacAgentMarketplaceCatalog {
         let originalIDs: Set<String>
         let specialists: [Specialist]
 
+        // Создаёт `Section` с указанными значениями `category`, `originals`, `specialists`.
         init(_ category: Category, originals: Set<String> = [], _ specialists: [Specialist]) {
             self.category = category
             self.originalIDs = originals
@@ -106,6 +113,7 @@ enum MacAgentMarketplaceCatalog {
     private static let english = entries(russian: false)
     private static let russian = entries(russian: true)
 
+    // Определяет результат `matching` по `query`, `category`.
     static func matching(_ query: String, category: Category?, language: String) -> [MacDemoTemplate] {
         let words = query.split(whereSeparator: \.isWhitespace)
         return (language == "ru" ? russian : english).compactMap { entry in
@@ -115,6 +123,7 @@ enum MacAgentMarketplaceCatalog {
         }
     }
 
+    // Возвращает записи по `russian`.
     private static func entries(russian: Bool) -> [Entry] {
         let language = russian ? "ru" : "en"
         let originals = MacDemoTemplates.all.compactMap { template in

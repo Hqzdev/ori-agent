@@ -2,7 +2,7 @@
 
 Область действия факта памяти: персональная, проектная или привязанная к агенту.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/MemoryScope.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/MemoryScope.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/MemoryScope.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/MemoryScope.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

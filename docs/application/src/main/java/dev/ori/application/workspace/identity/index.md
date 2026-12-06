@@ -2,7 +2,7 @@
 
 Локальная почтовая проверка, доверие устройств и токены.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/identity) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/identity) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

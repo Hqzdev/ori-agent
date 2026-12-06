@@ -1,3 +1,5 @@
+// Объединяет ввод сообщения и его действия в нижней панели разговора.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain

@@ -1,3 +1,5 @@
+// Связывает выбранную тему с цветовыми значениями интерфейса Mac.
+
 //
 //  Theme.swift
 //  OriMac
@@ -13,6 +15,7 @@ import SwiftUI
 
 extension Color {
     /// 0xRRGGBB, opaque. Kept for user content (avatars, images); interface chrome uses `K`.
+    /// Передаёт параметры основному конструктору `Color`, подставляя значения этой перегрузки.
     nonisolated init(hex: UInt32, opacity: Double = 1) {
         self.init(
             .sRGB,
@@ -152,6 +155,7 @@ enum KFont {
     static var scale: CGFloat { KTextScale.shared.value }
 
     /// Snaps a requested size to the type scale. Nothing in the interface is larger than 24.
+    /// Определяет результат `tier` по `size`.
     static func tier(_ size: CGFloat) -> CGFloat {
         switch size {
         case ..<13.5: OriTextRole.meta.size
@@ -161,23 +165,31 @@ enum KFont {
         }
     }
 
+    // Определяет результат `ui` по `size`, `weight`.
     static func ui(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
         .system(size: tier(size) * scale, weight: weight.system)
     }
 
+    // Определяет результат `mono` по `size`, `weight`.
     static func mono(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
         .system(size: max(11, min(size, 16)) * scale, weight: weight.system, design: .monospaced)
     }
 
     /// Messages, inputs and body copy (16).
+    /// Собирает представление `KFont` для текущего состояния.
     static func body(_ weight: Weight = .regular) -> Font { ui(16, weight) }
     /// Buttons, row titles and card headers (14 medium).
+    /// Возвращает подпись по `weight`.
     static func label(_ weight: Weight = .medium) -> Font { ui(14, weight) }
     /// Secondary row text, metadata and descriptions (13).
+    /// Определяет результат `caption` по `weight`.
     static func caption(_ weight: Weight = .regular) -> Font { ui(13, weight) }
+    // Возвращает `sheetTitle` для `KFont`.
     static func sheetTitle() -> Font { ui(16, .semibold) }
+    // Возвращает `sidebarTitle` для `KFont`.
     static func sidebarTitle() -> Font { ui(14, .semibold) }
     /// Page and welcome headings (24 semibold), the largest text in the app.
+    /// Определяет результат `pageTitle` по `weight`.
     static func pageTitle(_ weight: Weight = .semibold) -> Font { ui(24, weight) }
 }
 

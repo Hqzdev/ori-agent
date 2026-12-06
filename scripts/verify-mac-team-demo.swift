@@ -1,13 +1,17 @@
+// Проверяет переходы и данные командного демонстрационного сценария.
+
 import Foundation
 
 @main @MainActor
 enum VerifyMacTeamDemo {
     static var checks = 0
+    // Проверяет входные данные по `value` и отклоняет неподходящие значения.
     static func check(_ value: @autoclosure () -> Bool, _ message: String) {
         guard value() else { fatalError("FAIL: " + message) }
         checks += 1
     }
 
+    // Запускает сценарий `VerifyMacTeamDemo` из точки входа.
     static func main() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ori-demo-check-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -175,6 +179,7 @@ enum VerifyMacTeamDemo {
         try verifyConversationInteractions(directory: directory)
         print("Passed \(checks) macOS demo checks")
     }
+    // Проверяет данные для `verifyConversationInteractions` с учётом `directory`.
     static func verifyConversationInteractions(directory: URL) throws {
         let repository = MacDemoFileRepository(url: directory.appendingPathComponent("interactions.json"))
         let demo = MacDemoSession(repository: repository)

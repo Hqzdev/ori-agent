@@ -1,9 +1,12 @@
+// Планирует отложенные события демонстрационной сессии.
+
 import Foundation
 
 struct MacDemoScheduler {
     var calendar = Calendar.current
     private let dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
 
+    // Проверяет условие `isDue` для `routine`.
     func isDue(_ routine: MacDemoRoutine, at date: Date) -> Bool {
         guard routine.enabled, allowedDay(routine, date: date), let time = timeParts(routine.time) else { return false }
         let parts = calendar.dateComponents([.hour, .minute], from: date)
@@ -14,6 +17,7 @@ struct MacDemoScheduler {
         return true
     }
 
+    // Возвращает срок следующего запуска при наличии данных.
     func nextRun(_ routine: MacDemoRoutine, after date: Date) -> Date? {
         guard routine.enabled, let time = timeParts(routine.time) else { return nil }
         if routine.frequency == "Каждый час" {
@@ -30,8 +34,10 @@ struct MacDemoScheduler {
         return nil
     }
 
+    // Проверяет условие `validTime` для `value`.
     func validTime(_ value: String) -> Bool { timeParts(value) != nil }
 
+    // Определяет результат `timeParts` по `value`.
     private func timeParts(_ value: String) -> (hour: Int, minute: Int)? {
         let parts = value.split(separator: ":")
         guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]),
@@ -40,6 +46,7 @@ struct MacDemoScheduler {
         return (hour, minute)
     }
 
+    // Проверяет условие `allowedDay` для `routine`.
     private func allowedDay(_ routine: MacDemoRoutine, date: Date) -> Bool {
         let weekday = calendar.component(.weekday, from: date)
         switch routine.frequency {

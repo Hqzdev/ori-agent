@@ -1,3 +1,5 @@
+// Даёт элементам интерфейса общую визуальную реакцию на нажатие.
+
 import SwiftUI
 
 struct OriPressFeedback: ViewModifier {
@@ -6,6 +8,7 @@ struct OriPressFeedback: ViewModifier {
     @Environment(\.oriReduceMotion) private var preference
     @Environment(\.accessibilityReduceMotion) private var system
 
+    // Добавляет к переданному представлению поведение модификатора `OriPressFeedback`.
     func body(content: Content) -> some View {
         content
             .scaleEffect(pressed && !(preference || system) ? scale : 1)
@@ -18,16 +21,19 @@ public struct OriPlainButtonStyle: ButtonStyle {
     private let disabledOpacity: Double
     private let hoverShape: AnyShape?
 
+    // Создаёт `OriPlainButtonStyle` с указанными значениями `disabledOpacity`, `showsHover`.
     public init(disabledOpacity: Double = 0.4, showsHover: Bool = true) {
         self.disabledOpacity = disabledOpacity
         hoverShape = showsHover ? AnyShape(RoundedRectangle(cornerRadius: 10)) : nil
     }
 
+    // Создаёт `OriPlainButtonStyle` с указанными значениями `disabledOpacity`, `shape`.
     public init(disabledOpacity: Double = 0.4, hoverIn shape: some Shape) {
         self.disabledOpacity = disabledOpacity
         hoverShape = AnyShape(shape)
     }
 
+    // Формирует представление `OriPlainButtonStyle` из содержимого и состояния элемента управления.
     @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
             .oriHitArea()
@@ -43,8 +49,11 @@ public struct OriPlainButtonStyle: ButtonStyle {
 }
 
 public struct OriSecondaryTextButtonStyle: PrimitiveButtonStyle {
+    // Создаёт `OriSecondaryTextButtonStyle` с исходными настройками.
     public init() {}
 
+    // Формирует представление `OriSecondaryTextButtonStyle` из содержимого и состояния элемента
+    // управления.
     public func makeBody(configuration: Configuration) -> some View {
         #if os(macOS)
         Button(configuration)
@@ -60,6 +69,7 @@ public struct OriSecondaryTextButtonStyle: PrimitiveButtonStyle {
 
 public extension View {
     /// Tints an action within its existing outline without changing its layout or hit target.
+    /// Формирует `oriHover` для показа на экране.
     @ViewBuilder func oriHover(in shape: some Shape, color: Color = OriColor.hover) -> some View {
         #if os(macOS)
         modifier(OriHoverFeedback(shape: shape, color: color))
@@ -76,6 +86,7 @@ private struct OriSecondaryTextHover: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var system
     @State private var hovering = false
 
+    // Добавляет к переданному представлению поведение модификатора `OriSecondaryTextHover`.
     func body(content: Content) -> some View {
         let highlighted = enabled && hovering
         content
@@ -93,6 +104,7 @@ private struct OriHoverFeedback<Outline: Shape>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var system
     @State private var hovering = false
 
+    // Добавляет к переданному представлению поведение модификатора `OriHoverFeedback`.
     func body(content: Content) -> some View {
         content
             .overlay {

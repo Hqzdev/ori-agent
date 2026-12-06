@@ -1,3 +1,5 @@
+// Открывает предварительное представление рабочего пространства для проверки интерфейса.
+
 import AppKit
 import SwiftUI
 
@@ -6,6 +8,7 @@ import SwiftUI
 struct WorkspaceDesignPreview: App {
     @State private var state: AppState
 
+    // Создаёт `WorkspaceDesignPreview` и подготавливает его начальное состояние.
     init() {
         let state = AppState()
         precondition(state.product == .work)

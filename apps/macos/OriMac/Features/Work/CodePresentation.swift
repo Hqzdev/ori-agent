@@ -1,3 +1,5 @@
+// Готовит исходный код к отображению в результатах рабочего запуска.
+
 import OriDesign
 import OriAPI
 import Foundation
@@ -51,9 +53,11 @@ extension AppState {
         guard product == .code, case .task(let projectID, let taskID) = codeRoute else { return nil }
         return task(projectID: projectID, taskID: taskID)
     }
+    // Возвращает задачу при наличии данных.
     func task(projectID: String, taskID: String) -> TaskItem? {
         projects.first { $0.id == projectID }?.tasks.first { $0.id == taskID }
     }
+    // Отбирает подходящие элементы для `transcriptBlocks`.
     func transcriptBlocks(_ runID: UUID) -> [ThreadBlock] {
         let conversations = Set(
             workspace.rows("CONVERSATION").filter { $0.data.uuid("runId") == runID }.map(\.id))
@@ -61,6 +65,7 @@ extension AppState {
             $0.data.text("role") == "user" ? .user($0.data.text("content")) : .agent($0.data.text("content"))
         }
     }
+    // Проверяет условие `isRunActive` для `run`.
     static func isRunActive(_ run: WorkspaceRow) -> Bool {
         ["PLANNING", "RUNNING"].contains(run.data.text("status"))
     }
@@ -68,6 +73,7 @@ extension AppState {
 
 extension AgentRole {
     /// Title for a backend role string; roles without a portrait are shown humanised («DATA_ENGINEER» → «Data engineer»).
+    /// Определяет результат `displayName` по `role`.
     static func displayName(_ role: String) -> String {
         let known = backendRole(role)
         if known != .ori || role.lowercased() == AgentRole.ori.rawValue || role.lowercased() == "ori" { return known.title }
@@ -75,6 +81,7 @@ extension AgentRole {
         return words.isEmpty ? "Specialist" : words.prefix(1).uppercased() + words.dropFirst()
     }
 
+    // Определяет результат `backendRole` по `role`.
     static func backendRole(_ role: String) -> AgentRole {
         switch role {
         case "BACKEND": .backend
@@ -90,6 +97,7 @@ extension AgentRole {
     }
 }
 extension WorkState {
+    // Определяет результат `persisted` по `status`.
     static func persisted(_ status: String) -> WorkState {
         switch status {
         case "RUNNING": .running

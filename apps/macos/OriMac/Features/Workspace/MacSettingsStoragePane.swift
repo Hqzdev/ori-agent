@@ -1,3 +1,5 @@
+// Показывает данные о хранении рабочего пространства и доступные действия.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -69,6 +71,7 @@ struct MacSettingsStoragePane: View {
             MacSettingsStoredChats(archivedOnly: scope == .archived).environment(store)
         }
     }
+    // Возвращает байты по `count`.
     private func bytes(_ count: Int64) -> String { ByteCountFormatter.string(fromByteCount: count, countStyle: .file) }
 }
 

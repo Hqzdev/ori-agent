@@ -2,7 +2,7 @@
 
 Перечисляет состояния раннего запуска. Допустимые переходы между ними задаёт прикладной `RunTransitions`.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/RunStatus.java`](../../../../../../../../backend/core/src/main/java/dev/ori/core/RunStatus.java)
+[Исходник: `backend/core/src/dev/ori/core/RunStatus.java`](../../../../../../../../backend/core/src/dev/ori/core/RunStatus.java)
 
 Модуль: [core](../../../../../../README.md). Раздел: [Ранние доменные типы](index.md).
 

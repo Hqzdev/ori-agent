@@ -2,7 +2,7 @@
 
 Регистрирует команды для записей библиотеки и других пользовательских данных workspace. Передаёт создание и изменение записей сервисам, отвечающим за соответствующие правила.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/commands/LibraryCommands.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/commands/LibraryCommands.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/commands/LibraryCommands.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/commands/LibraryCommands.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Регистрация команд](index.md).
 

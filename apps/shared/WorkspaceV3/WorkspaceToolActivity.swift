@@ -1,3 +1,5 @@
+// Собирает данные о шагах инструментов для панели активности чата.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -15,7 +17,9 @@ struct WorkspaceToolActivity: Identifiable {
     let verb: (ru: String, en: String)
     let details: [Detail]
     let logArtifactID: UUID?
+    // Подбирает заголовок для отображения с учётом `russian`.
     func title(russian: Bool) -> String { russian ? verb.ru : verb.en }
+    // Возвращает статус по `russian`.
     func status(russian: Bool) -> String {
         switch state {
         case .queued: return russian ? "Ожидает" : "Queued"
@@ -83,6 +87,7 @@ struct WorkspaceToolActivityBuilder {
         ]
     private typealias State = WorkspaceToolActivity.State
     struct Result { var rows: [WorkspaceToolActivity]; let dependencies: Set<UUID> }
+    // Собирает шаги.
     func build(steps: [OriV3.ModelStep], actions: [UUID: OriV3.PreparedAction], invocations: [UUID: OriV3.ToolInvocation],
                connections: [OriV3.McpConnection], pendingQuestionIDs: Set<UUID> = []) -> Result {
         var rows: [WorkspaceToolActivity] = [], dependencies: Set<UUID> = []
@@ -110,6 +115,7 @@ struct WorkspaceToolActivityBuilder {
                 let presentation = presentation(call.name, state: state)
                 let detail = details(call, result: result)
                 let processID = fields(call.arguments)["process_id"].flatMap(string)
+                // Повторные проверки одного процесса обновляют его строку вместо добавления строки на каждый опрос.
                 let key = call.name == "process_status" ? "process-status:" + (processID ?? call.id) : step.metadata.id.uuidString + ":" + call.id
                 let row = WorkspaceToolActivity(id: key, tool: call.name, state: state, symbol: presentation.symbol, plugin: plugin,
                     provider: provider, verb: presentation.verb, details: detail,
@@ -118,14 +124,17 @@ struct WorkspaceToolActivityBuilder {
                 else { positions[key] = rows.count; rows.append(row) }
             }
         }
+        // Лимит относится к отображаемым строкам. Набор зависимостей по-прежнему охватывает все обработанные вызовы.
         return Result(rows: Array(rows.suffix(64)), dependencies: dependencies)
     }
+    // Определяет результат `actionIDs` по `step`, `call`.
     private func actionIDs(_ step: OriV3.ModelStep, call: ChatToolCall) -> [UUID] {
         guard let workspace = step.metadata.workspaceId else { return [] }
         return [WorkspaceToolCallIdentity.actionID(workspaceID: workspace, sourceID: step.sourceMessageId, callID: call.id),
                 WorkspaceToolCallIdentity.actionID(workspaceID: workspace, sourceID: step.sourceMessageId, callID: call.id, scope: .browser),
                 WorkspaceToolCallIdentity.actionID(workspaceID: workspace, sourceID: step.sourceMessageId, callID: call.id, scope: .sessionFile)]
     }
+    // Возвращает состояние по `step`.
     private func state(step: OriV3.ModelStep, result: ChatJSON?, action: OriV3.PreparedAction?, invocation: OriV3.ToolInvocation?, queued: Bool) -> State {
         switch invocation?.state ?? action?.state {
         case .unknown: return .unknown
@@ -161,6 +170,7 @@ struct WorkspaceToolActivityBuilder {
         default: return queued ? .queued : .running
         }
     }
+    // Определяет результат `presentation` по `tool`, `state`.
     private func presentation(_ tool: String, state: State) -> (symbol: String, verb: (ru: String, en: String)) {
         let done = state == .succeeded
         if state != .running && state != .waitingForAnswer && !done {
@@ -188,6 +198,7 @@ struct WorkspaceToolActivityBuilder {
         if tool.hasPrefix("git_") { return ("arrow.triangle.branch", (done ? "Действие Git выполнено" : "Работает с Git", done ? "Git action completed" : "Using Git")) }
         return ("puzzlepiece.extension", (done ? "Вызов инструмента завершён" : "Использует инструмент", done ? "Tool call completed" : "Using tool"))
     }
+    // Определяет результат `details` по `call`, `result`.
     private func details(_ call: ChatToolCall, result: ChatJSON?) -> [WorkspaceToolActivity.Detail] {
         let arguments = fields(call.arguments), output = fields(result)
         var items: [WorkspaceToolActivity.Detail] = []
@@ -214,11 +225,15 @@ struct WorkspaceToolActivityBuilder {
         if output["truncated"] == .bool(true) || truncated { items.append(.init(label: "Журнал / Log", value: "Показан фрагмент / Output truncated")) }
         return items
     }
+    // Отбирает подходящие элементы для `clean`.
     private func clean(_ value: String, maximum: Int = 160) -> String {
         String(String(value.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) || $0 == "\n" || $0 == "\t" }).prefix(maximum))
     }
+    // Определяет результат `fields` по `value`.
     private func fields(_ value: ChatJSON?) -> [String: ChatJSON] { if case .object(let values) = value { return values }; return [:] }
+    // Определяет результат `string` по `value`.
     private func string(_ value: ChatJSON) -> String? { if case .string(let text) = value { return text }; return nil }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     private func decode<T: Decodable>(_ raw: String?) -> T? {
         guard let raw, raw.utf8.count <= 4_194_304 else { return nil }
         return try? JSONDecoder().decode(T.self, from: Data(raw.utf8))

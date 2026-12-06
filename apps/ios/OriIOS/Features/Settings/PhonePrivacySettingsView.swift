@@ -1,3 +1,5 @@
+// Собирает действия, относящиеся к конфиденциальности и данным аккаунта.
+
 import OriDomain
 import OriDesign
 import SwiftUI

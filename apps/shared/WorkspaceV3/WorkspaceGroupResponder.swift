@@ -1,3 +1,5 @@
+// Выбирает исполнителя ответа в групповом разговоре и сообщает, когда запрос нельзя ему передать.
+
 import OriDomain
 import OriAppleIntegrations
 import OriWorkspace
@@ -33,6 +35,7 @@ struct WorkspaceGroupResponder {
         let blocker: String?
     }
 
+    // Передаёт вызывающему коду результат обработки `source`.
     func respond(to source: OriV3.Message, initialResponseID: UUID,
                  emit: @escaping @Sendable (OriV3.Message) -> Void) async throws {
         let recorder = WorkspaceResponseRecorder(repository: repository, identity: identity)
@@ -242,6 +245,7 @@ struct WorkspaceGroupResponder {
             throw error
         }
     }
+    // Выполняет рабочий запуск.
     private func perform(_ work: Work, source: OriV3.Message, baseline: WorkspaceProjection, revision: OriV3.AgentConfigurationRevision,
                          workerBudget: WorkspaceGroupBudget, members: [OriV3.AgentProfile], memberIDs: Set<UUID>, coordinatorID: UUID,
                          transcript: String, emit: @escaping @Sendable (OriV3.Message) -> Void) async throws -> WorkResult {
@@ -294,22 +298,26 @@ struct WorkspaceGroupResponder {
             return WorkResult(work: work, replies: [], completed: false, blocker: blocker(error))
         }
     }
+    // Определяет результат `blocker` по `error`.
     private func blocker(_ error: Error) -> String {
         if case let ChatModelError.http(status) = error { return "The model service returned HTTP \(status); this step is not completed." }
         if error as? WorkspaceTaskExecutionError == .uncertainToolResult { return "An earlier external action has an unknown outcome. Check it before retrying." }
         if error is ChatModelError { return "The model response was interrupted; this step is not completed." }
         return "This step could not be completed within its available budget and permissions."
     }
+    // Возвращает конфигурацию по `id`.
     private func configuration(_ id: UUID, in projection: WorkspaceProjection) throws -> OriV3.AgentConfigurationRevision {
         guard let value = try WorkspaceAgentConfigurationResolver().resolve(agentID: id, projection: projection) else { throw WorkspaceStorageError.missingRecord }
         return value
     }
+    // Проверяет участников.
     private func checkMembers(_ source: OriV3.Message, memberIDs: Set<UUID>, coordinatorID: UUID) async throws {
         try _Concurrency.Task.checkCancellation()
         let projection = try await repository.projection(identity: identity)
         let current = Set(projection.participants.filter { $0.conversationId == source.conversationId && $0.kind == .agent && !$0.removed }.map(\.participantId))
         guard current == memberIDs, projection.conversations.contains(where: { $0.metadata.id == source.conversationId && $0.kind == .group && $0.agentId == coordinatorID }) else { throw WorkspaceGroupResponseError.membershipChanged }
     }
+    // Подготавливает данные для `prepare` с учётом `source`.
     private func prepare(_ source: OriV3.Message, responseID: UUID, configuration: OriV3.AgentConfigurationRevision,
                          budget: WorkspaceGroupBudget, extra: String) async throws -> [ChatModelMessage] {
         let reserved = extra.utf8.count + 512

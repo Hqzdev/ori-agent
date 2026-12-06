@@ -1,3 +1,5 @@
+// Определяет переходы между разделами оболочки Mac.
+
 import OriDesign
 import OriAPI
 import Foundation
@@ -11,6 +13,7 @@ extension AppState {
         activeTool == nil && shell.rightVisible && shellSupportsProjectPanel &&
             (product != .code || codeRoute != .home || shell.homePanelVisible)
     }
+    // Переключает результат операции `toggleShellPanel`.
     func toggleShellPanel() {
         if product == .code && codeRoute == .home {
             shell.homePanelVisible = !shellPanelVisible
@@ -27,6 +30,7 @@ extension AppState {
                          settings: showingSettings, settingsSection: settings.section,
                          homeProjectID: newTask.projectID, workProjectID: workChat.selectedProjectID, runProjectID: newRun.projectID)
     }
+    // Открывает историю.
     func navigateHistory(_ offset: Int) {
         guard let destination = shell.history.move(offset) else { return }
         activeTool = destination.tool
@@ -153,6 +157,7 @@ extension AppState {
         guard runControlsAvailable, let status = currentRunStatus, !status.isEmpty else { return false }
         return !BackendStatus(status).isTerminal
     }
+    // Показывает результат операции `showShellReview`.
     func showShellReview() {
         shell.rightVisible = true
         shell.previewSource = nil

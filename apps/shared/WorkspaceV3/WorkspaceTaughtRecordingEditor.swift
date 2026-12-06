@@ -1,3 +1,5 @@
+// Позволяет проверить и отредактировать запись действий перед сохранением.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -14,6 +16,7 @@ struct WorkspaceTaughtRecordingEditor: View {
     @State private var working = false
     @State private var failure: String?
     private var ru: Bool { store.language == "ru" }
+    // Определяет результат `identifier` по `revision`.
     static func identifier(_ revision: OriV3.SkillRevision) -> UUID? {
         guard revision.toolIds == ["desktop_replay"], let range = revision.instructions.range(of: #"recording_id ([A-Fa-f0-9-]{36})"#, options: .regularExpression) else { return nil }
         return UUID(uuidString: String(revision.instructions[range]).replacingOccurrences(of: "recording_id ", with: ""))
@@ -48,6 +51,7 @@ struct WorkspaceTaughtRecordingEditor: View {
         .frame(minWidth: 560, minHeight: 520)
         #endif
     }
+    // Показывает шаг в нужной части интерфейса.
     private func step(_ step: WorkspaceTaughtTask.Step, index: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             let target = step.target.title.isEmpty ? step.target.identifier : step.target.title
@@ -65,10 +69,12 @@ struct WorkspaceTaughtRecordingEditor: View {
             }
         }
     }
+    // Перемещает данные для `move` с учётом `id`.
     private func move(_ id: UUID, by delta: Int) {
         guard let index = recording?.steps.firstIndex(where: { $0.id == id }), let count = recording?.steps.count, (0..<count).contains(index + delta) else { return }
         recording?.steps.swapAt(index, index + delta)
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         guard !working, let recording, let commands = store.teachCommands else { return }; working = true; failure = nil
         _Concurrency.Task {

@@ -1,3 +1,5 @@
+// Показывает закреплённый план группы поверх истории разговора.
+
 import OriDomain
 import OriDesign
 import OriWorkspace

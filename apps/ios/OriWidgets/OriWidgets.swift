@@ -1,3 +1,5 @@
+// Регистрирует конфигурации виджетов и связывает их с источником данных.
+
 import SwiftUI
 import WidgetKit
 
@@ -44,6 +46,7 @@ enum OriWidgetKind: String {
     }
 }
 
+// Возвращает конфигурацию по `kind`.
 @MainActor
 private func configuration(_ kind: OriWidgetKind) -> some WidgetConfiguration {
     StaticConfiguration(kind: "dev.blot.widgets." + kind.rawValue, provider: OriWidgetProvider()) { entry in

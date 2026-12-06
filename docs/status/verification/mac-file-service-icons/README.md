@@ -1,5 +1,7 @@
 # File service icons
 
+Снимки и материалы проверки mac-file-service-icons. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Replaced generic document glyphs with original-color Google Docs, Google Sheets,
 Google Slides and Visual Studio Code assets. One filename classifier and one icon
 view are shared by the file library, attachment picker/preview, composer chips,

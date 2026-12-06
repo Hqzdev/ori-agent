@@ -1,3 +1,5 @@
+// Собирает список подключений и переход к настройке каждого плагина.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -7,6 +9,7 @@ struct PhonePluginsView: View {
     private enum Category: String, CaseIterable {
         case installed, featured, finance, productivity
 
+        // Подбирает заголовок для отображения с учётом `russian`.
         func title(russian: Bool) -> String {
             switch self {
             case .installed: russian ? "Установлено" : "Installed"
@@ -148,6 +151,7 @@ struct PhonePluginsView: View {
         }
     }
 
+    // Проверяет условие `isInstalled` для `plugin`.
     private func isInstalled(_ plugin: PhonePlugin) -> Bool {
         (store.snapshot.localConnectedPluginIDs?.contains(plugin.id) == true) || store.snapshot.connections.contains {
             ($0.pluginId == plugin.id || $0.service == plugin.name) && $0.state == .connected

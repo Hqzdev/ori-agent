@@ -1,3 +1,5 @@
+// Подключает выполнение расписаний к жизненному циклу активного рабочего пространства.
+
 import OriWorkspace
 import Foundation
 #if os(macOS)
@@ -11,6 +13,7 @@ final class WorkspaceScheduleHost {
     private var wakeObserver: NSObjectProtocol?
     private var activity: NSObjectProtocol?
     #endif
+    // Запускает данные для `start` с учётом `engine`.
     func start(engine: WorkspaceScheduleEngine) {
         stop()
         #if os(macOS)
@@ -19,6 +22,7 @@ final class WorkspaceScheduleHost {
         }
         #endif
     }
+    // Задаёт данные для `setEnabled` с учётом `enabled`.
     func setEnabled(_ enabled: Bool) {
         #if os(macOS)
         if enabled && activity == nil {
@@ -28,6 +32,7 @@ final class WorkspaceScheduleHost {
         }
         #endif
     }
+    // Останавливает работу `WorkspaceScheduleHost`.
     func stop() {
         setEnabled(false)
         #if os(macOS)

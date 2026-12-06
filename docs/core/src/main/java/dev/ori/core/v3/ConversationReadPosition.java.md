@@ -2,7 +2,7 @@
 
 Позиция прочтения диалога для участника. Связывает последнее прочитанное сообщение с его порядковой позицией.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ConversationReadPosition.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ConversationReadPosition.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ConversationReadPosition.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ConversationReadPosition.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

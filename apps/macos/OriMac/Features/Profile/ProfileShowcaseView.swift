@@ -1,3 +1,5 @@
+// Показывает данные и визуальное представление профиля.
+
 import OriDesign
 import SwiftUI
 
@@ -52,6 +54,7 @@ private struct ShowcaseIllustration: View {
             tile(front: true)
         }.accessibilityHidden(true)
     }
+    // Формирует `tile` для показа на экране.
     private func tile(front: Bool) -> some View {
         VStack(spacing: 7) {
             Capsule().fill(K.text.opacity(0.09)).frame(width: 42, height: 5)

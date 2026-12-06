@@ -1,3 +1,5 @@
+// Показывает выбранную автоматизацию отдельно от списка и формы редактирования.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -90,6 +92,7 @@ struct AutomationDetailView: View {
         }
     }
 
+    // Формирует `historyRow` для показа на экране.
     @ViewBuilder private func historyRow(_ marker: WorkspaceRow) -> some View {
         let started = WorkspaceDate.display(marker.data.text("startedAt"))
         if let run = app.workspace.find("RUN", marker.data.uuid("runId")) {
@@ -108,6 +111,7 @@ struct AutomationDetailView: View {
         }
     }
 
+    // Запускает результат операции `runNow`.
     private func runNow() {
         running = true
         Task {

@@ -1,7 +1,10 @@
+// Проверяет ограничения исходных доменных моделей на допустимых и отклоняемых данных.
+
 import Foundation
 import Testing
 @testable import OriDomain
 
+// Проверяет ожидаемое поведение в сценарии `creationAndDecodingRejectInvalidValues`.
 @Test func creationAndDecodingRejectInvalidValues() throws {
     #expect(throws: DomainValidation.self) {
         try Project(id: UUID(), name: " ", repositoryPath: "/tmp", createdAt: Date())
@@ -19,6 +22,7 @@ import Testing
     #expect(throws: DomainValidation.self) { try JSONDecoder().decode(Project.self, from: invalid) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `allModelsRoundTripAndNormalize`.
 @Test func allModelsRoundTripAndNormalize() throws {
     let id = UUID(), projectId = UUID(), runId = UUID(), now = Date(timeIntervalSince1970: 0)
     let run = try Run(id: runId, projectId: projectId, goal: " goal ", createdAt: now, status: .draft, version: 0)

@@ -1,8 +1,12 @@
+// Проверяет взаимодействие сервисов на нескольких этапах одного рабочего сценария.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `memoryImportPreservesSourceAndDoesNotDuplicateOnRetry`.
 @Test func memoryImportPreservesSourceAndDoesNotDuplicateOnRetry() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -23,6 +27,8 @@ import Testing
     #expect(try await repository.projection(identity: identity).memories.count == 2)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `purchaseOrderChecksTotalsAndNeverAcceptsASecretResponse`.
 @Test func purchaseOrderChecksTotalsAndNeverAcceptsASecretResponse() throws {
     let order = WorkspacePurchaseOrder(merchant: "Test shop", checkoutURL: URL(string: "https://shop.example/checkout")!, currency: "RUB",
         items: [.init(title: "Book", quantity: 2, unitAmountMinor: 1000)], taxMinor: 100, deliveryMinor: 200, totalMinor: 2300)
@@ -38,11 +44,15 @@ import Testing
 
 private actor WorkflowCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
+// Проверяет ожидаемое поведение в сценарии `vaultImportsQuotedCSVAndScopesSecretsToTheOwner`.
 @Test func vaultImportsQuotedCSVAndScopesSecretsToTheOwner() async throws {
     let csv = "name,url,username,password\r\n\"Work, account\",https://example.com,user,\"p,ass\"\r\n"
     let imported = try WorkspaceVaultCSV.logins(csv)
@@ -63,6 +73,8 @@ private actor WorkflowCredentials: WorkspaceCredentialStore {
     await #expect(throws: WorkspaceStorageError.invalidParameters) { try await first.save(invalid) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `customRulesPreferAskFirstAndNeverBypassMandatoryApproval`.
 @Test func customRulesPreferAskFirstAndNeverBypassMandatoryApproval() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -81,6 +93,8 @@ private actor WorkflowCredentials: WorkspaceCredentialStore {
     #expect(try await !service.requiresReview(toolID: "browser_click", resource: "https://example.com", agentID: nil, default: true))
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `mcpHeadersRejectNewlinesReservedNamesAndDuplicateAuthorization`.
 @Test func mcpHeadersRejectNewlinesReservedNamesAndDuplicateAuthorization() throws {
     var configuration = MCPConfiguration(endpoint: "https://example.com/mcp")
     configuration.httpHeaders = ["X-Api-Key": "test-value"]
@@ -93,6 +107,7 @@ private actor WorkflowCredentials: WorkspaceCredentialStore {
     #expect(throws: MCPError.configuration) { try configuration.validate() }
 }
 
+// Проверяет ожидаемое поведение в сценарии `mcpOAuthBindsStateRedirectPKCEAndResource`.
 @Test func mcpOAuthBindsStateRedirectPKCEAndResource() throws {
     let attempt = try MCPOAuthAttempt(authorizationEndpoint: URL(string: "https://auth.example/authorize")!,
         tokenEndpoint: URL(string: "https://auth.example/token")!, resource: URL(string: "https://mcp.example/mcp")!,
@@ -108,6 +123,8 @@ private actor WorkflowCredentials: WorkspaceCredentialStore {
     #expect(throws: MCPError.denied) { _ = try attempt.tokenFields(callback: URL(string: "blot-agent-macos:/mcp/oauth?state=\(state)&state=\(state)&code=one-time")!) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `pagesKeepVersionsRejectStaleEditsAndRestoreWithoutLosingHistory`.
 @Test func pagesKeepVersionsRejectStaleEditsAndRestoreWithoutLosingHistory() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

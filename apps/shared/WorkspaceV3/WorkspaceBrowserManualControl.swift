@@ -1,3 +1,5 @@
+// Даёт пользователю управление страницей, когда браузер открыт внутри Ori.
+
 import OriDesign
 import OriAppleIntegrations
 import OriDomain
@@ -27,6 +29,7 @@ struct WorkspaceBrowserManualControl: View {
             }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.quaternary)
         }
     }
+    // Возвращает ответ карточку.
     private func respond(_ card: OriV3.ConversationCard, action: String) {
         guard !submitting, let commands = store.cardCommands else { return }
         submitting = true

@@ -1,3 +1,5 @@
+// Управляет экраном подключения плагина, выбранного для работы команды.
+
 import OriDesign
 import SwiftUI
 
@@ -108,6 +110,7 @@ struct MacTeamPluginConnection: View {
                 }
             }
     }
+    // Выполняет действие `newAccount` в `MacTeamPluginConnection`.
     private func newAccount() {
         connection = .init(
             id: UUID().uuidString, pluginID: plugin.id, label: "",

@@ -1,3 +1,5 @@
+// Передаёт сообщения MCP по HTTP, оставляя обработку протокола клиенту.
+
 import Foundation
 
 /// Credentials never cross redirects. Each session belongs to exactly one configured endpoint.
@@ -7,6 +9,7 @@ public actor MCPHTTPTransport: MCPTransport {
     private var sessionID: String?
     private var initialized = false
     private var closed = false
+    // Создаёт `MCPHTTPTransport` из `configuration`.
     public init(configuration: MCPConfiguration) throws {
         try configuration.validate()
         guard configuration.transport == .http else { throw MCPError.configuration }
@@ -16,6 +19,7 @@ public actor MCPHTTPTransport: MCPTransport {
         settings.httpCookieStorage = nil; settings.urlCache = nil; settings.urlCredentialStorage = nil
         session = URLSession(configuration: settings, delegate: MCPNoRedirects(), delegateQueue: nil)
     }
+    // Обменивает сообщение.
     public func exchange(_ message: ChatJSON) async throws -> ChatJSON? {
         guard !closed else { throw MCPError.unavailable }
         var request = URLRequest(url: URL(string: configuration.endpoint)!)
@@ -64,6 +68,7 @@ public actor MCPHTTPTransport: MCPTransport {
         guard value.mcpFields["id"] == expectedID else { throw MCPError.protocolViolation }
         return value
     }
+    // Обрабатывает значение.
     private func handle(_ value: ChatJSON, expectedID: ChatJSON) async throws -> ChatJSON? {
         let fields = value.mcpFields
         guard fields["jsonrpc"] == .string("2.0") else { throw MCPError.protocolViolation }
@@ -79,10 +84,12 @@ public actor MCPHTTPTransport: MCPTransport {
         guard fields["id"] == expectedID else { throw MCPError.protocolViolation }
         return value
     }
+    // Закрывает транспорт.
     public func close() { closed = true; session.invalidateAndCancel() }
 }
 
 private final class MCPNoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Обрабатывает системное событие `urlSession` с параметрами `session`, `task`.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
 }

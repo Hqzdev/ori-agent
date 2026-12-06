@@ -1,0 +1,5 @@
+# OriIcon-atSign.imageset
+
+Изображение OriIcon-atSign для общего набора значков OriDesign. Компоненты Mac и iPhone обращаются к нему по имени ресурса.
+
+Здесь лежат [Contents.json](Contents.json), [atSign.svg](atSign.svg).

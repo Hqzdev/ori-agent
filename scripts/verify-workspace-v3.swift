@@ -1,3 +1,5 @@
+// Проверяет основные сценарии локального рабочего пространства на моделях третьего поколения.
+
 import AppKit
 import OriDesign
 import OriDomain
@@ -7,6 +9,7 @@ import SwiftUI
 @MainActor
 @main
 struct WorkspaceVerification {
+    // Запускает сценарий `WorkspaceVerification` из точки входа.
     static func main() async throws {
         if CommandLine.arguments.contains("--root-environment-only") {
             try await verifyRootEnvironment()
@@ -114,6 +117,7 @@ struct WorkspaceVerification {
             try render(to: URL(fileURLWithPath: CommandLine.arguments[i + 1], isDirectory: true))
         }
     }
+    // Проверяет результат операции `verifyAgentConversations`.
     static func verifyAgentConversations() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = CompactingChatModel()
@@ -153,6 +157,7 @@ struct WorkspaceVerification {
         }
     }
 
+    // Проверяет результат операции `verifyPresentationWrites`.
     static func verifyPresentationWrites() async throws {
         let writer = WorkspacePresentationWriter()
         var writes: [Data] = []
@@ -181,6 +186,7 @@ struct WorkspaceVerification {
         print("PASS: 200 rapid edits produce one write; duplicate data is skipped and lifecycle flush preserves the latest draft")
     }
 
+    // Проверяет результат операции `verifyMessageIndex`.
     static func verifyMessageIndex() throws {
         let ids = (0..<100).map { _ in UUID() }
         let owner = UUID(), workspace = UUID(), now = Date()
@@ -208,6 +214,7 @@ struct WorkspaceVerification {
         precondition(expected == actual)
         print("PASS: 10,000 messages / 1,000 conversation reads preserve ordering; repeated filter/sort=\(baseline), indexed=\(indexed)")
     }
+    // Проверяет результат операции `verifyRootEnvironment`.
     static func verifyRootEnvironment() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -236,6 +243,7 @@ struct WorkspaceVerification {
         print("PASS: root mounts during restoration, authentication and chat without an ancestor WorkspaceStore")
     }
 
+    // Проверяет результат операции `verifyStartupRestoration`.
     static func verifyStartupRestoration() async throws {
         precondition(!WorkspaceStore(mode: .preview, route: .welcome).isRestoringSession)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -286,6 +294,7 @@ struct WorkspaceVerification {
         precondition(again.snapshot.conversations.count == 2)
         try await local.close()
     }
+    // Проверяет результат операции `verifyBrowserLaunch`.
     static func verifyBrowserLaunch() async throws {
         let service = BrowserLaunchGateService()
         let store = WorkspaceStore(mode: .live, service: service)
@@ -305,6 +314,7 @@ struct WorkspaceVerification {
         precondition(service.calls == 1 && store.snapshot.ownerID == nil && store.error != nil)
     }
 
+    // Отображает данные для `renderGroupEditor` с учётом `directory`.
     static func renderGroupEditor(to directory: URL) throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -340,6 +350,7 @@ struct WorkspaceVerification {
         print("PASS: production group editor rendered in creation and editing states")
     }
 
+    // Проверяет результат операции `verifyGroupEditing`.
     static func verifyGroupEditing() async throws {
         var draft = WorkspaceGroupDraft()
         let a = UUID(), b = UUID(), c = UUID()
@@ -380,6 +391,7 @@ struct WorkspaceVerification {
         }
     }
 
+    // Отображает данные для `renderLiveTeam` с учётом `directory`.
     static func renderLiveTeam(to directory: URL) throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -407,6 +419,7 @@ struct WorkspaceVerification {
         print("PASS: production team layout rendered at 1440 and 2160 points using isolated preview fixtures")
     }
 
+    // Отображает данные для `renderLiveSettings` с учётом `directory`.
     static func renderLiveSettings(to directory: URL) throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -432,6 +445,7 @@ struct WorkspaceVerification {
         print("PASS: original settings layout renders general, appearance and personalization without a demo presentation")
     }
 
+    // Проверяет данные для `verifyLiveModel` с учётом `configurationURL`.
     static func verifyLiveModel(configurationURL: URL) async throws {
         let configuration = try AppleInstallationConfiguration.decode(Data(contentsOf: configurationURL))
         let model = try configuration.makeModel()
@@ -471,6 +485,7 @@ struct WorkspaceVerification {
         }
     }
 
+    // Проверяет результат операции `verifyLocalWorkspace`.
     static func verifyLocalWorkspace() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         var services: [LocalWorkspaceService] = []
@@ -531,6 +546,7 @@ struct WorkspaceVerification {
     }
 
     enum CheckFailure: Error { case timedOut }
+    // Дожидается данные для `waitUntil` с учётом `predicate`.
     static func waitUntil(_ predicate: () -> Bool) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while !predicate() {
@@ -539,6 +555,7 @@ struct WorkspaceVerification {
         }
     }
 
+    // Отображает папку.
     static func render(to directory: URL) throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -583,16 +600,19 @@ struct WorkspaceVerification {
 private final class GateService: WorkspaceService {
     private(set) var calls = 0
     private var continuation: CheckedContinuation<Void, Never>?
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         precondition(request.form.account.password.isEmpty && request.form.model.secret.isEmpty)
         calls += 1
         await withCheckedContinuation { continuation = $0 }
         return snapshot
     }
+    // Завершает работу `GateService`.
     func finish() { continuation?.resume(); continuation = nil }
 }
 
 private struct ContractChatModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             continuation.yield(.text("Contract "))
@@ -605,6 +625,7 @@ private struct ContractChatModel: ChatModel {
 
 /// A stream that stalls after its first delta, as a network connection can do.
 private struct SuspendedChatModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in continuation.yield(.text("Partial")) }
     }
@@ -615,14 +636,18 @@ private final class StartupGateService: WorkspaceService, WorkspaceCommandProvid
     let workspaceCommands: (any WorkspaceCommandService)?
     private(set) var loads = 0
     private var continuation: CheckedContinuation<WorkspaceSnapshot?, Error>?
+    // Создаёт `StartupGateService` с переданными зависимостями для выполнения его операций.
     init(commands: any WorkspaceCommandService) { workspaceCommands = commands }
+    // Загружает данные из сервиса для `StartupGateService`.
     func load() async throws -> WorkspaceSnapshot? {
         loads += 1
         return try await withCheckedThrowingContinuation { continuation = $0 }
     }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         throw WorkspaceServiceError.unavailable
     }
+    // Завершает данные для `finish` с учётом `result`.
     func finish(_ result: Result<WorkspaceSnapshot?, Error>) {
         continuation?.resume(with: result); continuation = nil
     }
@@ -633,22 +658,26 @@ private final class BrowserLaunchGateService: WorkspaceService {
     private(set) var calls = 0
     private(set) var loads = 0
     private var continuation: CheckedContinuation<Void, Never>?
+    // Загружает результат операции `load`.
     func load() async throws -> WorkspaceSnapshot? {
         loads += 1
         await _Concurrency.Task.yield()
         return nil
     }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         precondition(request.action == .oauth)
         calls += 1
         await withCheckedContinuation { continuation = $0 }
         throw WorkspaceServiceError.unavailable
     }
+    // Завершает работу `BrowserLaunchGateService`.
     func finish() { continuation?.resume(); continuation = nil }
 }
 
 private actor CompactingChatModel: ChatModel {
     private(set) var summaryCount = 0
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -661,5 +690,6 @@ private actor CompactingChatModel: ChatModel {
             continuation.onTermination = { _ in worker.cancel() }
         }
     }
+    // Записывает сводку.
     private func recordSummary() { summaryCount += 1 }
 }

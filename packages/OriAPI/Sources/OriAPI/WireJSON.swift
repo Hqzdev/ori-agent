@@ -1,6 +1,9 @@
+// Представляет произвольные значения JSON для частей протокола без фиксированной Swift-структуры.
+
 import Foundation
 
 public enum WireJSON {
+    // Возвращает результат `encoder` для текущего состояния `WireJSON`.
     public static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
@@ -13,6 +16,7 @@ public enum WireJSON {
         encoder.outputFormatting = [.sortedKeys]
         return encoder
     }
+    // Возвращает результат `decoder` для текущего состояния `WireJSON`.
     public static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in

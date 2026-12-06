@@ -1,3 +1,5 @@
+// Представляет документ и сведения о его создании прямо в разговоре.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -39,6 +41,7 @@ struct WorkspaceDocumentCard: View {
             localURL = try? await store.localFileURL(value?.exportArtifactID ?? file.metadata.id)
         }
     }
+    // Показывает строку в нужной части интерфейса.
     @ViewBuilder private func row(horizontal: Bool) -> some View {
         if horizontal {
             HStack(spacing: 12) { openButton; changesButton; menu.fixedSize() }
@@ -104,6 +107,7 @@ struct WorkspaceDocumentCard: View {
 
 // Match only standalone receipts for the attached file. Preserve commentary and warnings.
 enum WorkspaceDocumentReceipt {
+    // Сверяет текущее значение с `text`.
     static func matches(_ text: String, fileName: String) -> Bool {
         let stem = (fileName as NSString).deletingPathExtension
         guard !stem.isEmpty else { return false }

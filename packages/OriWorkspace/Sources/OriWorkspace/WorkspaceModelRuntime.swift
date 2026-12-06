@@ -1,3 +1,5 @@
+// Координирует обращение к модели и обработку её ответа во время выполнения.
+
 import OriDomain
 import Foundation
 import OSLog
@@ -9,9 +11,11 @@ public struct WorkspaceModelRuntime: Sendable {
     private let identity: WorkspaceIdentity
     private let pool: WorkspaceExecutorPool
     private let tools: WorkspaceToolRegistry
+    // Создаёт `WorkspaceModelRuntime` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, pool: WorkspaceExecutorPool, tools: WorkspaceToolRegistry) {
         self.repository = repository; self.identity = identity; self.pool = pool; self.tools = tools
     }
+    // Готовит и выполняет модельный запрос по исходному сообщению разговора.
     public func generate(source: OriV3.Message, responseID: UUID, request: ChatModelRequest, model: any ChatModel, modelID: String,
                          configuration: OriV3.AgentConfigurationRevision?, taskID: UUID? = nil, skillRevisionID: UUID? = nil,
                          budgetTokenLimit: Int, toolsEnabled: Bool = true, executionToolIDs: Set<String>? = nil,
@@ -233,6 +237,7 @@ public struct WorkspaceModelRuntime: Sendable {
             throw error
         }
     }
+    // Проверяет выполнение.
     private func checkExecution(taskID: UUID?, delegated: Bool) async throws {
         try _Concurrency.Task.checkCancellation()
         guard let taskID else { return }

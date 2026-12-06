@@ -1,3 +1,5 @@
+// Описывает состояние, которое интерфейс сохраняет и восстанавливает между запусками.
+
 import Foundation
 
 nonisolated struct WorkspacePresentationState: Codable, Sendable {

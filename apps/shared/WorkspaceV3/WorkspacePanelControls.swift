@@ -1,3 +1,5 @@
+// Собирает стили полей и переключателей, используемых в формах панелей.
+
 import OriDesign
 import SwiftUI
 
@@ -24,6 +26,7 @@ struct WorkspacePanelForm<Content: View>: View {
 }
 
 extension View {
+    // Формирует `workspacePanelControls` для показа на экране.
     func workspacePanelControls() -> some View {
         self.buttonStyle(WorkspaceButtonStyle(.secondary))
             .textFieldStyle(OriTextFieldStyle()).toggleStyle(OriToggleStyle())
@@ -33,12 +36,15 @@ extension View {
 }
 
 struct WorkspacePanelTextFieldStyle: TextFieldStyle {
+    // Формирует `_body` для показа на экране.
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration.textFieldStyle(OriTextFieldStyle())
     }
 }
 
 struct WorkspacePanelToggleStyle: ToggleStyle {
+    // Формирует представление `WorkspacePanelToggleStyle` из содержимого и состояния элемента
+    // управления.
     func makeBody(configuration: Configuration) -> some View {
         Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(OriToggleStyle())
     }
@@ -48,6 +54,7 @@ struct WorkspaceChoiceOption<Value: Hashable>: Identifiable {
     let value: Value
     let title: String
     var id: Value { value }
+    // Создаёт `WorkspaceChoiceOption` с указанными значениями `value`, `title`.
     init(_ value: Value, _ title: String) { self.value = value; self.title = title }
 }
 

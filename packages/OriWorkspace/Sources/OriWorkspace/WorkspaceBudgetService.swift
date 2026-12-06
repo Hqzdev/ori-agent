@@ -1,11 +1,15 @@
+// Учитывает расход токенов и ограничения бюджета для выполняемой работы.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceBudgetService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceBudgetService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Отбирает подходящие элементы для `reserve`.
     public func reserve(requestID: UUID, taskID: UUID, tokens: Int, limit: Int, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let requestID: UUID; let taskID: UUID; let tokens: Int; let limit: Int }
         let command = try WorkspaceCommand(type: "budget.reserve", workspaceID: identity.workspaceID,
@@ -44,6 +48,7 @@ public struct WorkspaceBudgetService: Sendable {
         }
     }
 
+    // Фиксирует идентификатор команды.
     public func settle(commandID: UUID, requestID: UUID, actualTokens: Int?, now: Date = Date()) async throws {
         struct Input: Encodable { let requestID: UUID; let actualTokens: Int? }
         let command = try WorkspaceCommand(type: "budget.settle", workspaceID: identity.workspaceID,

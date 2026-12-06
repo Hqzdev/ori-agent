@@ -1,6 +1,9 @@
+// Предоставляет цвета аватаров, которые можно переиспользовать на разных экранах.
+
 import SwiftUI
 
 public enum WorkspaceAvatarPalette {
+    // Возвращает цвет по `key`.
     public static func color(_ key: String) -> Color {
         switch key {
         case "white": .white

@@ -1,3 +1,5 @@
+// Собирает текст и прикреплённые результаты в тело сообщения.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -35,7 +37,9 @@ struct WorkspaceMessageBody: View {
         return 12
         #endif
     }
+    // Формирует `inline` для показа на экране.
     private func inline(_ value: String) -> some View { WorkspaceMessageText(text: value, markdown: markdown, agents: agents, skills: skills, onAccentSurface: onAccentSurface) }
+    // Показывает код в нужной части интерфейса.
     private func code(language: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -46,6 +50,7 @@ struct WorkspaceMessageBody: View {
             ScrollView(.horizontal) { Text(value).font(.system(.callout, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: true, vertical: false) }
         }.padding(12).background(WorkspaceStyle.ink.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
     }
+    // Формирует `table` для показа на экране.
     private func table(headers: [String], rows: [[String]]) -> some View {
         ScrollView(.horizontal) {
             Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
@@ -63,9 +68,11 @@ struct WorkspaceMessageBody: View {
 @MainActor private enum WorkspaceMessageBlocksCache {
     private final class Entry {
         let blocks: [WorkspaceMarkdownBlock]
+        // Создаёт `Entry` из `blocks`.
         init(_ blocks: [WorkspaceMarkdownBlock]) { self.blocks = blocks }
     }
     private static let cache: NSCache<NSString, Entry> = { let value = NSCache<NSString, Entry>(); value.countLimit = 128; value.totalCostLimit = 4 * 1024 * 1024; return value }()
+    // Определяет результат `blocks` по `text`.
     static func blocks(_ text: String) -> [WorkspaceMarkdownBlock] {
         let key = text as NSString
         if let saved = cache.object(forKey: key) { return saved.blocks }

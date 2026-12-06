@@ -1,3 +1,5 @@
+// Показывает пользователю интеграции, участвовавшие в обработке сообщения.
+
 import OriDomain
 import OriAppleIntegrations
 import OriWorkspace
@@ -17,6 +19,7 @@ struct WorkspaceMessagePlugins: View {
             }.font(.caption).accessibilityIdentifier("workspace.chat.plugins")
         }
     }
+    // Формирует плагины для показа на экране.
     @ViewBuilder private func labels(_ plugins: [WorkspacePluginReference]) -> some View {
         ForEach(plugins) { plugin in
             HStack(spacing: 5) {

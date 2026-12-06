@@ -1,6 +1,9 @@
+// Наполняет демонстрационную сессию исходными данными.
+
 import Foundation
 
 enum MacDemoSeed {
+    // Формирует результат операции `make`.
     static func make() -> MacDemoState {
         let agents: [MacDemoAgent] = [
             .init(

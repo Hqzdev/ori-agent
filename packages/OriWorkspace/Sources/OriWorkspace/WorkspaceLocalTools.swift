@@ -1,3 +1,5 @@
+// Предоставляет исполнителю инструменты, доступные внутри локального рабочего пространства.
+
 import OriDomain
 import Foundation
 
@@ -6,6 +8,7 @@ public struct WorkspaceLocalTools: WorkspaceToolExecuting {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let files: WorkspaceFileService
+    // Создаёт `WorkspaceLocalTools` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService) {
         self.repository = repository; self.identity = identity; self.files = files
     }
@@ -19,6 +22,7 @@ public struct WorkspaceLocalTools: WorkspaceToolExecuting {
          definition("memory_candidate", "Propose a memory from this conversation for user review. It remains unapproved.",
             properties: ["content": string], required: ["content"])]
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         guard let source = try await repository.record(OriV3.Message.self, id: context.sourceMessageID, workspaceID: identity.workspaceID) else { return [] }
         let restrictions = WorkspaceToolRestrictions(userRequest: source.content)
@@ -27,15 +31,19 @@ public struct WorkspaceLocalTools: WorkspaceToolExecuting {
         else { observe = false }
         return definitions.filter { context.allowedToolIDs.contains($0.name) && !(observe && $0.name == "document_create") && restrictions.allows(operation: $0.name == "file_read" ? "read" : "create") }
     }
+    // Получает результат `preferredInitialTool` через сервис с параметрами `userRequest`,
+    // `context`.
     public func preferredInitialTool(userRequest: String, context: WorkspaceToolContext) async throws -> String? {
         guard WorkspaceCapabilityPolicy(userRequest: userRequest).createsLocalDocument,
               try await availableDefinitions(context: context).contains(where: { $0.name == "document_create" }) else { return nil }
         return "document_create"
     }
+    // Определяет результат `invalidArgumentsResult` по `call`.
     public func invalidArgumentsResult(for call: ChatToolCall) -> ChatJSON? {
         guard call.name == "document_create" else { return nil }
         return .object(["error": .string("invalid_arguments"), "instructions": .string("No file was created. Match document_create exactly. format is markdown/pdf/csv/presentation. For csv supply headers and rows of strings, without content/slides. For presentation supply slides [{title,body}], without content/headers/rows. For markdown/pdf supply content, without headers/rows/slides. Do not use Google or invent filesystem permissions for local documents.")])
     }
+    // Выполняет инструменты.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         guard case .object(let fields) = call.arguments,
@@ -111,18 +119,22 @@ public struct WorkspaceLocalTools: WorkspaceToolExecuting {
     }
     private var string: ChatJSON { .object(["type": .string("string")]) }
     private var integer: ChatJSON { .object(["type": .string("integer")]) }
+    // Определяет результат `number` по `value`, `fallback`.
     private func number(_ value: ChatJSON?, default fallback: Int, maximum: Int) throws -> Int {
         guard let value else { return fallback }
         guard case .number(let number) = value, number.isFinite, number.rounded() == number, (1...Double(maximum)).contains(number) else { throw WorkspaceToolError.invalidArguments }
         return Int(number)
     }
+    // Преобразует входные данные в результат `strings`.
     private func strings(_ items: [ChatJSON]) throws -> [String] {
         try items.map { guard case .string(let text) = $0 else { throw WorkspaceToolError.invalidArguments }; return text }
     }
+    // Преобразует входные данные в результат `definition`.
     private func definition(_ name: String, _ description: String, properties: [String: ChatJSON], required: [String]) -> ChatToolDefinition {
         .init(name: name, description: description, parameters: .object(["type": .string("object"), "properties": .object(properties),
             "required": .array(required.map(ChatJSON.string)), "additionalProperties": .bool(false)]))
     }
+    // Возвращает идентификатор команды по `call`.
     private func commandID(_ call: ChatToolCall, source: UUID) -> UUID {
         WorkspaceLogicalID.make(kind: "LocalTool", workspaceID: identity.workspaceID, parts: [source.uuidString, call.id])
     }

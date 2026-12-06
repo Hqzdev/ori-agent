@@ -1,3 +1,5 @@
+// Показывает ход запуска задачи в навигации iPhone.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -95,6 +97,7 @@ struct PhoneRunView: View {
         }
         .task(id: client.baseURL) { while !Task.isCancelled { await refresh(); try? await Task.sleep(for: .seconds(1)) } }
     }
+    // Обновляет запуск.
     private func refresh() async {
         do {
             run = try await client.get("v2/records/RUN/\(run.id.uuidString)", as: BackendEntity<BackendJSON>.self)
@@ -106,6 +109,7 @@ struct PhoneRunView: View {
             error = nil
         } catch { self.error = error.localizedDescription }
     }
+    // Обрабатывает `action` с данными `name`.
     private func action(_ name: String) {
         guard !performing else { return }
         performing = true

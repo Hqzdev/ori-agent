@@ -1,3 +1,5 @@
+// Определяет данные демонстрационного рабочего пространства независимо от рабочего аккаунта.
+
 import Foundation
 
 struct MacDemoAgent: Identifiable, Hashable, Codable {
@@ -55,6 +57,7 @@ struct MacDemoMessage: Identifiable, Codable {
     var replyToID: String?
     var reactions: [MacDemoReaction]?
 
+    // Собирает исходные данные для `MacDemoMessage`, включая `authorID`, `isUser`, `text`.
     init(
         authorID: String? = nil, isUser: Bool = false, text: String, kind: Kind = .text,
         referenceID: String? = nil, attachments: [String] = [], replyToID: String? = nil
@@ -150,11 +153,13 @@ struct MacDemoSettings: Codable {
     var usageResetAt =
         Calendar.current.dateInterval(of: .weekOfYear, for: Date())?.end ?? Date().addingTimeInterval(604800)
 
+    // Создаёт `MacDemoSettings` с исходными настройками.
     init() {}
     private enum CodingKeys: String, CodingKey {
         case profileName, language, notifications, launchAtLogin, automaticUpdates, updateTrack, usageLimit
         case plan, usedActions, weeklyLimit, lastUpdateCheck, usageResetAt
     }
+    // Восстанавливает `MacDemoSettings` из сохранённого представления через декодер.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         profileName = try values.decodeIfPresent(String.self, forKey: .profileName) ?? profileName

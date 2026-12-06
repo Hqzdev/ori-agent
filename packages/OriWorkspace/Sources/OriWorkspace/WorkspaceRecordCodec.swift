@@ -1,3 +1,5 @@
+// Проверяет распознанные записи v3 перед сохранением и приводит их JSON к формату модели.
+
 import OriDomain
 import Foundation
 
@@ -10,6 +12,7 @@ struct DecodedWorkspaceRecord {
 /// Generated from the v3 model catalog. New wire entities must pass typed validation before persistence.
 enum WorkspaceRecordCodec {
     static let supportedKinds: Set<String> = ["Account", "Device", "TrustedPair", "Workspace", "Project", "AgentProfile", "AgentConfigurationRevision", "Conversation", "Message", "Task", "TaskAttempt", "Assignment", "AgentSession", "AgentMessage", "PreparedAction", "ApprovalGrant", "ToolInvocation", "Artifact", "MemoryEntry", "ContextSummary", "Connection", "McpConnection", "Automation", "AutomationRun", "BudgetLedger", "SyncCursor", "ConversationParticipant", "MessageReaction", "ConversationReadPosition", "Skill", "SkillRevision", "RecordChange", "RecordTombstone", "ReplicationCheckpoint", "ConflictingRevision", "ExecutionLease", "ModelStep", "ConversationCard"]
+    // Выбирает модель по виду записи и отклоняет типы, которых нет в контракте.
     static func decode(kind: String, payload: String) throws -> DecodedWorkspaceRecord {
         switch kind {
         case "Account": return try record(OriV3.Account.self, payload: payload)
@@ -54,12 +57,14 @@ enum WorkspaceRecordCodec {
         }
     }
 
+    // Проверяет поля записи выбранной моделью и возвращает её нормализованный JSON.
     private static func record<T: OriWorkspaceRecord>(_ type: T.Type, payload: String) throws -> DecodedWorkspaceRecord {
         let data = Data(payload.utf8)
         let record = try WorkspaceCoding.decode(type, from: data)
         let encoded = try WorkspaceCoding.encode(record)
         let supplied = try JSONFields.object(payload)
         let canonical = try JSONFields.object(String(decoding: encoded, as: UTF8.self))
+        // При пересборке JSON неизвестные поля исчезают. Отклоняем запись, чтобы их не потерять.
         guard Set(supplied.keys).isSubset(of: Set(canonical.keys)) else { throw WorkspaceSyncError.invalidChange }
         return DecodedWorkspaceRecord(metadata: record.metadata, payload: String(decoding: encoded, as: UTF8.self), content: (record as? OriV3.Message)?.content)
     }

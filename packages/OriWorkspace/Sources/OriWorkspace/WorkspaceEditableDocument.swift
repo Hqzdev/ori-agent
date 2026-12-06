@@ -1,3 +1,5 @@
+// Хранит структуру документа, которую пользователь может изменить перед сохранением.
+
 import Foundation
 
 /// Editable source and immutable render references travel through existing artifact sync.
@@ -6,6 +8,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
     public struct Slide: Codable, Equatable, Hashable, Sendable {
         public var title: String
         public var body: String
+        // Создаёт `Slide` с указанными значениями `title`, `body`.
         public init(title: String, body: String) { self.title = title; self.body = body }
     }
     public let format: String
@@ -22,6 +25,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
     public var rows: [[String]]
     public var slides: [Slide]
 
+    // Собирает исходные данные для `WorkspaceEditableDocument`, включая `id`, `title`, `kind`.
     public init(id: UUID, title: String, kind: Kind, body: String = "", columns: [String] = [], rows: [[String]] = [], slides: [Slide] = [],
                 sourceFileExtension: String? = nil, sourceMediaType: String? = nil) {
         format = "blot.document.v1"; self.id = id; revisionID = nil; parents = []; exportArtifactID = id
@@ -43,6 +47,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
         default: String(body.prefix(240))
         }
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     func validate() throws {
         if let sourceFileExtension {
             guard sourceFileExtension.utf8.count <= 32, !sourceFileExtension.contains(where: { $0 == "/" || $0 == "\\" || $0.isNewline || $0 == "\0" }),
@@ -64,6 +69,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
             guard (1...30).contains(slides.count), slides.allSatisfy({ $0.title.utf8.count <= 1000 && $0.body.utf8.count <= 10_000 }) else { throw WorkspaceStorageError.invalidParameters }
         }
     }
+    // Преобразует входные данные в результат `rendered`.
     public func rendered() throws -> Data {
         try validate()
         let writer = WorkspaceDocumentWriter()
@@ -75,6 +81,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
         case .presentation: return try WorkspacePresentationDocumentWriter().pdf(slides: slides.map { .init(title: $0.title, body: $0.body) })
         }
     }
+    // Преобразует входные данные в результат `generated`.
     static func generated(id: UUID, arguments: ChatJSON) throws -> Self {
         let fields = arguments.mcpFields
         guard let name = fields["name"]?.mcpString, let format = fields["format"]?.mcpString else { throw WorkspaceToolError.invalidArguments }
@@ -95,6 +102,7 @@ public struct WorkspaceEditableDocument: Codable, Equatable, Hashable, Sendable,
         default: throw WorkspaceToolError.invalidArguments
         }
     }
+    // Проверяет условие `isInternalArtifact` для `name`.
     public static func isInternalArtifact(name: String) -> Bool {
         name.range(of: #"^ori-(?:document|render)-[A-Fa-f0-9-]{36}-[A-Fa-f0-9-]{36}(?:\.[^./\\\s]{1,32})?$"#, options: .regularExpression) != nil
     }

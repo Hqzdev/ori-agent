@@ -1,3 +1,5 @@
+// Показывает настройки рабочего пространства и переходы к их отдельным разделам.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -288,6 +290,7 @@ struct WorkspaceSettingsView: View {
             WorkspaceV3ActionButton(title: "Configure notifications", action: .saveSetting)
         }
     }
+    // Формирует настройки для показа на экране.
     private func settingRow<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 14) {
             HStack(alignment: .center, spacing: 20) {

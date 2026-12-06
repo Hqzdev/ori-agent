@@ -1,15 +1,21 @@
+// Использует системное хранилище для чувствительных данных рабочего пространства.
+
 import Foundation
 import Security
 
 public enum WorkspaceCredentialError: Error, Equatable, Sendable { case unavailable(OSStatus), invalidValue }
 
 public protocol WorkspaceCredentialStore: Sendable {
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) async throws -> Data?
+    // Записывает значение.
     func write(_ value: Data, name: String) async throws
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) async throws
 }
 
 public protocol WorkspaceCredentialPruning: WorkspaceCredentialStore {
+    // Удаляет данные для `removeNames` с учётом `prefixes`.
     func removeNames(prefixes: [String]) async throws
 }
 
@@ -17,7 +23,9 @@ public protocol WorkspaceCredentialPruning: WorkspaceCredentialStore {
 /// macOS uses its login Keychain's application ACL; iOS uses device-only Data Protection.
 public actor WorkspaceKeychain: WorkspaceCredentialPruning {
     private let service: String
+    // Создаёт `WorkspaceKeychain` из `service`.
     public init(service: String) { self.service = service }
+    // Читает данные из системного хранилища по имени записи.
     public func read(_ name: String) throws -> Data? {
         var query = base(name)
         query[kSecReturnData as String] = true
@@ -28,6 +36,7 @@ public actor WorkspaceKeychain: WorkspaceCredentialPruning {
         guard status == errSecSuccess, let data = value as? Data else { throw WorkspaceCredentialError.unavailable(status) }
         return data
     }
+    // Записывает переданные данные в системное хранилище под указанным именем.
     public func write(_ value: Data, name: String) throws {
         guard !value.isEmpty, value.count <= 1_048_576 else { throw WorkspaceCredentialError.invalidValue }
         let query = base(name)
@@ -41,10 +50,12 @@ public actor WorkspaceKeychain: WorkspaceCredentialPruning {
         }
         guard status == errSecSuccess else { throw WorkspaceCredentialError.unavailable(status) }
     }
+    // Удаляет запись с указанным именем из системного хранилища.
     public func remove(_ name: String) throws {
         let status = SecItemDelete(base(name) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw WorkspaceCredentialError.unavailable(status) }
     }
+    // Удаляет данные для `removeNames` с учётом `prefixes`.
     public func removeNames(prefixes: [String]) throws {
         guard !prefixes.isEmpty, prefixes.allSatisfy({ !$0.isEmpty }) else { throw WorkspaceCredentialError.invalidValue }
         var query = base(""); query[kSecAttrAccount as String] = nil
@@ -57,6 +68,7 @@ public actor WorkspaceKeychain: WorkspaceCredentialPruning {
             if let name = item[kSecAttrAccount as String] as? String, prefixes.contains(where: name.hasPrefix) { try remove(name) }
         }
     }
+    // Определяет результат `base` по `name`.
     private func base(_ name: String) -> [String: Any] {
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service, kSecAttrAccount as String: name]

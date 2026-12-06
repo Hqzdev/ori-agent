@@ -2,7 +2,7 @@
 
 Перечисляет состояния раннего назначения роли на задачу. Хранится в `AgentAssignment`.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/AssignmentStatus.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/AssignmentStatus.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/AssignmentStatus.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/AssignmentStatus.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

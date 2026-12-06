@@ -2,7 +2,7 @@
 
 Находит зарегистрированный обработчик команды v2 и выполняет его в транзакции с квитанцией. Повтор с тем же ID и содержимым возвращает сохранённую квитанцию.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/commands/CommandDispatcher.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/commands/CommandDispatcher.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/commands/CommandDispatcher.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/commands/CommandDispatcher.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Команды и каталог инструментов](index.md).
 

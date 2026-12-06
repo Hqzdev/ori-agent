@@ -1,3 +1,5 @@
+// Предоставляет низкоуровневые операции с записями рабочего пространства.
+
 import OriDomain
 import CSQLite
 import Foundation
@@ -10,6 +12,7 @@ final class WorkspaceRecordStore {
     private final class DecodedRecord {
         let payload: String
         let value: Any
+        // Создаёт `DecodedRecord` с указанными значениями `payload`, `value`.
         init(payload: String, value: Any) { self.payload = payload; self.value = value }
     }
     // Compare the actual payload, not only its version: replica reconciliation and rollback
@@ -19,8 +22,10 @@ final class WorkspaceRecordStore {
         cache.countLimit = 2048; cache.totalCostLimit = 16 * 1024 * 1024
         return cache
     }()
+    // Создаёт `WorkspaceRecordStore` с переданными зависимостями для выполнения его операций.
     init(database: SQLiteDatabase) { self.database = database; self.replicas = WorkspaceReplicaStore(database: database); self.index = WorkspaceRecordIndex(database: database) }
 
+    // Проверяет условие `executionAdmitted` для `task`.
     func executionAdmitted(_ task: OriV3.Task, identity: WorkspaceIdentity) throws -> Bool {
         guard task.execution.executorDeviceId == identity.deviceID else { return false }
         if try database.query("SELECT value FROM local_settings WHERE key = ?", [.text("task-terminal:" + task.metadata.id.uuidString)], row: { SQLiteDatabase.text($0, 0) }).first != nil { return false }
@@ -45,6 +50,7 @@ final class WorkspaceRecordStore {
         return task.executionMode == .local_owned && task.execution.originDeviceId == identity.deviceID && createdHere
     }
 
+    // Возвращает записи по `type`.
     func records<T: OriWorkspaceRecord>(_ type: T.Type, workspaceID: UUID) throws -> [T] {
         try database.query("SELECT id,payload FROM records WHERE kind = ? AND workspace_id = ? AND deleted = 0 ORDER BY rowid",
             [.text(T.recordKind), .text(workspaceID.uuidString)]) {
@@ -52,6 +58,7 @@ final class WorkspaceRecordStore {
             }
     }
 
+    // Записывает запись.
     func record<T: OriWorkspaceRecord>(_ type: T.Type, id: UUID, workspaceID: UUID) throws -> T? {
         try database.query("SELECT payload FROM records WHERE kind = ? AND id = ? AND workspace_id = ? AND deleted = 0",
             [.text(T.recordKind), .text(id.uuidString), .text(workspaceID.uuidString)]) {
@@ -59,6 +66,7 @@ final class WorkspaceRecordStore {
             }.first
     }
 
+    // Декодирует запись.
     private func decode<T: OriWorkspaceRecord>(_ type: T.Type, id: String, workspaceID: UUID, payload: String) throws -> T {
         let key = (workspaceID.uuidString + ":" + T.recordKind + ":" + id) as NSString
         if let cached = decoded.object(forKey: key), cached.payload == payload, let value = cached.value as? T { return value }
@@ -67,6 +75,7 @@ final class WorkspaceRecordStore {
         return value
     }
 
+    // Записывает запись.
     func write(_ mutation: WorkspaceRecordMutation, commandID: UUID) throws {
         let existing = try database.query("SELECT version, deleted, workspace_id, payload FROM records WHERE kind = ? AND id = ?",
             [.text(mutation.kind), .text(mutation.id.uuidString)]) {
@@ -97,6 +106,7 @@ final class WorkspaceRecordStore {
         try index.update(kind: mutation.kind, id: mutation.id, workspaceID: mutation.workspaceID, content: mutation.searchableContent)
     }
 
+    // Определяет результат `coalescingChange` по `mutation`.
     private func coalescingChange(for mutation: WorkspaceRecordMutation) throws -> UUID? {
         guard mutation.kind == "Message", let payload = mutation.payload,
               try WorkspaceCoding.decode(OriV3.Message.self, from: Data(payload.utf8)).role == .assistant else { return nil }

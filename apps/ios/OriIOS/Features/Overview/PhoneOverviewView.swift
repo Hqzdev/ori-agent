@@ -1,3 +1,5 @@
+// Показывает обзор состояния работы и открывает выбранный сценарий на iPhone.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -60,21 +62,22 @@ struct PhoneOverviewView: View {
         }
     }
 
+    // Формирует `taskSection` для показа на экране.
     private func taskSection(_ title: String, tasks: [OriV3.Task]) -> some View {
         PhoneSettingsGroup(title: title) { taskRows(tasks) }
     }
 
+    // Определяет результат `dateText` по `date`.
     private func dateText(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(locale))
     }
 
+    // Формирует `taskRows` для показа на экране.
     private func taskRows(_ tasks: [OriV3.Task]) -> some View {
         ForEach(Array(tasks.enumerated()), id: \.element.metadata.id) { index, task in
             if index > 0 { PhoneSettingsDivider() }
             Button {
-                store.openConversation(task.conversationId)
-                store.selectedRecordID = task.metadata.id
-                store.navigate(.running)
+                store.openTaskDetails(task)
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {

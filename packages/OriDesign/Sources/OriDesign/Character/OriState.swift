@@ -1,3 +1,5 @@
+// Хранит состояние персонажа для вычисления его внешнего вида.
+
 //
 //  OriState.swift
 //  OriDesign
@@ -84,6 +86,7 @@ nonisolated public struct OriPose: Sendable, Equatable {
     public var sparks = false
     public var asleep = false
 
+    // Создаёт `OriPose` с исходными настройками.
     public init() {}
 }
 
@@ -94,6 +97,7 @@ nonisolated public enum OriMotion {
     /// state's resting expression and nothing moves.
     public static let restingTime: Double = 10
 
+    // Определяет результат `pose` по `state`, `t`.
     public static func pose(state: OriState, elapsed t: Double, blink: Double = 1, variant: Double = 0) -> OriPose {
         var p = OriPose()
         p.openL = blink; p.openR = blink
@@ -239,6 +243,7 @@ nonisolated public enum OriMotion {
     }
 
     /// Static pose for Reduce Motion: the state's settled expression with no breathing or sway.
+    /// Определяет результат `restingPose` по `state`.
     public static func restingPose(state: OriState) -> OriPose {
         var resting = pose(state: state, elapsed: restingTime)
         resting.x = 0; resting.y = 0; resting.tilt = 0
@@ -247,6 +252,7 @@ nonisolated public enum OriMotion {
         return resting
     }
 
+    // Определяет результат `lerp` по `time`, `frames`.
     private static func lerp(_ time: Double, _ frames: [(Double, Double)]) -> Double {
         guard let first = frames.first, let last = frames.last else { return 0 }
         if time <= first.0 { return first.1 }

@@ -1,3 +1,5 @@
+// Отображает действия группы и результаты, связанные с ними в разговоре.
+
 import OriDesign
 import SwiftUI
 
@@ -124,6 +126,7 @@ struct MacTeamMessageCard: View {
         case .text: EmptyView()
         }
     }
+    // Формирует карточку для показа на экране.
     private func cardAction(_ title: String, detail: String, symbol: String, pluginID: String? = nil, filename: String? = nil,
                             action: @escaping () -> Void) -> some View
     {

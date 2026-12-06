@@ -1,3 +1,5 @@
+// Хранит ссылки на выбранные папки проектов для восстановления доступа между запусками.
+
 import OriDesign
 import Foundation
 
@@ -8,6 +10,7 @@ final class ProjectBookmarks {
     private var active: [String: URL] = [:]
     private let key = "blot.project.bookmarks"
 
+    // Определяет результат `remember` по `url`.
     func remember(_ url: URL) throws -> String {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -19,6 +22,7 @@ final class ProjectBookmarks {
         return path
     }
 
+    // Переносит путь.
     func transfer(_ path: String) throws -> String {
         let url: URL
         if let existing = active[path] { url = existing }
@@ -34,5 +38,6 @@ final class ProjectBookmarks {
         return try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil).base64EncodedString()
     }
 
+    // Закрывает работу `ProjectBookmarks`.
     func close() { for url in active.values { url.stopAccessingSecurityScopedResource() }; active.removeAll() }
 }

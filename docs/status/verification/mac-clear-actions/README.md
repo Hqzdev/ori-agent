@@ -1,5 +1,7 @@
 # Clear conversation behind actions
 
+Снимки и материалы проверки mac-clear-actions. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Removed the actions-menu dimming fill and the conversation header's opaque
 background. The header keeps its fixed 64-point layout while the glass menu
 expands over the conversation. Opening it does not add a full-width white block

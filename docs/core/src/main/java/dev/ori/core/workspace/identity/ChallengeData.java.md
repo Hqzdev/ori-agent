@@ -2,7 +2,7 @@
 
 Запись одноразовой проверки v2. Хранит назначение, отпечаток кода, время истечения, возможность повторной отправки и число попыток.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/identity/ChallengeData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/identity/ChallengeData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/identity/ChallengeData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/identity/ChallengeData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель идентификации v2](index.md).
 

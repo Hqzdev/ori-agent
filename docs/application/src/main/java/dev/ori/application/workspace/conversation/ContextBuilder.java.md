@@ -2,7 +2,7 @@
 
 Собирает последовательность сообщений для запроса к модели из инструкций, истории, памяти и результатов инструментов. Использует подсчёт токенов и сжатие, чтобы уложиться в лимит.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/conversation/ContextBuilder.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/conversation/ContextBuilder.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/conversation/ContextBuilder.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/conversation/ContextBuilder.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Диалоги, память и сессии](index.md).
 

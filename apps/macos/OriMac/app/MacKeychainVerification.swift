@@ -1,3 +1,5 @@
+// Проверяет доступность системного хранилища для данных приложения Mac.
+
 #if DEBUG
 import AppKit
 import OriWorkspace
@@ -7,6 +9,7 @@ import Foundation
 enum MacKeychainVerification {
     static var requested: Bool { ProcessInfo.processInfo.arguments.contains("--verify-keychain") }
 
+    // Запускает результат операции `run`.
     static func run() async {
         let keychain = WorkspaceKeychain(service: "dev.ori.verification." + UUID().uuidString)
         let name = "synthetic-test-key"

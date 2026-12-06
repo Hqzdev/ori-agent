@@ -2,7 +2,7 @@
 
 Создание назначений, сессий и попыток задачи.
 
-[Папка исходников](../../../../../../../../../backend/application/src/main/java/dev/ori/application/agent) · [Оглавление модуля](../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../backend/application/src/dev/ori/application/agent) · [Оглавление модуля](../../../../../../../README.md)
 
 ## Файлы
 

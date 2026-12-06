@@ -1,3 +1,5 @@
+// Проверяет репликацию записей и обновление локального состояния при обмене изменениями.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -9,8 +11,11 @@ private actor CiphertextRelay {
     private var deliveries: [WorkspaceRelayDelivery] = []
     private var failNextUpload = false
     private var acknowledgements: [UUID: Int64] = [:]
+    // Выполняет действие `loseNextUploadResponse` в `CiphertextRelay`.
     func loseNextUploadResponse() { failNextUpload = true }
+    // Проверяет условие `accepted` для `id`.
     func accepted(_ id: UUID) -> Bool { deliveries.contains { $0.packet.changeID == id } }
+    // Отправляет пакет данных.
     func upload(_ packet: WorkspaceEncryptedPacket) throws -> UUID {
         if let existing = deliveries.first(where: { $0.packet.changeID == packet.changeID }) {
             guard existing.packet == packet else { throw WorkspaceSyncError.replayConflict }
@@ -20,27 +25,36 @@ private actor CiphertextRelay {
         if failNextUpload { failNextUpload = false; throw Failure.lostUploadResponse }
         return packet.changeID
     }
+    // Получает курсор.
     func pull(after cursor: Int64, limit: Int) -> WorkspaceRelayBatch {
         let next = Array(deliveries.filter { $0.sequence > cursor }.prefix(limit))
         let end = next.last?.sequence ?? cursor
         return .init(deliveries: next, cursor: end, hasMore: end < deliveries.count)
     }
+    // Подтверждает получение устройство.
     func acknowledge(_ device: UUID, cursor: Int64) { acknowledgements[device] = max(acknowledgements[device] ?? 0, cursor) }
+    // Подсчитывает результат операции `count`.
     func count() -> Int { deliveries.count }
+    // Возвращает байты.
     func bytes() throws -> Data { try WorkspaceCoding.encode(deliveries) }
 }
 
 private struct RelayClient: WorkspaceSyncTransport {
     let relay: CiphertextRelay
     let deviceID: UUID
+    // Проверяет условие `hasAccepted` для `changeID`.
     func hasAccepted(changeID: UUID) async throws -> Bool { await relay.accepted(changeID) }
+    // Отправляет пакет данных.
     func upload(_ packet: WorkspaceEncryptedPacket) async throws -> UUID { try await relay.upload(packet) }
+    // Получает курсор.
     func pull(after cursor: Int64, limit: Int) async throws -> WorkspaceRelayBatch { await relay.pull(after: cursor, limit: limit) }
+    // Подтверждает получение курсор.
     func acknowledge(upTo cursor: Int64) async throws { await relay.acknowledge(deviceID, cursor: cursor) }
 }
 
 private struct TestDeviceTrust: WorkspaceDeviceTrust {
     let keys: [UUID: Data]
+    // Определяет результат `signingKey` по `deviceID`, `sequence`.
     func signingKey(for deviceID: UUID, sequence: Int64) async throws -> Data {
         guard let key = keys[deviceID] else { throw WorkspaceSyncError.invalidSignature }
         return key
@@ -63,6 +77,7 @@ private struct SyncPair {
     let engineA: WorkspaceSyncEngine
     let engineB: WorkspaceSyncEngine
 
+    // Создаёт `SyncPair` и подготавливает его начальное состояние.
     init() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         self.directory = directory
@@ -82,9 +97,12 @@ private struct SyncPair {
         engineB = WorkspaceSyncEngine(repository: b, identity: identityB, cryptography: cryptoB,
             transport: RelayClient(relay: relay, deviceID: identityB.deviceID), trust: trust)
     }
+    // Выполняет действие `clean` в `SyncPair`.
     func clean() { cleanupWorkspaceTestStorage(directory) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `offlineChatConvergesThroughCiphertextQueueAndLostUploadResponse`.
 @Test func offlineChatConvergesThroughCiphertextQueueAndLostUploadResponse() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let chatsA = WorkspaceChatService(repository: pair.a, identity: pair.identityA)
@@ -112,6 +130,8 @@ private struct SyncPair {
     #expect(try await !String(decoding: pair.relay.bytes(), as: UTF8.self).contains("Секретный текст"))
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `fieldEditsMergeAndConcurrentAgentRevisionsRemainAvailable`.
 @Test func fieldEditsMergeAndConcurrentAgentRevisionsRemainAvailable() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let agentA = WorkspaceAgentService(repository: pair.a, identity: pair.identityA)
@@ -161,6 +181,8 @@ private struct SyncPair {
         conversationID: conversation, agentID: agent, goal: "Do work", executorDeviceID: pair.identityA.deviceID)
 }
 
+// Проверяет снимок состояния в сценарии
+// `deletionSurvivesAnOldSnapshotAndSequenceGapRollsBackCursor`.
 @Test func deletionSurvivesAnOldSnapshotAndSequenceGapRollsBackCursor() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let chats = WorkspaceChatService(repository: pair.a, identity: pair.identityA)
@@ -181,6 +203,8 @@ private struct SyncPair {
     #expect(try await pair.b.searchMessages("Temporary", workspaceID: pair.identityB.workspaceID).isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `ciphertextTamperingAndUntrustedSignerFailBeforePersistence`.
 @Test func ciphertextTamperingAndUntrustedSignerFailBeforePersistence() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     _ = try await WorkspaceChatService(repository: pair.a, identity: pair.identityA).createConversation(commandID: UUID(), title: "Private")
@@ -196,6 +220,8 @@ private struct SyncPair {
     #expect(try await pair.b.records(OriV3.Conversation.self, workspaceID: pair.identityB.workspaceID).isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `streamingCoalescesOnlyBeforePublicationAndRecoveryBelongsToExecutor`.
 @Test func streamingCoalescesOnlyBeforePublicationAndRecoveryBelongsToExecutor() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let chat = WorkspaceChatService(repository: pair.a, identity: pair.identityA)
@@ -231,6 +257,8 @@ private struct SyncPair {
     #expect(final.delivery == .completed && final.executorDeviceId == pair.identityA.deviceID)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `offlineDuplicateAgentThreadsConvergeAsOneChatWithoutChangingExecutors`.
 @Test func offlineDuplicateAgentThreadsConvergeAsOneChatWithoutChangingExecutors() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let agent = try await WorkspaceAgentService(repository: pair.a, identity: pair.identityA).save(commandID: UUID(),
@@ -261,6 +289,8 @@ private struct SyncPair {
     #expect(try await pair.b.projection(identity: pair.identityB).messages.count == 3)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `skillAssignmentsConvergeWithRevocationAndCanBeReassignedCausally`.
 @Test func skillAssignmentsConvergeWithRevocationAndCanBeReassignedCausally() async throws {
     let pair = try await SyncPair(); defer { pair.clean() }
     let agent = try await WorkspaceAgentService(repository: pair.a, identity: pair.identityA).save(commandID: UUID(), draft: .init(name: "Worker", instructions: "Work"))

@@ -2,7 +2,7 @@
 
 Применяет уже подготовленное действие после проверки разрешения и актуальности данных. Вызывает Git, файловые или процессные адаптеры и фиксирует состояние операции.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/execution/PreparedActionExecutor.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/execution/PreparedActionExecutor.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/execution/PreparedActionExecutor.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/execution/PreparedActionExecutor.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Выполнение и восстановление](index.md).
 

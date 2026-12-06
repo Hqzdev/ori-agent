@@ -1,3 +1,5 @@
+// Связывает браузерное состояние с активным разговором в WorkspaceStore.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -11,10 +13,12 @@ extension WorkspaceStore {
         return (currentConversation?.agentId ?? selectedAgentID).map { .agent($0) } ?? .workspace
     }
     var browser: WorkspaceBrowserController? { browserCommands?.browserSession.controller ?? guestBrowser.controller }
+    // Обновляет результат операции `updateBrowserSession`.
     func updateBrowserSession() {
         let state = browserCommands?.browserSession ?? guestBrowser
         state.selectSession(browserSessionKey)
     }
+    // Проверяет наличие `ensureBrowser`.
     @discardableResult func ensureBrowser() -> WorkspaceBrowserController {
         updateBrowserSession()
         if let controller = browserCommands?.workspaceBrowser ?? guestBrowser.controller { return controller }
@@ -22,16 +26,19 @@ extension WorkspaceStore {
         controller.activateSession(guestBrowser.activeSession)
         guestBrowser.controller = controller; return controller
     }
+    // Показывает браузер.
     func showBrowser() {
         let controller = ensureBrowser()
         if controller.selectedTab?.localPage != nil { try? controller.newTab() }
         presentBrowser(controller)
     }
+    // Показывает данные для `showBrowserTab` с учётом `id`.
     func showBrowserTab(_ id: UUID) throws {
         let controller = ensureBrowser()
         try controller.select(id)
         presentBrowser(controller)
     }
+    // Переключает результат операции `toggleToolsPanel`.
     func toggleToolsPanel() {
         let controller = ensureBrowser()
         if controller.presented { controller.presented = false; return }
@@ -40,6 +47,7 @@ extension WorkspaceStore {
             presentBrowser(controller)
         } catch { self.error = error.localizedDescription }
     }
+    // Показывает инструменты.
     func showTools() {
         let controller = ensureBrowser()
         do {
@@ -48,6 +56,7 @@ extension WorkspaceStore {
             presentBrowser(controller)
         } catch { self.error = error.localizedDescription }
     }
+    // Показывает данные для `showGeneratedFile` с учётом `id`.
     func showGeneratedFile(_ id: UUID, editing: Bool = false) {
         guard let file = snapshot.artifacts.first(where: { $0.metadata.id == id }) else { return }
         documentOpeningModes[id] = editing
@@ -69,6 +78,7 @@ extension WorkspaceStore {
         navigate(.file)
         #endif
     }
+    // Показывает изменение файла.
     func showFileChange(_ id: UUID, title: String) {
         let controller = ensureBrowser()
         do {
@@ -79,6 +89,7 @@ extension WorkspaceStore {
         } catch { self.error = error.localizedDescription }
     }
     #if os(macOS)
+    // Показывает изменения.
     func showChanges(_ source: WorkspaceChangesSource) {
         let controller = ensureBrowser()
         let page = WorkspaceToolDestination.changes(source)
@@ -92,6 +103,7 @@ extension WorkspaceStore {
         } catch { self.error = error.localizedDescription }
     }
     #endif
+    // Открывает данные для `openBrowserURL` с учётом `url`.
     func openBrowserURL(_ url: URL) {
         #if os(iOS)
         if !PhoneLinkBrowser.open(url) {
@@ -103,6 +115,7 @@ extension WorkspaceStore {
         catch { self.error = error.localizedDescription }
         #endif
     }
+    // Показывает браузер.
     private func presentBrowser(_ browser: WorkspaceBrowserController) {
         browser.presented = true
         #if os(iOS)

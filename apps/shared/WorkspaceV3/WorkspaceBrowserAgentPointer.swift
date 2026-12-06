@@ -1,3 +1,5 @@
+// Показывает указатель агента на странице браузера, чтобы пользователь видел место действия.
+
 import OriAppleIntegrations
 import OriDesign
 import SwiftUI

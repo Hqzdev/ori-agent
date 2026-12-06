@@ -1,3 +1,5 @@
+// Проверяет операции хранения и чтения на тестовых базах рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,9 +8,11 @@ import Testing
 private struct TestWorkspace {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     var url: URL { directory.appendingPathComponent("workspace-v3.sqlite") }
+    // Выполняет действие `clean` в `TestWorkspace`.
     func clean() { cleanupWorkspaceTestStorage(directory) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `durableChatAndReceiptsSurviveReopening`.
 @Test func durableChatAndReceiptsSurviveReopening() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -30,6 +34,7 @@ private struct TestWorkspace {
     #expect(try await reopened.searchMessages("проект", workspaceID: UUID()).isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии `failedBatchRollsBackRecordsReceiptOutboxAndSearch`.
 @Test func failedBatchRollsBackRecordsReceiptOutboxAndSearch() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -49,6 +54,7 @@ private struct TestWorkspace {
     #expect(try await repository.searchMessages("atomic", workspaceID: identity.workspaceID).isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии `tombstonePreventsStaleResurrectionAndRemovesSearch`.
 @Test func tombstonePreventsStaleResurrectionAndRemovesSearch() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -65,6 +71,8 @@ private struct TestWorkspace {
     #expect(try await repository.pendingChanges().last?.deleted == true)
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `recoveryPreservesPartialResponseWithoutAnotherAnswer`.
 @Test func recoveryPreservesPartialResponseWithoutAnotherAnswer() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -89,6 +97,7 @@ private struct TestWorkspace {
     await #expect(throws: WorkspaceStorageError.invalidRecord) { _ = try await recovery.append("more", to: responseID) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `racingWritersAcceptOneCommandOnly`.
 @Test func racingWritersAcceptOneCommandOnly() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let first = try await workspaceTestRepository(url: files.url)
@@ -104,6 +113,8 @@ private struct TestWorkspace {
     #expect(try await first.pendingChanges().count == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `conversationCommandsPersistVersionAndDeleteHistoryTogether`.
 @Test func conversationCommandsPersistVersionAndDeleteHistoryTogether() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -128,6 +139,7 @@ private struct TestWorkspace {
     #expect(try await reopened.pendingChanges().suffix(2).allSatisfy(\.deleted))
 }
 
+// Проверяет историю в сценарии `closeRejectsFurtherUseAndReopenPreservesHistory`.
 @Test func closeRejectsFurtherUseAndReopenPreservesHistory() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -143,6 +155,8 @@ private struct TestWorkspace {
     #expect(messages.map { $0.content } == ["Persisted"])
 }
 
+// Проверяет снимок состояния в сценарии
+// `snapshotRequestKeepsOriginalCursorAcrossRestartAndCompletion`.
 @Test func snapshotRequestKeepsOriginalCursorAcrossRestartAndCompletion() async throws {
     let files = TestWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)

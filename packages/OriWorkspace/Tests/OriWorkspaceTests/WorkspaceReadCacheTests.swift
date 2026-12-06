@@ -1,3 +1,5 @@
+// Проверяет, что повторное чтение переиспользует данные до изменения исходных записей.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,6 +8,7 @@ import Testing
 private final class DecodeCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
+    // Выполняет действие `increment` в `DecodeCounter`.
     func increment() { lock.lock(); count += 1; lock.unlock() }
     var value: Int { lock.lock(); defer { lock.unlock() }; return count }
 }
@@ -15,10 +18,14 @@ private struct CountedMessage: OriWorkspaceRecord {
     static let recordKind = "Message"
     let message: OriV3.Message
     var metadata: OriV3.RecordMetadata { message.metadata }
+    // Восстанавливает `CountedMessage` из сохранённого представления через декодер.
     init(from decoder: Decoder) throws { message = try OriV3.Message(from: decoder); Self.counter.increment() }
+    // Передаёт поля `CountedMessage` кодировщику для сохранения или обмена.
     func encode(to encoder: Encoder) throws { try message.encode(to: encoder) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `recordReadsReuseDecodedContentButNeverHideReplacementRollbackOrDeletion`.
 @Test func recordReadsReuseDecodedContentButNeverHideReplacementRollbackOrDeletion() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(folder) }

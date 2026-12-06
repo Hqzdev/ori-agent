@@ -1,3 +1,5 @@
+// Управляет закрытыми записями рабочего пространства через отдельный сервис.
+
 import Foundation
 
 public struct WorkspaceVaultItem: Codable, Equatable, Sendable, Identifiable {
@@ -8,9 +10,11 @@ public struct WorkspaceVaultItem: Codable, Equatable, Sendable, Identifiable {
     public var kind: Kind
     public var fields: [String: String]
     public var hint: String
+    // Собирает исходные данные для `WorkspaceVaultItem`, включая `id`, `version`, `title`.
     public init(id: UUID = UUID(), version: Int = 0, title: String, kind: Kind, fields: [String: String] = [:], hint: String = "") {
         self.id = id; self.version = version; self.title = title; self.kind = kind; self.fields = fields; self.hint = hint
     }
+    // Определяет результат `fieldNames` по `kind`.
     public static func fieldNames(_ kind: Kind) -> [String] {
         switch kind {
         case .login: ["url", "username", "password"]
@@ -33,20 +37,25 @@ public actor WorkspaceVaultService {
     private let credentials: any WorkspaceCredentialStore
     private let key: String
     private var mutating = false
+    // Создаёт `WorkspaceVaultService` с переданными зависимостями для выполнения его операций.
     public init(credentials: any WorkspaceCredentialStore, ownerID: UUID) {
         self.credentials = credentials; key = "vault:" + ownerID.uuidString
     }
+    // Получает результат `items` через сервис.
     private func items() async throws -> [WorkspaceVaultItem] {
         guard let data = try await credentials.read(key) else { return [] }
         return try JSONDecoder().decode([WorkspaceVaultItem].self, from: data)
     }
+    // Перечисляет результат операции `list`.
     public func list() async throws -> [WorkspaceVaultSummary] {
         try await items().map { .init(id: $0.id, title: $0.title, kind: $0.kind, hint: $0.hint) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
+    // Читает записи по `id`.
     public func read(_ id: UUID) async throws -> WorkspaceVaultItem {
         guard let item = try await items().first(where: { $0.id == id }) else { throw WorkspaceStorageError.missingRecord }
         return item
     }
+    // Сохраняет данные для `save` с учётом `item`.
     public func save(_ item: WorkspaceVaultItem) async throws {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
         mutating = true; defer { mutating = false }
@@ -57,6 +66,7 @@ public actor WorkspaceVaultService {
         if let index { saved[index] = updated } else { saved.append(updated) }
         try await persist(saved)
     }
+    // Удаляет записи по `id`.
     public func delete(_ id: UUID, expectedVersion: Int) async throws {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
         mutating = true; defer { mutating = false }
@@ -64,6 +74,7 @@ public actor WorkspaceVaultService {
         guard let index = saved.firstIndex(where: { $0.id == id }), saved[index].version == expectedVersion else { throw WorkspaceStorageError.versionConflict }
         saved.remove(at: index); try await persist(saved)
     }
+    // Импортирует данные для `importLogins` с учётом `imported`.
     public func importLogins(_ imported: [WorkspaceVaultItem]) async throws -> Int {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
         mutating = true; defer { mutating = false }
@@ -75,6 +86,7 @@ public actor WorkspaceVaultService {
         }
         try await persist(saved); return count
     }
+    // Сохраняет данные для `persist` с учётом `items`.
     private func persist(_ items: [WorkspaceVaultItem]) async throws {
         guard items.count <= 500, Set(items.map(\.id)).count == items.count else { throw WorkspaceStorageError.invalidParameters }
         for item in items {
@@ -93,6 +105,7 @@ public actor WorkspaceVaultService {
 
 public enum WorkspaceVaultCSV {
     /// Parse the common exported name/url/username/password columns without logging raw input.
+    /// Отбирает подходящие элементы для `logins`.
     public static func logins(_ text: String) throws -> [WorkspaceVaultItem] {
         guard text.utf8.count <= 1_000_000 else { throw WorkspaceStorageError.invalidParameters }
         var rows: [[String]] = [], row: [String] = [], field = "", quoted = false
@@ -110,6 +123,7 @@ public enum WorkspaceVaultCSV {
         guard !quoted else { throw WorkspaceStorageError.invalidParameters }
         if !field.isEmpty || !row.isEmpty { row.append(field); rows.append(row) }
         guard let headers = rows.first?.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "\u{feff}", with: "") }) else { throw WorkspaceStorageError.invalidParameters }
+        // Определяет результат `column` по `names`.
         func column(_ names: [String]) -> Int? { headers.firstIndex { names.contains($0) } }
         guard let username = column(["username", "login_username", "login", "email"]), let password = column(["password", "login_password"]) else { throw WorkspaceStorageError.invalidParameters }
         let url = column(["url", "website", "login_uri"]), name = column(["name", "title"])

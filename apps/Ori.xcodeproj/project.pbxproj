@@ -54,24 +54,117 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				README.md,
 			);
 			target = F60000000000000000000001 /* OriWidgets */;
+		};
+		D60000000000000000000001 /* Project documentation for macos/OriMac in Ori */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Design/README.md,
+				Features/Agents/README.md,
+				Features/Automations/README.md,
+				Features/Catalog/README.md,
+				Features/Chat/README.md,
+				Features/CommandPalette/README.md,
+				Features/Graph/README.md,
+				Features/Home/README.md,
+				Features/Login/README.md,
+				Features/Ori/README.md,
+				Features/Profile/README.md,
+				Features/Projects/README.md,
+				Features/README.md,
+				Features/Review/README.md,
+				Features/Settings/README.md,
+				Features/Shell/README.md,
+				Features/Skills/README.md,
+				Features/TeamDesign/Domain/README.md,
+				Features/TeamDesign/README.md,
+				Features/Work/README.md,
+				Features/Workspace/README.md,
+				Models/README.md,
+				README.md,
+				Resources/README.md,
+				Services/Connectivity/README.md,
+				Services/Platform/README.md,
+				Services/Projects/README.md,
+				Services/README.md,
+				Services/Runtime/README.md,
+				Services/VirtualMachine/README.md,
+				app/README.md,
+			);
+			target = 13CB0E70307BE25300C7CE8A /* Ori */;
+		};
+		D60000000000000000000002 /* Project documentation for shared in Ori */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+				Resources/README.md,
+				WorkspaceV3/README.md,
+			);
+			target = 13CB0E70307BE25300C7CE8A /* Ori */;
+		};
+		D60000000000000000000003 /* Project documentation for shared in OriIOS */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+				Resources/README.md,
+				WorkspaceV3/README.md,
+			);
+			target = A20000000000000000000001 /* OriIOS */;
+		};
+		D60000000000000000000004 /* Project documentation for ios/OriIOS in OriIOS */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Features/Artifact/README.md,
+				Features/Chat/README.md,
+				Features/Decisions/README.md,
+				Features/Files/README.md,
+				Features/Login/README.md,
+				Features/Onboarding/README.md,
+				Features/Overview/README.md,
+				Features/Plugins/README.md,
+				Features/README.md,
+				Features/Root/README.md,
+				Features/Run/README.md,
+				Features/Schedules/README.md,
+				Features/Settings/README.md,
+				Features/Shared/README.md,
+				Features/Welcome/README.md,
+				Features/Widgets/README.md,
+				Features/Workspace/README.md,
+				README.md,
+				Resources/README.md,
+				Resources/WorkspaceFiles/README.md,
+				Services/README.md,
+			);
+			target = A20000000000000000000001 /* OriIOS */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		13CB0E73307BE25300C7CE8A /* macos/OriMac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D60000000000000000000001 /* Project documentation for macos/OriMac in Ori */,
+			);
 			path = macos/OriMac;
 			sourceTree = "<group>";
 		};
 		A20000000000000000000002 /* shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D60000000000000000000002 /* Project documentation for shared in Ori */,
+				D60000000000000000000003 /* Project documentation for shared in OriIOS */,
+			);
 			path = shared;
 			sourceTree = "<group>";
 		};
 		A20000000000000000000003 /* ios/OriIOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D60000000000000000000004 /* Project documentation for ios/OriIOS in OriIOS */,
+			);
 			path = ios/OriIOS;
 			sourceTree = "<group>";
 		};

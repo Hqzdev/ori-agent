@@ -1,3 +1,5 @@
+// Даёт выбрать автоматизацию, оставляя её настройки в основной части окна.
+
 import OriAPI
 import OriDesign
 import SwiftUI

@@ -1,3 +1,5 @@
+// Описывает бюджет совместной работы группы для экранов настройки и запуска.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -13,6 +15,7 @@ struct WorkspaceGroupBudget {
     private let perTurnLimit: Int
     private var configurationID: UUID? = nil
 
+    // Создаёт `WorkspaceGroupBudget` с переданными зависимостями для выполнения его операций.
     init(repository: WorkspaceRepository, identity: WorkspaceIdentity, sourceID: UUID,
          projection: WorkspaceProjection, perTurnLimit: Int, phases: Int) throws {
         let (total, overflow) = perTurnLimit.multipliedReportingOverflow(by: phases)
@@ -22,9 +25,11 @@ struct WorkspaceGroupBudget {
         totalLimit = total; self.perTurnLimit = perTurnLimit
     }
 
+    // Получает результат `remaining` через сервис.
     func remaining() async throws -> Int {
         min(perTurnLimit, try await availableTotal())
     }
+    // Определяет результат `scoped` по `configurationID`, `baseline`.
     func scoped(configurationID: UUID, baseline: WorkspaceProjection, limit: Int) throws -> Self {
         var scope = try Self(repository: repository, identity: identity, sourceID: sourceID, projection: baseline, perTurnLimit: perTurnLimit, phases: 1)
         guard limit > 0 else { throw WorkspaceGroupResponseError.budgetExceeded }
@@ -32,6 +37,7 @@ struct WorkspaceGroupBudget {
         scope.configurationID = configurationID
         return scope
     }
+    // Получает результат `availableTotal` через сервис.
     func availableTotal() async throws -> Int {
         let projection = try await repository.projection(identity: identity)
         var used = 0

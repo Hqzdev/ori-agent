@@ -1,3 +1,5 @@
+// Показывает ход вызовов инструментов в интерфейсе разговора.
+
 import Foundation
 import OriDesign
 import OriDomain
@@ -35,6 +37,7 @@ struct WorkspaceToolActivityView: View {
                 .accessibilityIdentifier("workspace.chat.tool-activity.\(message.metadata.id)")
         }
     }
+    // Возвращает сводку по `rows`.
     private func summary(rows: [WorkspaceToolActivity]) -> String {
         let steps = (store.snapshot.modelSteps ?? []).filter { $0.responseMessageId == message.metadata.id }
         guard let start = steps.map(\.metadata.createdAt).min(), let end = steps.map(\.metadata.updatedAt).max() else {

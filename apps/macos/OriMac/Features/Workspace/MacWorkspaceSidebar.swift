@@ -1,3 +1,5 @@
+// Организует список разговоров и переходы в рабочие разделы.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -105,11 +107,13 @@ struct MacWorkspaceSidebar: View {
             .background(WorkspaceStyle.surface, in: RoundedRectangle(cornerRadius: OriRadius.control))
     }
 
+    // Готовит предварительный просмотр чат.
     private func preview(for chat: OriV3.Conversation) -> String {
         if let message = store.snapshot.messages.last(where: { $0.conversationId == chat.metadata.id }) { return store.t(message.content) }
         return store.snapshot.agents.first { $0.metadata.id == chat.agentId }.map { store.t($0.instructions) } ?? ""
     }
 
+    // Формирует `chatAvatar` для показа на экране.
     private func chatAvatar(_ chat: OriV3.Conversation, size: CGFloat) -> some View {
         Group {
             if let agent = store.snapshot.agents.first(where: { $0.metadata.id == chat.agentId }) { WorkspaceAvatarView(agent: agent, size: size) }
@@ -119,6 +123,7 @@ struct MacWorkspaceSidebar: View {
         }
     }
 
+    // Собирает строку чата для списка разговоров.
     private func chatRow(_ chat: OriV3.Conversation) -> some View {
         Button { store.openConversation(chat.metadata.id) } label: {
             HStack(spacing: 9) {
@@ -180,6 +185,7 @@ struct MacWorkspaceSidebar: View {
         }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 12)
     }
 
+    // Формирует `footerButton` для показа на экране.
     private func footerButton(_ title: String, glyph: OriGlyph, route: WorkspaceRoute) -> some View {
         Button { store.navigate(route) } label: {
             HStack(spacing: 10) { OriIcon(glyph, size: 17).frame(width: 22); Text(store.t(title)); Spacer(minLength: 0) }
@@ -223,6 +229,7 @@ struct MacPinnedChats: View {
         .accessibilityIdentifier("workspace.chat.pinned-conversations")
     }
 
+    // Показывает аватар в нужной части интерфейса.
     @ViewBuilder private func avatar(for chat: OriV3.Conversation) -> some View {
         if chat.kind == .group {
             let memberIDs = Set(store.chatContent.participants.filter {

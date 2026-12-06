@@ -1,3 +1,5 @@
+// Хранит пользовательские настройки, влияющие на оформление и ответы в чате.
+
 import Foundation
 
 nonisolated struct WorkspacePersonalization: Codable, Equatable, Sendable {

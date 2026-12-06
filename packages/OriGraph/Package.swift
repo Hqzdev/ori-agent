@@ -1,4 +1,7 @@
 // swift-tools-version: 6.2
+
+// Связывает модели OriDomain и компоненты OriDesign для графических представлений.
+
 import PackageDescription
 
 let package = Package(

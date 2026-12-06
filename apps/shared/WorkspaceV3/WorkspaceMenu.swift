@@ -1,3 +1,5 @@
+// Открывает общую панель действий с настраиваемой кнопкой на экранах Ori.
+
 import OriDesign
 import SwiftUI
 
@@ -22,6 +24,7 @@ struct WorkspaceMenu<Actions: View, Label: View>: View {
 }
 
 extension WorkspaceMenu where Label == OriLabel {
+    // Создаёт `WorkspaceMenu` с указанными значениями `title`, `actions`.
     init(_ title: String, @ViewBuilder actions: @escaping () -> Actions) {
         self.actions = actions
         self.label = { OriLabel(title, symbol: "chevron.right") }
@@ -50,6 +53,7 @@ private struct WorkspaceMenuPanel<Actions: View>: View {
 }
 
 extension View {
+    // Формирует `workspaceContextActions` для показа на экране.
     func workspaceContextActions<Actions: View>(@ViewBuilder actions: @escaping () -> Actions) -> some View {
         modifier(WorkspaceContextActions(actions: actions))
     }
@@ -58,6 +62,7 @@ extension View {
 private struct WorkspaceContextActions<Actions: View>: ViewModifier {
     @ViewBuilder let actions: () -> Actions
     @State private var presented = false
+    // Добавляет к переданному представлению поведение модификатора `WorkspaceContextActions`.
     func body(content: Content) -> some View {
         content.highPriorityGesture(LongPressGesture(minimumDuration: 0.45, maximumDistance: 12).onEnded { _ in presented = true })
             .accessibilityAction(named: Text("Open actions")) { presented = true }
@@ -71,6 +76,8 @@ private struct WorkspaceContextActions<Actions: View>: ViewModifier {
 private struct WorkspaceMenuActionStyle: PrimitiveButtonStyle {
     let close: () -> Void
     var size: OriControlSize = .regular
+    // Формирует представление `WorkspaceMenuActionStyle` из содержимого и состояния элемента
+    // управления.
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role) { configuration.trigger(); close() } label: {
             configuration.label.font(.system(size: size == .compact ? 12 : 13))

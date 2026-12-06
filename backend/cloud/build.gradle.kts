@@ -1,3 +1,5 @@
+// Подключает Spring Boot и общие Java-адаптеры для облака. Создаёт отдельный артефакт ori-cloud.jar.
+
 plugins { alias(libs.plugins.spring.boot) }
 dependencies {
     implementation(project(":application"))

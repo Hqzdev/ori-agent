@@ -1,3 +1,5 @@
+// Проверяет и подготавливает данные, необходимые перед запуском виртуальной машины.
+
 import OriDesign
 import Foundation
 import Observation
@@ -14,6 +16,7 @@ final class VirtualMachinePreparation {
     private var installer: VZMacOSInstaller?
     var isReady: Bool { FileManager.default.fileExists(atPath: VirtualMachineConfiguration.base.appendingPathComponent("Ready.json").path) }
 
+    // Устанавливает данные для `install` с учётом `ipsw`.
     func install(from ipsw: URL) async throws {
         guard !isBusy, !VirtualMachineExecution.shared.isBusy else { throw VirtualMachineConfiguration.error("The virtual machine is already in use") }
         let root = VirtualMachineConfiguration.base
@@ -44,6 +47,7 @@ final class VirtualMachinePreparation {
         catch { machine = nil; message = error.localizedDescription; throw error }
     }
 
+    // Подготавливает результат операции `prepare`.
     func prepare() async throws {
         guard !isBusy, machine == nil, !VirtualMachineExecution.shared.isBusy,
               let bootstrap = Bundle.main.resourceURL?.appendingPathComponent("Backend/Guest") else { throw VirtualMachineConfiguration.error("The virtual machine is already in use") }
@@ -57,6 +61,7 @@ final class VirtualMachinePreparation {
         catch { machine = nil; throw error }
     }
 
+    // Выполняет действие `seal` в `VirtualMachinePreparation`.
     func seal() async throws {
         guard let machine, machine.state == .running else { throw VirtualMachineConfiguration.error("Start tool preparation first") }
         // Сначала штатное завершение через меню Apple гостевой macOS. Не сохраняем грязный диск.

@@ -1,3 +1,5 @@
+// Сверяет Swift-декодирование с общими образцами контракта третьего поколения.
+
 import Foundation
 import Testing
 @testable import OriDomain
@@ -6,6 +8,7 @@ private let fixtureDirectory = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fixtures/v3")
 
+// Проверяет запись.
 private func checkRecord<T: Codable & Equatable>(_ type: T.Type, name: String) throws {
     let data = try Data(contentsOf: fixtureDirectory.appendingPathComponent(name + ".json"))
     let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
@@ -26,6 +29,7 @@ private func checkRecord<T: Codable & Equatable>(_ type: T.Type, name: String) t
     }
     #expect((original as NSDictionary) == (serialized as NSDictionary))
 }
+// Проверяет ожидаемое поведение в сценарии `v3PublicRecordsShareTheWireShape`.
 @Test func v3PublicRecordsShareTheWireShape() throws {
     try checkRecord(OriV3.Project.self, name: "Project")
     try checkRecord(OriV3.Account.self, name: "Account")
@@ -66,6 +70,7 @@ private func checkRecord<T: Codable & Equatable>(_ type: T.Type, name: String) t
     try checkRecord(OriV3.ExecutionLease.self, name: "ExecutionLease")
     try checkRecord(OriV3.ModelStep.self, name: "ModelStep")
 }
+// Проверяет ожидаемое поведение в сценарии `v3StatesMatchAcrossPlatforms`.
 @Test func v3StatesMatchAcrossPlatforms() throws {
     let data = try Data(contentsOf: fixtureDirectory.appendingPathComponent("states.json"))
     let states = try JSONDecoder().decode([String: [String]].self, from: data)
@@ -96,6 +101,8 @@ private func checkRecord<T: Codable & Equatable>(_ type: T.Type, name: String) t
     #expect(states["ModelStepState"] == OriV3.ModelStepState.allCases.map(\.rawValue))
     #expect(states["LeaseState"] == OriV3.LeaseState.allCases.map(\.rawValue))
 }
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `v3RejectsInvalidCountersOnDecode`.
 @Test func v3RejectsInvalidCountersOnDecode() throws {
     let data = Data(#"{"executorDeviceId":"00000000-0000-4000-8000-000000000001","originDeviceId":"00000000-0000-4000-8000-000000000001","taskId":"00000000-0000-4000-8000-000000000001","revision":-1}"#.utf8)
     #expect(throws: OriV3.ValidationError.self) { try JSONDecoder().decode(OriV3.ExecutionContext.self, from: data) }

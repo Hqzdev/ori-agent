@@ -1,3 +1,5 @@
+// Определяет, какие расписания пора выполнить, и связывает их с запусками.
+
 import OriDomain
 import Foundation
 
@@ -15,11 +17,13 @@ public actor WorkspaceScheduleEngine {
     private var generation = 0
     private var stopped = true
 
+    // Создаёт `WorkspaceScheduleEngine` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity,
                 clock: any WorkspaceScheduleClock = WorkspaceSystemScheduleClock(),
                 onActivity: @escaping @Sendable (Bool) async -> Void = { _ in }) {
         self.repository = repository; self.identity = identity; self.clock = clock; self.onActivity = onActivity
     }
+    // Запускает расписание.
     public func start() async {
         guard stopped else { return }
         stopped = false
@@ -32,11 +36,13 @@ public actor WorkspaceScheduleEngine {
         }
         loop = _Concurrency.Task { [weak self] in await self?.run() }
     }
+    // Выполняет действие `wake` в `WorkspaceScheduleEngine`.
     public func wake() {
         guard !stopped else { return }
         generation += 1
         sleeper?.cancel()
     }
+    // Проверяет результат операции `checkNow`.
     @discardableResult public func checkNow() async throws -> WorkspaceScheduleSweep {
         guard !stopped else { throw CancellationError() }
         if let sweep { return try await sweep.value }
@@ -64,6 +70,7 @@ public actor WorkspaceScheduleEngine {
         await onActivity(active)
         return result
     }
+    // Останавливает расписание.
     public func stop() async {
         stopped = true
         observer?.cancel(); observer = nil
@@ -73,12 +80,14 @@ public actor WorkspaceScheduleEngine {
         loop = nil; sleeper = nil; sweep = nil
         await onActivity(false)
     }
+    // Выполняет действие `schedulesChanged` в `WorkspaceScheduleEngine`.
     private func schedulesChanged() async {
         guard !stopped, let schedules = try? await repository.records(OriV3.Automation.self, workspaceID: identity.workspaceID) else { return }
         let updated = Dictionary(uniqueKeysWithValues: schedules.map { ($0.metadata.id, $0.metadata.version) })
         guard versions != updated else { return }
         versions = updated; wake()
     }
+    // Запускает расписание.
     private func run() async {
         while !stopped && !_Concurrency.Task.isCancelled {
             let scanned = generation

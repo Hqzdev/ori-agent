@@ -1,8 +1,11 @@
+// Подключает браузерную панель к экрану рабочего пространства.
+
 import OriAppleIntegrations
 import SwiftUI
 
 struct WorkspaceBrowserHost: ViewModifier {
     @Environment(WorkspaceStore.self) private var store
+    // Добавляет к переданному представлению поведение модификатора `WorkspaceBrowserHost`.
     func body(content: Content) -> some View {
         content.environment(\.openURL, OpenURLAction { url in
             if ["http", "https"].contains(url.scheme?.lowercased() ?? "") { store.openBrowserURL(url); return .handled }

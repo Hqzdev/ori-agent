@@ -1,3 +1,5 @@
+// Показывает состав и настройки команды в активном рабочем пространстве.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -199,6 +201,7 @@ struct WorkspaceTeamView: View {
             }
         }
     }
+    // Определяет результат `executorName` по `schedule`.
     private func executorName(_ schedule: OriV3.Automation) -> String {
         if schedule.executorDeviceId == store.snapshot.localDeviceID { return store.t("This device") }
         return store.snapshot.devices.first { $0.metadata.id == schedule.executorDeviceId }?.name ?? store.t("Selected computer")

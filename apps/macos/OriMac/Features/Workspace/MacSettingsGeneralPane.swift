@@ -1,3 +1,5 @@
+// Связывает общие параметры поведения с рабочим интерфейсом Mac.
+
 import OriDesign
 import ServiceManagement
 import SwiftUI
@@ -33,6 +35,7 @@ struct MacSettingsGeneralPane: View {
             }
         }
     }
+    // Задаёт данные для `setLaunchAtLogin` с учётом `enabled`.
     private func setLaunchAtLogin(_ enabled: Bool) {
         _Concurrency.Task {
             do {

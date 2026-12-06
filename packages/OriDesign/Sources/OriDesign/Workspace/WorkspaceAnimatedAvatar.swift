@@ -1,3 +1,5 @@
+// Показывает аватар с реакцией на состояние работы агента.
+
 import SwiftUI
 
 /// One hero uses the existing choreography while keeping the agent's chosen silhouette and colour.
@@ -12,6 +14,7 @@ public struct WorkspaceAnimatedAvatar: View {
     @State private var visible = false
     @State private var blinkStarted = Date()
 
+    // Создаёт `WorkspaceAnimatedAvatar` с указанными значениями `shape`, `color`, `size`.
     public init(shape: WorkspaceAvatar.ShapeKind = .round, color: Color = .primary, size: CGFloat = 68) {
         self.shape = shape; self.color = color; self.size = size
     }
@@ -34,6 +37,7 @@ public struct WorkspaceAnimatedAvatar: View {
         .accessibilityHidden(true)
     }
 
+    // Определяет результат `blink` по `date`.
     private func blink(at date: Date) -> Double {
         let elapsed = max(0, date.timeIntervalSince(blinkStarted)).truncatingRemainder(dividingBy: 4.3)
         return elapsed < 0.24 ? abs(elapsed - 0.12) / 0.12 : 1

@@ -1,3 +1,5 @@
+// Подключает основные окна и команды к жизненному циклу настольного приложения.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -7,6 +9,7 @@ struct OriMacApp: App {
     @Environment(\.openWindow) private var openWindow
     @State private var workspace = WorkspaceBootstrap.makeStore()
     @FocusedValue(\.teamSceneActions) private var teamActions
+    // Создаёт `OriMacApp` и подготавливает его начальное состояние.
     init() {
         #if DEBUG
         if MacKeychainVerification.requested { _Concurrency.Task { await MacKeychainVerification.run() } }

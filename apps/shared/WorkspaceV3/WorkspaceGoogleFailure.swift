@@ -1,9 +1,13 @@
+// Хранит причины сбоев подключения Google для отображения в интерфейсе.
+
 import AuthenticationServices
 import OriWorkspace
 import Foundation
 
 enum WorkspaceGoogleFailure {
+    // Подбирает сообщение для отображения с учётом `error`.
     static func message(_ error: Error, russian: Bool) -> String {
+        // Возвращает текст по `ru`.
         func text(_ ru: String, _ en: String) -> String { russian ? ru : en }
         switch error {
         case GoogleOAuthError.notConfigured:

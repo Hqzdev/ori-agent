@@ -1,16 +1,21 @@
+// Работает со схемой входных параметров инструмента, которую присылает MCP-сервер.
+
 import Foundation
 
 /// Common JSON Schema assertions, including local references and unions. The MCP server also validates its inputs.
 enum MCPJSONSchema {
+    // Проверяет допустимость значение.
     static func validate(_ value: ChatJSON, schema: ChatJSON) throws {
         var budget = 10_000
         try check(value, schema: schema, root: schema, depth: 0, budget: &budget)
     }
+    // Проверяет входные данные по `value` и отклоняет неподходящие значения.
     private static func check(_ value: ChatJSON, schema: ChatJSON, root: ChatJSON, depth: Int, budget: inout Int) throws {
         budget -= 1
         guard depth <= 32, budget >= 0 else { throw WorkspaceToolError.invalidArguments }
         if case .bool(let allowed) = schema { guard allowed else { throw WorkspaceToolError.invalidArguments }; return }
         guard case .object(let spec) = schema else { throw WorkspaceToolError.invalidArguments }
+        // Обрабатывает `nested` с данными `value`, `schema`.
         func nested(_ value: ChatJSON, _ schema: ChatJSON) throws { try check(value, schema: schema, root: root, depth: depth + 1, budget: &budget) }
         if let ref = spec["$ref"]?.mcpString {
             guard ref.hasPrefix("#/") else { throw WorkspaceToolError.invalidArguments }
@@ -39,6 +44,7 @@ enum MCPJSONSchema {
             else { types = type.mcpString.map { [$0] } ?? [] }
             guard types.contains(where: { matches(value, type: $0) }) else { throw WorkspaceToolError.invalidArguments }
         }
+        // Обрабатывает `bound` с данными `key`, `number`.
         func bound(_ key: String, _ number: Double, minimum: Bool) throws {
             if case .number(let limit) = spec[key], minimum ? number < limit : number > limit { throw WorkspaceToolError.invalidArguments }
         }
@@ -83,6 +89,7 @@ enum MCPJSONSchema {
         default: break
         }
     }
+    // Проверяет условие `matching` для `text`.
     private static func matching(_ text: String, pattern: String) throws -> Bool {
         guard pattern.utf8.count <= 2048, let regex = try? NSRegularExpression(pattern: pattern) else { throw WorkspaceToolError.invalidArguments }
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(50))
@@ -94,6 +101,7 @@ enum MCPJSONSchema {
         guard !expired else { throw WorkspaceToolError.invalidArguments }
         return matched
     }
+    // Сверяет текущее значение с `value`.
     private static func matches(_ value: ChatJSON, type: String) -> Bool {
         switch (type, value) {
         case ("object", .object), ("array", .array), ("string", .string), ("number", .number), ("boolean", .bool), ("null", .null): true

@@ -1,3 +1,5 @@
+// Готовит текст сообщения к отображению и переиспользует результаты разбора Markdown.
+
 import Foundation
 import OriAppleIntegrations
 import OriDomain
@@ -80,6 +82,7 @@ struct WorkspaceMessageText: View {
 /// A balanced native Text tree avoids recursively localizing the accumulated message.
 /// Text concatenation retains inline images and styles without a localized format at every mention.
 private enum WorkspaceJoinedText {
+    // Объединяет текст.
     static func join(_ parts: ArraySlice<Text>) -> Text {
         guard !parts.isEmpty else { return Text(verbatim: "") }
         if parts.count == 1 { return parts[parts.startIndex] }
@@ -102,17 +105,21 @@ private enum WorkspaceRenderedTextCache {
     }
     private final class Key: NSObject {
         let input: Input
+        // Создаёт `Key` из `input`.
         init(_ input: Input) { self.input = input }
         override var hash: Int { input.hashValue }
+        // Проверяет условие `isEqual` для `object`.
         override func isEqual(_ object: Any?) -> Bool { (object as? Key)?.input == input }
     }
     private final class Value {
         let text: Text
+        // Создаёт `Value` из `text`.
         init(_ text: Text) { self.text = text }
     }
     private static let cache: NSCache<Key, Value> = {
         let cache = NSCache<Key, Value>(); cache.countLimit = 256; cache.totalCostLimit = 8 * 1024 * 1024; return cache
     }()
+    // Возвращает текст по `text`.
     static func text(_ text: String, markdown: Bool, agents: [OriV3.AgentProfile], skills: [OriV3.Skill],
                      size: CGFloat, scale: CGFloat, scheme: ColorScheme, onAccentSurface: Bool, render: () -> Text) -> Text {
         let targets = agents.flatMap { [$0.metadata.id.uuidString, $0.name, $0.avatarShape, $0.avatarColor] }
@@ -129,11 +136,13 @@ private enum WorkspaceRenderedTextCache {
 enum WorkspaceMarkdownCache {
     private final class Value {
         let content: AttributedString
+        // Создаёт `Value` из `content`.
         init(_ content: AttributedString) { self.content = content }
     }
     private static let cache: NSCache<NSString, Value> = {
         let cache = NSCache<NSString, Value>(); cache.countLimit = 256; cache.totalCostLimit = 4 * 1024 * 1024; return cache
     }()
+    // Возвращает содержимое по `text`.
     static func content(_ text: String, markdown: Bool = true) -> AttributedString {
         guard markdown else { return AttributedString(text) }
         if let value = cache.object(forKey: text as NSString) { return value.content }
@@ -148,6 +157,7 @@ private enum WorkspaceMentionAvatar {
     private static let cache: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>(); cache.countLimit = 128; return cache
     }()
+    // Возвращает изображение при наличии данных.
     static func image(agent: OriV3.AgentProfile, size: CGFloat, scale: CGFloat, scheme: ColorScheme) -> Image? {
         let key = "\(agent.avatarShape):\(agent.avatarColor):\(size):\(scale):\(scheme)" as NSString
         if let image = cache.object(forKey: key) { return Image(decorative: image, scale: scale) }
@@ -158,6 +168,7 @@ private enum WorkspaceMentionAvatar {
         cache.setObject(image, forKey: key)
         return Image(decorative: image, scale: scale)
     }
+    // Возвращает изображение при наличии данных.
     static func image(plugin: WorkspacePluginReference, size: CGFloat, scale: CGFloat, scheme: ColorScheme) -> Image? {
         let key = "plugin:\(plugin.entry.id):\(size):\(scale):\(scheme)" as NSString
         if let image = cache.object(forKey: key) { return Image(decorative: image, scale: scale) }

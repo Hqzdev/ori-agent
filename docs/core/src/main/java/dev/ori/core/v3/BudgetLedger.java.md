@@ -2,7 +2,7 @@
 
 Запись учёта токенов по запросу. Структурирует резерв, фактический расход и состояние расчёта.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/BudgetLedger.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/BudgetLedger.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/BudgetLedger.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/BudgetLedger.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

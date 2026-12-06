@@ -1,10 +1,15 @@
+// Подключает системные кнопки окна к оформлению командного пространства.
+
 import AppKit
 import SwiftUI
 
 /// AppKit supplies the native controls; the shared header owns their layout.
 struct MacTeamNativeWindowButtons: NSViewRepresentable {
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> ButtonHost { ButtonHost() }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: ButtonHost, context: Context) { view.installButtons() }
+    // Освобождает связи с системным представлением после его удаления из SwiftUI.
     static func dismantleNSView(_ view: ButtonHost, coordinator: Void) { view.restoreButtons() }
 
     final class ButtonHost: NSView {
@@ -17,16 +22,19 @@ struct MacTeamNativeWindowButtons: NSViewRepresentable {
         private var controls: [Control] = []
         private var updateObserver: NSObjectProtocol?
 
+        // Выполняет действие `viewDidMoveToWindow` в `ButtonHost`.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             installButtons()
         }
 
+        // Обрабатывает `viewWillMove` с данными `newWindow`.
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             if newWindow !== window { restoreButtons() }
             super.viewWillMove(toWindow: newWindow)
         }
 
+        // Выполняет действие `layout` в `ButtonHost`.
         override func layout() {
             super.layout()
             for (index, control) in controls.enumerated() {
@@ -36,6 +44,7 @@ struct MacTeamNativeWindowButtons: NSViewRepresentable {
             }
         }
 
+        // Устанавливает результат операции `installButtons`.
         func installButtons() {
             guard let window else { return }
             guard controls.isEmpty else { hideTitlebarButtons(); needsLayout = true; return }
@@ -60,6 +69,7 @@ struct MacTeamNativeWindowButtons: NSViewRepresentable {
             needsLayout = true
         }
 
+        // Скрывает результат операции `hideTitlebarButtons`.
         private func hideTitlebarButtons() {
             for control in controls {
                 if let original = window?.standardWindowButton(control.type), !original.isHidden {
@@ -68,6 +78,7 @@ struct MacTeamNativeWindowButtons: NSViewRepresentable {
             }
         }
 
+        // Выполняет данные для `performWindowAction` с учётом `sender`.
         @objc private func performWindowAction(_ sender: NSButton) {
             switch sender.tag {
             case 0: window?.performClose(sender)
@@ -78,6 +89,7 @@ struct MacTeamNativeWindowButtons: NSViewRepresentable {
             }
         }
 
+        // Восстанавливает результат операции `restoreButtons`.
         func restoreButtons() {
             if let updateObserver { NotificationCenter.default.removeObserver(updateObserver) }
             updateObserver = nil

@@ -2,7 +2,7 @@
 
 Диагностика, удаление данных проекта и экспорт.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/data) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/data) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

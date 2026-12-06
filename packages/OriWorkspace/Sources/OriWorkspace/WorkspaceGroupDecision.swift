@@ -1,3 +1,5 @@
+// Определяет данные решения о следующем действии в групповом разговоре.
+
 import Foundation
 
 public struct WorkspaceGroupDecision: Decodable, Sendable {
@@ -10,11 +12,13 @@ public struct WorkspaceGroupDecision: Decodable, Sendable {
     public let summary: String?
     public let assignments: [Assignment]?
 
+    // Собирает исходные данные для `WorkspaceGroupDecision`, включая `mode`, `agentID`, `summary`.
     private init(mode: Mode, agentID: UUID?, summary: String?, assignments: [Assignment]?, firstToolID: String? = nil, toolSteps: [WorkspaceToolOperation] = []) {
         self.mode = mode; self.agentID = agentID; self.summary = summary; self.assignments = assignments; self.firstToolID = firstToolID; self.toolSteps = toolSteps
     }
 
     private enum CodingKeys: String, CodingKey { case mode, agentID, summary, assignments, firstToolID, toolSteps }
+    // Восстанавливает `WorkspaceGroupDecision` из сохранённого представления через декодер.
     public init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         let rawAgent = try fields.decodeIfPresent(String.self, forKey: .agentID)
@@ -27,9 +31,11 @@ public struct WorkspaceGroupDecision: Decodable, Sendable {
             toolSteps: try fields.decodeIfPresent([WorkspaceToolOperation].self, forKey: .toolSteps) ?? [])
     }
 
+    // Определяет результат `specialist` по `id`.
     public static func specialist(_ id: UUID) -> Self { .init(mode: .specialist, agentID: id, summary: nil, assignments: nil) }
     public static var conversation: Self { .init(mode: .conversation, agentID: nil, summary: nil, assignments: nil) }
     /// Explicit `Name — task` clauses belong to the named members, not to a model's role guess.
+    /// Отбирает подходящие элементы для `addressedTasks`.
     public static func addressedTasks(_ text: String, members: [UUID: String]) -> Self? {
         let input = text as NSString
         var clauses: [(id: UUID, range: NSRange)] = []
@@ -61,6 +67,7 @@ public struct WorkspaceGroupDecision: Decodable, Sendable {
         }
         return .init(mode: .team, agentID: nil, summary: "", assignments: assignments)
     }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public static func decode(_ text: String, members: Set<UUID>) throws -> Self {
         guard let first = text.firstIndex(of: "{"), let last = text.lastIndex(of: "}"), first <= last else { throw ChatModelError.invalidStream }
         let decoded = try JSONDecoder().decode(Self.self, from: Data(text[first...last].utf8))
@@ -82,6 +89,7 @@ public struct WorkspaceGroupDecision: Decodable, Sendable {
         }
         return value
     }
+    // Преобразует входные данные в результат `routingDefinition`.
     public static func routingDefinition(toolIDs: Set<String>, memberIDs: Set<UUID>) -> ChatToolDefinition {
         let string: ChatJSON = .object(["type": .string("string")])
         return .init(name: "select_group_route", description: "Choose the response owner and actual first tool. For a requested check or action choose an assigned tool ID. Use none for text-only conversation, missing required inputs or a team plan.", parameters: .object([
@@ -103,6 +111,7 @@ public struct WorkspaceGroupDecision: Decodable, Sendable {
     }
 
     /// Only whole conversational messages use this fast path; a greeting followed by work still needs routing.
+    /// Проверяет условие `isCasual` для `text`.
     public static func isCasual(_ text: String) -> Bool {
         let words = text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: " ")
         return ["привет", "всем привет", "привет всем", "здравствуйте", "добрый день", "доброе утро", "добрый вечер", "как дела", "как у вас дела", "как ваши дела", "привет как дела", "всем привет как дела", "спасибо", "спасибо всем", "hello", "hi", "hey", "hi everyone", "how are you", "hello how are you", "thanks", "thank you"].contains(words)

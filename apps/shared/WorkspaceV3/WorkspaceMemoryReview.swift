@@ -1,3 +1,5 @@
+// Показывает записи памяти агента и сценарий импорта памяти из внешних данных.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -93,6 +95,7 @@ struct WorkspaceMemoryImportView: View {
 }
 
 @MainActor protocol WorkspaceMemoryImportCommands: WorkspaceObservationService {
+    // Импортирует данные для `importMemories` с учётом `facts`.
     func importMemories(_ facts: [String]) async throws -> WorkspaceSnapshot
 }
 @MainActor protocol WorkspaceMemoryImportProviding {

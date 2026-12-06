@@ -1,5 +1,7 @@
 # Apple Design Skill
 
+Репозиторный навык проверки интерфейсов Apple. Здесь хранятся инструкции, примеры и выдержки из рекомендаций Apple.
+
 An AI design reviewer grounded in Apple's Human Interface Guidelines, packaged as an agent skill.
 It audits and improves mobile and desktop UI, including layouts for the two-display iPhone Duo,
 against 123 HIG pages pulled straight from developer.apple.com, translates Apple's vocabulary for

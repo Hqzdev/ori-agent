@@ -1,3 +1,5 @@
+// Предлагает исходные запросы, когда разговор ещё не начался.
+
 import OriDesign
 import SwiftUI
 
@@ -62,6 +64,7 @@ struct MacChatStarters: View {
         }
     }
 
+    // Формирует `exampleRows` для показа на экране.
     private func exampleRows(for topic: MacChatTaskTopic) -> some View {
         VStack(spacing: 2) {
             ForEach(topic.examples(russian: russian, personal: examples), id: \.title) { example in
@@ -70,6 +73,7 @@ struct MacChatStarters: View {
         }
     }
 
+    // Формирует `topicButton` для показа на экране.
     private func topicButton(_ topic: MacChatTaskTopic) -> some View {
         let active = selected == topic
         let hovered = hoveredTopic == topic
@@ -95,6 +99,7 @@ struct MacChatStarters: View {
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
+    // Формирует `topicLabel` для показа на экране.
     private func topicLabel(_ topic: MacChatTaskTopic) -> some View {
         Label {
             Text(topic.title(russian: russian))
@@ -103,6 +108,7 @@ struct MacChatStarters: View {
         }
     }
 
+    // Формирует `exampleButton` для показа на экране.
     private func exampleButton(_ example: MacChatTaskExample, topic: MacChatTaskTopic) -> some View {
         Button {
             draft = example.prompt
@@ -142,6 +148,7 @@ private struct MacStarterReveal: ViewModifier, Animatable {
         set { progress = newValue }
     }
 
+    // Добавляет к переданному представлению поведение модификатора `MacStarterReveal`.
     func body(content: Content) -> some View {
         content
             .offset(y: (progress - 1) * 2 * OriInterfaceMotion.shift)

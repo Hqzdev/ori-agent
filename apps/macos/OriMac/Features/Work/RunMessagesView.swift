@@ -1,3 +1,5 @@
+// Представляет сообщения, связанные с ходом выбранного запуска.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -90,6 +92,7 @@ struct RunMessagesView: View {
         }
     }
 
+    // Формирует сообщения для показа на экране.
     private func sessionRow(_ session: WorkspaceRow) -> some View {
         let role = AgentRole.backendRole(session.data.text("role"))
         let waiting = session.data.text("waitingReason")
@@ -110,11 +113,13 @@ struct RunMessagesView: View {
         }
     }
 
+    // Возвращает роль по `id`.
     private func role(_ id: UUID?) -> String {
         guard let session = app.workspace.find("AGENT_SESSION", id) else { return "You" }
         return AgentRole.displayName(session.data.text("role"))
     }
 
+    // Определяет результат `author` по `message`.
     private func author(_ message: WorkspaceRow) -> MessageAuthor {
         if let session = sessions.first(where: { $0.data.uuid("conversationId") == message.parentId }) {
             let role = AgentRole.backendRole(session.data.text("role"))

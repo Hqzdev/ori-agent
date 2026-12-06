@@ -1,3 +1,5 @@
+// Хранит данные, которые виджет может показать без обращения к рабочему пространству приложения.
+
 import Foundation
 
 public struct WidgetSnapshot: Codable, Equatable, Sendable {
@@ -12,6 +14,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public let runningCount: Int
     public let completedCount: Int
 
+    // Собирает исходные данные для `WidgetSnapshot`, включая `ownerID`, `updatedAt`, `language`.
     public init(ownerID: UUID? = nil, updatedAt: Date = .now, language: String = "ru",
                 agents: [WidgetAgent] = [], conversations: [WidgetConversation] = [],
                 decisions: [WidgetDecision] = [], schedules: [WidgetSchedule] = [],
@@ -23,6 +26,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     public var isSignedIn: Bool { ownerID != nil }
+    // Возвращает текст по `russian`.
     public func text(_ russian: String, _ english: String) -> String { language == "ru" ? russian : english }
 }
 
@@ -36,6 +40,7 @@ public struct WidgetAgent: Codable, Equatable, Identifiable, Sendable {
     public let shape: String
     public let color: String
     public let state: WidgetWorkState
+    // Собирает исходные данные для `WidgetAgent`, включая `id`, `name`, `shape`.
     public init(id: UUID, name: String, shape: String, color: String, state: WidgetWorkState) {
         self.id = id; self.name = name; self.shape = shape; self.color = color; self.state = state
     }
@@ -60,6 +65,7 @@ public struct WidgetSchedule: Codable, Equatable, Identifiable, Sendable {
     public let title: String
     public let agentID: UUID?
     public let nextRun: Date
+    // Собирает исходные данные для `WidgetSchedule`, включая `id`, `title`, `agentID`.
     public init(id: UUID, title: String, agentID: UUID?, nextRun: Date) {
         self.id = id; self.title = title; self.agentID = agentID; self.nextRun = nextRun
     }

@@ -2,7 +2,7 @@
 
 Поручение пользователя v3 с целью, планом, стадией и контекстом исполнения. Может ссылаться на проект, диалог, родительскую задачу, конфигурацию и версию навыка.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Task.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Task.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Task.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Task.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

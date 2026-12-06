@@ -1,3 +1,5 @@
+// Передаёт запросы интеграций на участие пользователя в интерфейс приложения.
+
 import OriWorkspace
 import Foundation
 import Observation
@@ -24,7 +26,9 @@ public final class AppleInteractionCenter {
     @ObservationIgnored private var continuations: [UUID: CheckedContinuation<ChatJSON, Error>] = [:]
     @ObservationIgnored private var shortcutTokens: Set<UUID> = []
     @ObservationIgnored private var timeouts: [UUID: _Concurrency.Task<Void, Never>] = [:]
+    // Создаёт `AppleInteractionCenter` с исходными настройками.
     public init() {}
+    // Завершает данные для `finish` с учётом `id`.
     public func finish(_ id: UUID, result: Result<ChatJSON, Error>) {
         guard let continuation = continuations.removeValue(forKey: id) else { return }
         timeouts.removeValue(forKey: id)?.cancel()
@@ -33,17 +37,21 @@ public final class AppleInteractionCenter {
         if pending?.id == id { pending = queue.isEmpty ? nil : queue.removeFirst() }
         continuation.resume(with: result)
     }
+    // Отменяет работу `AppleInteractionCenter`.
     public func cancelAll() {
         for id in Array(continuations.keys) { finish(id, result: .failure(AppleIntegrationError.canceled)) }
     }
+    // Проверяет условие `confirm` для `title`.
     public func confirm(title: String, details: String) async throws -> Bool {
         let result = try await request(.init(id: UUID(), kind: .confirmation, title: title, details: details, fields: [:]))
         return result == .bool(true)
     }
+    // Получает результат `compose` через сервис с параметрами `a`.
     func compose(_ a: AppleArguments) async throws -> ChatJSON {
         try await request(.init(id: UUID(), kind: .mail, title: "Письмо", details: "Отправка в системном редакторе",
             fields: ["recipient": try a.required("recipient"), "subject": a["subject"] ?? "", "body": a["body"] ?? ""]))
     }
+    // Запускает данные для `runShortcut` с учётом `name`.
     func runShortcut(name: String, input: String) async throws -> ChatJSON {
         #if os(macOS)
         try AppleAutomation().requireRunning(.shortcuts)
@@ -54,6 +62,7 @@ public final class AppleInteractionCenter {
         #else
         let scheme = "blot-agent-ios"
         #endif
+        // Возвращает обратный вызов по `status`.
         func callback(_ status: String) -> String { "\(scheme)://apple-shortcut/\(token.uuidString)/\(status)" }
         var components = URLComponents(); components.scheme = "shortcuts"; components.host = "x-callback-url"; components.path = "/run-shortcut"
         components.queryItems = [.init(name: "name", value: name), .init(name: "input", value: "text"), .init(name: "text", value: input),
@@ -72,6 +81,7 @@ public final class AppleInteractionCenter {
             }
         } onCancel: { _Concurrency.Task { @MainActor in self.finish(token, result: .failure(CancellationError())) } }
     }
+    // Проверяет условие `handle` для `url`.
     @discardableResult public func handle(_ url: URL) -> Bool {
         guard ["blot-agent-macos", "blot-agent-ios"].contains(url.scheme ?? ""), url.host == "apple-shortcut" else { return false }
         let parts = url.pathComponents.filter { $0 != "/" }
@@ -88,6 +98,7 @@ public final class AppleInteractionCenter {
         }
         return true
     }
+    // Запрашивает данные для `request` с учётом `interaction`.
     private func request(_ interaction: AppleInteraction) async throws -> ChatJSON {
         try _Concurrency.Task.checkCancellation()
         return try await withTaskCancellationHandler {
@@ -98,6 +109,7 @@ public final class AppleInteractionCenter {
             }
         } onCancel: { _Concurrency.Task { @MainActor in self.finish(interaction.id, result: .failure(CancellationError())) } }
     }
+    // Планирует время ожидания.
     private func scheduleTimeout(_ id: UUID) {
         timeouts[id] = _Concurrency.Task { [weak self] in
             do { try await _Concurrency.Task.sleep(for: .seconds(300)) } catch { return }

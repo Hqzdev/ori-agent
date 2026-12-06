@@ -1,3 +1,5 @@
+// Показывает записи, версии которых разошлись при синхронизации.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -46,6 +48,7 @@ struct WorkspaceConflictsView: View {
         .frame(minWidth: 560, idealWidth: 680, minHeight: 440)
         #endif
     }
+    // Определяет результат `details` по `version`.
     private func details(_ version: OriV3.ConflictingRevision) -> String {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

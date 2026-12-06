@@ -1,3 +1,5 @@
+// Проверяет распознавание текста во входных файлах для дальнейшего использования.
+
 import OriDomain
 import CoreGraphics
 import CoreText
@@ -12,7 +14,9 @@ private final class CountingTextRecognizer: WorkspaceTextRecognizing, @unchecked
     private var count = 0
     var calls: Int { lock.withLock { count } }
     let text: String
+    // Создаёт `CountingTextRecognizer` из `text`.
     init(_ text: String = "Invoice 42") { self.text = text }
+    // Распознаёт изображение.
     func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation) throws -> String {
         lock.withLock { count += 1; return text }
     }
@@ -24,12 +28,14 @@ private struct OCRFiles {
     let files: WorkspaceFileService
     let recognizer: CountingTextRecognizer
     var storage: URL { directory.appendingPathComponent("Files") }
+    // Создаёт `OCRFiles` из `text`.
     init(text: String = "Invoice 42") async throws {
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("workspace.sqlite"))
         identity = try await repository.localIdentity()
         recognizer = CountingTextRecognizer(text)
         files = WorkspaceFileService(repository: repository, identity: identity, directory: directory.appendingPathComponent("Files"), recognizer: recognizer)
     }
+    // Импортирует изображение.
     func importImage() async throws -> UUID {
         let source = directory.appendingPathComponent("invoice.PNG")
         try png(printedImage()).write(to: source)
@@ -37,6 +43,7 @@ private struct OCRFiles {
     }
 }
 
+// Определяет результат `printedImage` по `lines`.
 private func printedImage(_ lines: [String] = ["INVOICE 2026", "Total 1250"]) throws -> CGImage {
     let width = 1400, height = 700
     let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -50,6 +57,7 @@ private func printedImage(_ lines: [String] = ["INVOICE 2026", "Total 1250"]) th
     }
     return try #require(context.makeImage())
 }
+// Определяет результат `png` по `image`.
 private func png(_ image: CGImage) throws -> Data {
     let data = NSMutableData()
     let writer = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
@@ -57,6 +65,7 @@ private func png(_ image: CGImage) throws -> Data {
     #expect(CGImageDestinationFinalize(writer))
     return data as Data
 }
+// Определяет результат `scannedPDF` по `image`, `pages`.
 private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     let data = NSMutableData()
     var rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
@@ -67,6 +76,8 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     return data as Data
 }
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `imageImportPreservesBinaryAndOCRCacheSurvivesReopenButNeverBypassesIntegrity`.
 @Test func imageImportPreservesBinaryAndOCRCacheSurvivesReopenButNeverBypassesIntegrity() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let id = try await f.importImage()
@@ -85,6 +96,8 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     await #expect(throws: WorkspaceFileError.integrityMismatch) { _ = try await reopened.read(id) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `scannedAndMixedPDFsKeepOrderAndOnlyRecognizeImagePages`.
 @Test func scannedAndMixedPDFsKeepOrderAndOnlyRecognizeImagePages() async throws {
     let f = try await OCRFiles(text: "Текст скана 42"); defer { cleanupWorkspaceTestStorage(f.directory) }
     let native = try #require(PDFDocument(data: WorkspaceDocumentWriter().pdf(title: "Native report", body: "Original layer")))
@@ -103,6 +116,7 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     #expect(f.recognizer.calls == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии `nativeVisionActuallyRecognizesPNGAndScannedRotatedPDF`.
 @Test func nativeVisionActuallyRecognizesPNGAndScannedRotatedPDF() throws {
     let extractor = WorkspaceFileTextExtractor()
     let image = try printedImage()
@@ -114,6 +128,8 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     #expect(pdf.content.contains("INVOICE 2026") && pdf.content.contains("1250") && pdf.usedOCR)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `invalidImagesAndPDFsLeaveNoMetadataAndBlankScansRemainPreviewable`.
 @Test func invalidImagesAndPDFsLeaveNoMetadataAndBlankScansRemainPreviewable() async throws {
     let f = try await OCRFiles(text: ""); defer { cleanupWorkspaceTestStorage(f.directory) }
     for ext in ["png", "pdf"] {
@@ -127,6 +143,8 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     #expect(try await f.files.data(for: id).count > 0)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `textExtractionBoundsPagesCharactersAndRegeneratesCorruptCache`.
 @Test func textExtractionBoundsPagesCharactersAndRegeneratesCorruptCache() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let id = try await f.importImage()
@@ -146,6 +164,7 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     #expect(try await f.files.text(for: textID).hasSuffix("[Truncated]"))
 }
 
+// Проверяет файл в сценарии `canceledFileReadDoesNotInvokeOCR`.
 @Test func canceledFileReadDoesNotInvokeOCR() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let id = try await f.importImage()
@@ -157,6 +176,7 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
     #expect(f.recognizer.calls == 0)
 }
 
+// Проверяет инструмент в сценарии `fileToolRequiresExplicitAttachmentAndReturnsOCRMetadata`.
 @Test func fileToolRequiresExplicitAttachmentAndReturnsOCRMetadata() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let id = try await f.importImage()
@@ -174,6 +194,7 @@ private func scannedPDF(_ image: CGImage, pages: Int = 1) throws -> Data {
 }
 
 private actor FileResultModel: ChatModel {
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             if request.messages.contains(where: { $0.role == "tool" }) {
@@ -189,6 +210,8 @@ private actor FileResultModel: ChatModel {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `generatedCSVIsStructuredAttachedToReplyAndOwnedByItsTask`.
 @Test func generatedCSVIsStructuredAttachedToReplyAndOwnedByItsTask() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let agent = try await WorkspaceAgentService(repository: f.repository, identity: f.identity).save(commandID: UUID(), draft: .init(name: "Writer", instructions: "Create documents", toolIDs: ["document_create"]))
@@ -212,6 +235,8 @@ private actor FileResultModel: ChatModel {
     #expect(try await recorder.attach(artifact.metadata.id, to: response.metadata.id).artifactIds.count == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `mismatchedCSVColumnsFailBeforeArtifactPersistenceAndFormulaWhitespaceIsEscaped`.
 @Test func mismatchedCSVColumnsFailBeforeArtifactPersistenceAndFormulaWhitespaceIsEscaped() throws {
     let writer = WorkspaceDocumentWriter()
     #expect(throws: WorkspaceStorageError.invalidParameters) { _ = try writer.csv(headers: ["A", "B"], rows: [["only one"]]) }
@@ -219,6 +244,8 @@ private actor FileResultModel: ChatModel {
     #expect(csv.contains("'\t=1+1") && csv.contains("'\u{feff} +1") && csv.contains("\"normal\""))
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `jpegAndMultipageTIFFPreserveMediaTypesAndUseImageDecoding`.
 @Test func jpegAndMultipageTIFFPreserveMediaTypesAndUseImageDecoding() async throws {
     let f = try await OCRFiles(); defer { cleanupWorkspaceTestStorage(f.directory) }
     for (ext, uti, media, count) in [("jpg", "public.jpeg", "image/jpeg", 1), ("tiff", "public.tiff", "image/tiff", 2)] {

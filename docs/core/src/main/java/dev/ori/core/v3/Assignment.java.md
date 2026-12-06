@@ -2,7 +2,7 @@
 
 Назначение шага конкретному агенту. Хранит контекст выполнения, список зависимостей и состояние назначения.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Assignment.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Assignment.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Assignment.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Assignment.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

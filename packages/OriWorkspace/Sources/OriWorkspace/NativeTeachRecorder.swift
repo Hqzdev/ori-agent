@@ -1,3 +1,5 @@
+// Записывает операции исполнителя для сохранения повторяемого сценария.
+
 #if os(macOS)
 import AppKit
 @preconcurrency import ApplicationServices
@@ -13,6 +15,7 @@ import Foundation
     private var steps: [WorkspaceTaughtTask.Step] = []
     private var lastField: WorkspaceTaughtTask.Target?
     private var baseline: String?
+    // Выполняет операцию в текущем контексте.
     func perform(_ operation: NativeRequest.Operation, parameters: [String: String]) throws -> ChatJSON {
         switch operation {
         case .teachApplications:
@@ -69,17 +72,21 @@ import Foundation
         default: throw NativeExecutionError.invalidRequest
         }
     }
+    // Выполняет действие `cleanup` в `NativeTeachRecorder`.
     func cleanup() {
         if let monitor { NSEvent.removeMonitor(monitor) }; monitor = nil
         timer?.invalidate(); timer = nil; application = nil; began = nil; lastField = nil; baseline = nil
     }
+    // Обрабатывает `trusted` с данными `prompt`.
     private func trusted(prompt: Bool) throws {
         guard AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt] as CFDictionary) else { throw NativeExecutionError.accessDenied }
     }
+    // Проверяет условие `active`.
     private func active() -> Bool {
         guard let app = application, let began, !paused, steps.count < 200, Date().timeIntervalSince(began) < 3600 else { return false }
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
     }
+    // Обрабатывает `click` с данными `point`.
     private func click(_ point: CGPoint?) {
         guard active(), let point, let app = application else { return }
         var element: AXUIElement?
@@ -92,6 +99,7 @@ import Foundation
             element = attribute(current, kAXParentAttribute) as! AXUIElement?
         }
     }
+    // Выполняет действие `sampleField` в `NativeTeachRecorder`.
     private func sampleField() {
         guard active(), let app = application,
               let element = attribute(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedUIElementAttribute) as! AXUIElement?,
@@ -102,6 +110,7 @@ import Foundation
         if steps.last?.action == .setValue, steps.last?.target == target { steps[steps.count - 1].value = value }
         else { steps.append(.init(action: .setValue, target: target, value: value)) }
     }
+    // Определяет результат `target` по `element`.
     private func target(_ element: AXUIElement) -> WorkspaceTaughtTask.Target? {
         guard let role = attribute(element, kAXRoleAttribute) as? String else { return nil }
         let title = (attribute(element, kAXTitleAttribute) as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (attribute(element, kAXDescriptionAttribute) as? String) ?? ""
@@ -109,17 +118,21 @@ import Foundation
         guard (!title.isEmpty || !identifier.isEmpty), title.utf8.count <= 800, identifier.utf8.count <= 800 else { return nil }
         return .init(role: role, title: title, identifier: identifier)
     }
+    // Проверяет условие `protected` для `element`.
     private func protected(_ element: AXUIElement) -> Bool {
         (attribute(element, kAXSubroleAttribute) as? String) == "AXSecureTextField" || (attribute(element, "AXProtectedContent") as? Bool) == true
     }
+    // Определяет результат `attribute` по `element`, `name`.
     private func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
         var result: CFTypeRef?; guard AXUIElementCopyAttributeValue(element, name as CFString, &result) == .success else { return nil }; return result
     }
+    // Ищет данные для `find` с учётом `element`.
     private func find(_ element: AXUIElement, target: WorkspaceTaughtTask.Target, remaining: inout Int, matches: inout [AXUIElement], depth: Int = 0) {
         guard remaining > 0, depth < 30, matches.count < 2, !protected(element) else { return }; remaining -= 1
         if self.target(element) == target { matches.append(element) }
         for child in attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] { find(child, target: target, remaining: &remaining, matches: &matches, depth: depth + 1) }
     }
+    // Возвращает состояние.
     private func state() -> ChatJSON {
         .object(["recording": .bool(began != nil), "paused": .bool(paused), "elapsed": .number(min(3600, began.map { Date().timeIntervalSince($0) } ?? 0)), "step_count": .number(Double(steps.count))])
     }

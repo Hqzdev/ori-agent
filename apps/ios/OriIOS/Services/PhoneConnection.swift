@@ -1,3 +1,5 @@
+// Представляет состояние подключения iPhone к другому устройству.
+
 import OriDesign
 import Foundation
 import Observation
@@ -20,6 +22,7 @@ final class PhoneConnection {
     nonisolated private struct Session: Decodable, Sendable { let token: String; let expiresAt: String }
     nonisolated private struct Saved: Codable, Sendable { let installationId: String; let address: URL; let fingerprint: String; let bluetoothName: String }
 
+    // Обрабатывает `pair` с данными `json`, `bluetooth`.
     func pair(json: String, bluetooth: Bool) {
         do {
             let value = try JSONDecoder().decode(PairingDescriptor.self, from: Data(json.utf8))
@@ -39,6 +42,7 @@ final class PhoneConnection {
             } else { begin(value, endpoint: value.address) }
         } catch { self.error = error.localizedDescription }
     }
+    // Начинает значение.
     private func begin(_ value: PairingDescriptor, endpoint: URL) {
         let currentRevision = revision
         pairing?.cancel()
@@ -70,6 +74,7 @@ final class PhoneConnection {
             catch { self.error = error.localizedDescription }
         }
     }
+    // Восстанавливает подключение.
     func restore(bluetooth: Bool = false) async {
         guard let data = UserDefaults.standard.data(forKey: "blot.phone.connection"),
               let saved = try? JSONDecoder().decode(Saved.self, from: data),
@@ -78,6 +83,7 @@ final class PhoneConnection {
         let currentRevision = revision
         discovery?.cancel(); discovery = nil
         tunnel?.stop(); tunnel = nil
+        // Подключает адрес сервиса.
         func connect(_ endpoint: URL) async {
             guard currentRevision == revision else { return }
             let session = PinnedBackendSession(fingerprint: saved.fingerprint).makeSession()
@@ -106,6 +112,7 @@ final class PhoneConnection {
             await connect(address ?? saved.address)
         }
     }
+    // Подготавливает команды.
     private func prepareCommands(_ client: BackendClient, installationId: String) async throws {
         let account = try await client.get("v2/auth/me", as: [String: BackendJSON].self)
         guard let installation = UUID(uuidString: installationId), case .string(let rawID) = account["id"], let id = UUID(uuidString: rawID) else { throw URLError(.cannotParseResponse) }
@@ -115,6 +122,7 @@ final class PhoneConnection {
         do { _ = try await client.recoverPendingCommands() }
         catch { self.error = "Some commands still await delivery: " + error.localizedDescription }
     }
+    // Отключает подключение.
     func disconnect() {
         revision += 1; discovery?.cancel(); discovery = nil
         pairing?.cancel(); tunnel?.stop(); tunnel = nil; client = nil; descriptor = nil; status = "Disconnected"

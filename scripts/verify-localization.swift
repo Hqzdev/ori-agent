@@ -1,7 +1,10 @@
+// Проверяет строки и доступность вариантов языка в интерфейсе Ori.
+
 import Foundation
 
 @main
 struct LocalizationVerification {
+    // Запускает сценарий `LocalizationVerification` из точки входа.
     @MainActor static func main() {
         for tag in ["ru", "ru-RU", "ru_BY", "ru-KZ"] {
             precondition(WorkspaceLanguage.system(preferredLanguages: [tag]) == "ru", tag)

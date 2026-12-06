@@ -1,3 +1,5 @@
+// Проверяет работу Google-интеграции через контракт инструментов рабочего пространства.
+
 import OriDomain
 import Foundation
 import Testing
@@ -5,8 +7,11 @@ import Testing
 
 private actor GoogleTestCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 
@@ -17,6 +22,7 @@ private final class GoogleTestProtocol: URLProtocol, @unchecked Sendable {
         var handlers: [String: Handler] = [:]
     }
     private static let routes = Routes()
+    // Возвращает сеанс по `handler`.
     static func session(handler: @escaping Handler) -> (String, URLSession) {
         let key = UUID().uuidString
         routes.lock.withLock { routes.handlers[key] = handler }
@@ -24,9 +30,13 @@ private final class GoogleTestProtocol: URLProtocol, @unchecked Sendable {
         config.protocolClasses = [Self.self]; config.httpAdditionalHeaders = ["X-Blot-Test": key]
         return (key, URLSession(configuration: config))
     }
+    // Удаляет записи по `key`.
     static func remove(_ key: String) { _ = routes.lock.withLock { routes.handlers.removeValue(forKey: key) } }
+    // Определяет, доступно ли действие `canInit` для `request`.
     override class func canInit(with request: URLRequest) -> Bool { true }
+    // Определяет результат `canonicalRequest` по `request`.
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    // Запускает работу `GoogleTestProtocol`.
     override func startLoading() {
         do {
             let key = request.value(forHTTPHeaderField: "X-Blot-Test") ?? ""
@@ -37,6 +47,7 @@ private final class GoogleTestProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didLoad: result.1); client?.urlProtocolDidFinishLoading(self)
         } catch { client?.urlProtocol(self, didFailWithError: error) }
     }
+    // Останавливает работу `GoogleTestProtocol`.
     override func stopLoading() {}
 }
 
@@ -53,6 +64,7 @@ private final class GoogleRequestLog: @unchecked Sendable {
         get { lock.withLock { disabled } }
         set { lock.withLock { disabled = newValue } }
     }
+    // Записывает запрос.
     func record(_ request: URLRequest) throws -> (Int, Data) {
         let url = try #require(request.url)
         var data = request.httpBody ?? Data()
@@ -65,6 +77,7 @@ private final class GoogleRequestLog: @unchecked Sendable {
             }
         }
         lock.withLock { requests.append((request.httpMethod ?? "GET", url.path, data)) }
+        // Возвращает JSON по `value`.
         func json(_ value: [String: Any]) throws -> (Int, Data) { (200, try JSONSerialization.data(withJSONObject: value)) }
         if url.path == "/token" {
             return try json(["access_token": "test-access", "refresh_token": "test-refresh", "expires_in": 3600,
@@ -98,6 +111,7 @@ private final class GoogleRequestLog: @unchecked Sendable {
         default: Issue.record("Unexpected Google request: \(url.path)"); throw URLError(.badURL)
         }
     }
+    // Подсчитывает путь.
     func count(_ path: String) -> Int { lock.withLock { requests.filter { $0.1 == path }.count } }
 }
 
@@ -112,6 +126,7 @@ private struct GoogleWorkspaceFixture {
     let log = GoogleRequestLog()
     let session: URLSession
     let route: String
+    // Создаёт `GoogleWorkspaceFixture` и подготавливает его начальное состояние.
     init() async throws {
         repository = try await workspaceTestRepository(url: folder.appendingPathComponent("google.sqlite"))
         identity = try await repository.localIdentity()
@@ -124,6 +139,7 @@ private struct GoogleWorkspaceFixture {
         (route, session) = GoogleTestProtocol.session { try log.record($0) }
         service = WorkspaceGoogleService(repository: repository, identity: identity, credentials: GoogleTestCredentials(), session: session)
     }
+    // Подключает плагин.
     func connect(_ plugin: WorkspaceGooglePlugin) async throws -> UUID {
         let configuration = try GoogleOAuthConfiguration(clientID: "123-test.apps.googleusercontent.com", redirectURI: URL(string: "com.googleusercontent.apps.123-test:/oauthredirect")!)
         let authorization = try GoogleOAuthAuthorization(configuration: configuration, access: plugin.access)
@@ -133,12 +149,16 @@ private struct GoogleWorkspaceFixture {
     }
     var tools: WorkspaceGoogleTools { .init(service: service, repository: repository, identity: identity, files: files, confirm: { _, _ in true }) }
     var context: WorkspaceToolContext { .init(sourceMessageID: source, taskID: nil, allowedToolIDs: Set(WorkspaceGoogleCatalog.definitions.map(\.name) + ["google_accounts"]), agentID: agent) }
+    // Преобразует входные данные в результат `call`.
     func call(_ name: String, account: UUID, fields: [String: String] = [:], id: String = UUID().uuidString) async throws -> ChatJSON {
         try await tools.execute(.init(id: id, name: name, arguments: .object(fields.mapValues(ChatJSON.string).merging(["account_id": .string(account.uuidString)]) { $1 })), context: context)
     }
+    // Выполняет действие `clean` в `GoogleWorkspaceFixture`.
     func clean() { session.invalidateAndCancel(); GoogleTestProtocol.remove(route); cleanupWorkspaceTestStorage(folder) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `googleWorkspaceOAuthAndMailCalendarDriveUseGrantedAccounts`.
 @Test func googleWorkspaceOAuthAndMailCalendarDriveUseGrantedAccounts() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let gmail = try await f.connect(.gmail), calendar = try await f.connect(.calendar), drive = try await f.connect(.drive)
@@ -163,6 +183,8 @@ private struct GoogleWorkspaceFixture {
     #expect(try await f.call("drive_search", account: drive).mcpFields["error"] == .string("account_unavailable"))
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `googleDriveUnknownUploadCannotReplayAndUnattachedFilesAreDenied`.
 @Test func googleDriveUnknownUploadCannotReplayAndUnattachedFilesAreDenied() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let drive = try await f.connect(.drive)
@@ -177,12 +199,16 @@ private struct GoogleWorkspaceFixture {
     #expect(f.log.count("/upload/drive/v3/files") == 1)
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `driveUploadRejectsHeaderInjectionAndOversizedFiles`.
 @Test func driveUploadRejectsHeaderInjectionAndOversizedFiles() throws {
     #expect(throws: WorkspaceStorageError.invalidParameters) { try GoogleDriveUpload(name: "report", mimeType: "text/plain\r\nInjected: true", parentID: nil, data: Data()) }
     #expect(throws: WorkspaceStorageError.invalidParameters) { try GoogleDriveUpload(name: "report", mimeType: "text/plain", parentID: "../file", data: Data()) }
     #expect(throws: WorkspaceStorageError.invalidParameters) { try GoogleDriveUpload(name: "report", mimeType: "text/plain", parentID: nil, data: Data(repeating: 0, count: GoogleDriveUpload.maximumBytes + 1)) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `googleSchemaErrorsAreRepairableWithoutCallingTheProvider`.
 @Test func googleSchemaErrorsAreRepairableWithoutCallingTheProvider() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let drive = try await f.connect(.drive)
@@ -205,6 +231,8 @@ private struct GoogleWorkspaceFixture {
     #expect(f.log.count("/upload/drive/v3/files") == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `disabledGoogleAPIAndCanceledConnectionNeverGrantAgentAccess`.
 @Test func disabledGoogleAPIAndCanceledConnectionNeverGrantAgentAccess() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     f.log.apiDisabled = true
@@ -222,6 +250,8 @@ private struct GoogleWorkspaceFixture {
     #expect(try await f.repository.projection(identity: f.identity).connections.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `driveUploadsOnlyCurrentAttachmentAndDeniedReviewMakesNoRequest`.
 @Test func driveUploadsOnlyCurrentAttachmentAndDeniedReviewMakesNoRequest() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let drive = try await f.connect(.drive)
@@ -240,6 +270,8 @@ private struct GoogleWorkspaceFixture {
     #expect(f.log.count("/upload/drive/v3/files") == 1)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `connectedGooglePluginIsAvailableToExistingAndNewAgents`.
 @Test func connectedGooglePluginIsAvailableToExistingAndNewAgents() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let agents = WorkspaceAgentService(repository: f.repository, identity: f.identity)
@@ -267,6 +299,7 @@ private struct GoogleWorkspaceFixture {
 
 private struct GmailReadModel: ChatModel {
     let account: UUID
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             switch request.requiredTool {
@@ -288,6 +321,7 @@ private struct GmailReadModel: ChatModel {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии `ordinaryInboxRequestAndRetryDiscoverAndReadGmail`.
 @Test func ordinaryInboxRequestAndRetryDiscoverAndReadGmail() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let account = try await f.connect(.gmail)
@@ -311,6 +345,7 @@ private struct GmailReadModel: ChatModel {
     #expect(f.log.count("/gmail/v1/users/me/messages/mail-1") == 3)
 }
 
+// Проверяет ожидаемое поведение в сценарии `gmailAccessCheckVerifiesProfileWithoutReadingInbox`.
 @Test func gmailAccessCheckVerifiesProfileWithoutReadingInbox() async throws {
     let f = try await GoogleWorkspaceFixture(); defer { f.clean() }
     let account = try await f.connect(.gmail)

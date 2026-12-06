@@ -1,3 +1,5 @@
+// Связывает список навыков с подробностями и формой в одном разделе Mac.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -26,6 +28,7 @@ struct SkillsView: View {
 
 extension AppState {
     /// Turns a skill on or off with the same `skill.save` command the editor uses.
+    /// Задаёт навык.
     func setSkill(_ item: WorkspaceRow, enabled: Bool) {
         var fields: [String: BackendJSON] = [:]
         if case .object(let data) = item.data { fields = data }

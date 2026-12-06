@@ -1,3 +1,5 @@
+// Связывает экран входа на iPhone со сценарием авторизации.
+
 import OriDesign
 import SwiftUI
 
@@ -133,6 +135,7 @@ struct PhoneAuthenticationView: View {
         }
     }
 
+    // Передаёт введённые данные сценарию входа и обновляет состояние формы.
     private func submit(_ action: WorkspaceAction) {
         guard !submitting else { return }
         let destination: WorkspaceRoute = registering ? .verifyEmail : .chats
@@ -145,6 +148,7 @@ struct PhoneAuthenticationView: View {
         }
     }
 
+    // Закрывает аутентификацию.
     private func close() {
         submission?.cancel()
         submitting = false
@@ -192,6 +196,8 @@ struct PhoneVerificationActions: View {
 struct PhoneAuthenticationPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
+    // Формирует представление `PhoneAuthenticationPrimaryButtonStyle` из содержимого и состояния
+    // элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.medium)).multilineTextAlignment(.center)

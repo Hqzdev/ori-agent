@@ -1,3 +1,5 @@
+// Собирает доступные операции над одним сообщением текущего разговора.
+
 import OriDesign
 import OriDomain
 import SwiftUI

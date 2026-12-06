@@ -1,3 +1,5 @@
+// Представляет сохранённый результат обучения на основе записанных операций.
+
 import Foundation
 
 /// A reviewed recording contains accessibility targets, never raw keyboard events or screenshots.
@@ -6,6 +8,7 @@ public struct WorkspaceTaughtTask: Codable, Equatable, Sendable {
         public let role: String
         public let title: String
         public let identifier: String
+        // Создаёт `Target` с указанными значениями `role`, `title`, `identifier`.
         public init(role: String, title: String, identifier: String) { self.role = role; self.title = title; self.identifier = identifier }
     }
     public struct Step: Codable, Equatable, Sendable, Identifiable {
@@ -14,6 +17,7 @@ public struct WorkspaceTaughtTask: Codable, Equatable, Sendable {
         public var action: Action
         public var target: Target
         public var value: String?
+        // Собирает исходные данные для `Step`, включая `id`, `action`, `target`.
         public init(id: UUID = UUID(), action: Action, target: Target, value: String? = nil) { self.id = id; self.action = action; self.target = target; self.value = value }
     }
     public let format: String
@@ -21,9 +25,12 @@ public struct WorkspaceTaughtTask: Codable, Equatable, Sendable {
     public let application: String
     public let duration: Double
     public var steps: [Step]
+    // Собирает исходные данные для `WorkspaceTaughtTask`, включая `bundleID`, `application`,
+    // `duration`.
     public init(bundleID: String, application: String, duration: Double, steps: [Step]) {
         format = "blot.teach.v1"; self.bundleID = bundleID; self.application = application; self.duration = duration; self.steps = steps
     }
+    // Проверяет входные данные и отклоняет неподходящие значения.
     public func validate() throws {
         guard format == "blot.teach.v1", bundleID.range(of: #"^[A-Za-z0-9][A-Za-z0-9.-]{1,250}$"#, options: .regularExpression) != nil,
               !application.isEmpty, application.utf8.count <= 800, duration.isFinite, (0...3600).contains(duration),

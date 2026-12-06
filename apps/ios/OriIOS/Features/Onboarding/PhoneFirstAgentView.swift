@@ -1,3 +1,5 @@
+// Проводит пользователя через начальную настройку агента после входа.
+
 import OriDesign
 import SwiftUI
 
@@ -9,6 +11,7 @@ struct PhoneFirstAgentView: View {
     @FocusState private var nameFocused: Bool
     private let resourceBundle: Bundle
 
+    // Создаёт `PhoneFirstAgentView` с указанными значениями `setup`, `resourceBundle`.
     init(setup: PhoneFirstAgentSetup? = nil, resourceBundle: Bundle = .main) {
         _setup = State(initialValue: setup ?? PhoneFirstAgentSetup())
         self.resourceBundle = resourceBundle
@@ -90,6 +93,7 @@ struct PhoneFirstAgentView: View {
         }
     }
 
+    // Формирует агента для показа на экране.
     private func hero(size: CGFloat) -> some View {
         WorkspaceAnimatedAvatar(shape: .init(rawValue: setup.draft.shape) ?? .cloud,
             color: WorkspaceAvatarView.color(setup.draft.color), size: size)
@@ -124,6 +128,7 @@ struct PhoneFirstAgentView: View {
         }.padding(.top, 12)
     }
 
+    // Формирует агента для показа на экране.
     private func benefit(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 16) {
             OriIcon(symbol: symbol, size: 23).foregroundStyle(.blue)
@@ -212,6 +217,7 @@ struct PhoneFirstAgentView: View {
         }.frame(maxWidth: .infinity)
     }
 
+    // Возвращает текст по `source`.
     private func text(_ source: String) -> String {
         guard let path = resourceBundle.path(forResource: store.language, ofType: "lproj"),
               let bundle = Bundle(path: path) else { return store.t(source) }
@@ -222,6 +228,7 @@ struct PhoneFirstAgentView: View {
         systemReduceMotion || reduceMotion ? nil : .easeInOut(duration: 0.25)
     }
 
+    // Выполняет действие `next` в `PhoneFirstAgentView`.
     private func next() {
         guard setup.canContinue else { return }
         nameFocused = false

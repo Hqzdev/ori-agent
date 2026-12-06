@@ -1,8 +1,11 @@
+// Преобразует результат задачи в карточку для разговора.
+
 import OriDomain
 import Foundation
 
 /// File and branch details come from successful native tool results, never the final assistant text.
 struct WorkspaceTaskResultCard {
+    // Возвращает содержимое по `task`.
     func content(task: OriV3.Task, projection: WorkspaceProjection, failed: Bool) -> WorkspaceCardContent {
         let actions = Dictionary(uniqueKeysWithValues: projection.actions.filter { $0.execution.taskId == task.metadata.id }.map { ($0.metadata.id, $0) })
         var branch: String?
@@ -31,6 +34,7 @@ struct WorkspaceTaskResultCard {
         return .task(.init(title: task.goal, branch: branch, files: files.sorted(), pullRequestURL: pullRequestURL, state: failed ? "failed" : "completed", additions: statistics?.additions, deletions: statistics?.deletions))
     }
 
+    // Определяет результат `statistics` по `diff`.
     static func statistics(_ diff: String) -> (additions: Int, deletions: Int)? {
         var inHunk = false, recognized = false, additions = 0, deletions = 0
         for line in diff.split(separator: "\n", omittingEmptySubsequences: false) {

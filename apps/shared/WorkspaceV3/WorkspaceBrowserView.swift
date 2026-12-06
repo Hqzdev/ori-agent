@@ -1,3 +1,5 @@
+// Встраивает платформенный WebKit в общий SwiftUI-интерфейс браузера.
+
 import OriAppleIntegrations
 import OriDesign
 import OriWorkspace
@@ -33,6 +35,7 @@ struct WorkspaceBrowserView: View {
     }
 
     private var ru: Bool { store.language == "ru" }
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { self.ru ? ru : en }
     var body: some View {
         VStack(spacing: 0) {
@@ -185,6 +188,7 @@ struct WorkspaceBrowserView: View {
         }
         .onExitCommand { menuVisible = false }
     }
+    // Формирует браузер для показа на экране.
     private func menuRow(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
         Button { menuVisible = false; action() } label: {
             OriLabel(title, symbol: symbol)
@@ -219,12 +223,14 @@ struct WorkspaceBrowserView: View {
             button("plus", text("Новая вкладка", "New tab")) { try controller.newTab() }
         }.frame(height: 44).padding(.horizontal, 12).padding(.trailing, trailingTabInset).padding(.top, 10).padding(.bottom, 2)
     }
+    // Определяет результат `tabTitle` по `tab`.
     private func tabTitle(_ tab: BrowserTab) -> String {
         if tab.localPage == nil && tab.url == nil { return text("Новая вкладка", "New tab") }
         if let page = tab.localPage, WorkspaceChangesSource(identifier: page) != nil { return text("Изменения", "Changes") }
         return (tab.unsaved ? "• " : "") + tab.title
     }
     private var empty: some View { WorkspaceBrowserStartPage(controller: controller, select: openTool) }
+    // Открывает инструмент.
     private func openTool(_ destination: WorkspaceToolDestination) {
         work {
             let blank = controller.selectedTab.flatMap { $0.url == nil && ($0.localPage == nil || $0.localPage == "start") ? $0.id : nil }
@@ -251,6 +257,7 @@ struct WorkspaceBrowserView: View {
             }
         }
     }
+    // Открывает адрес.
     private func openAddress() {
         work {
             let url = try WorkspaceBrowserURL.userNavigation(address)
@@ -259,17 +266,20 @@ struct WorkspaceBrowserView: View {
             toolNavigation.path.removeAll()
         }
     }
+    // Обрабатывает `work` с данными `action`.
     private func work(_ action: @escaping () throws -> Void) {
         do { controller.error = nil; try action() }
         catch WorkspaceBrowserError.unsavedChanges { navigationTab = controller.selectedID; pendingNavigation = action }
         catch { controller.error = error.localizedDescription }
     }
+    // Показывает кнопку в нужной части интерфейса.
     private func button(_ image: String, _ title: String, disabled: Bool = false, action: @escaping () throws -> Void) -> some View {
         Button { work(action) } label: {
             OriIcon(symbol: image, size: 12).frame(width: 30, height: 34)
                 .contentShape(Rectangle()).oriHover(in: Capsule())
         }.buttonStyle(.plain).disabled(disabled).accessibilityLabel(title)
     }
+    // Открывает работу `WorkspaceBrowserView`.
     private func openSystemAuthentication() {
         guard let url = controller.selectedTab?.authenticationURL, WorkspaceBrowserURL.isRestrictedAuthentication(url) else { return }
         #if os(macOS)
@@ -283,7 +293,9 @@ struct WorkspaceBrowserView: View {
 #if os(macOS)
 private struct WorkspaceWebSurface: NSViewRepresentable {
     let view: WKWebView
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> WKWebView { view }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 #endif
@@ -298,6 +310,7 @@ private struct PhoneWorkspaceBrowser: View {
     @State private var discardAction: (() throws -> Void)?
     @FocusState private var editingAddress: Bool
 
+    // Возвращает текст по `russian`.
     private func text(_ russian: String, _ english: String) -> String { store.language == "ru" ? russian : english }
 
     var body: some View {
@@ -388,8 +401,10 @@ private struct PhoneWorkspaceBrowser: View {
             .accessibilityLabel(text("Меню браузера", "Browser menu"))
     }
 
+    // Выполняет действие `syncAddress` в `PhoneWorkspaceBrowser`.
     private func syncAddress() { address = controller.selectedTab?.url?.absoluteString ?? "" }
 
+    // Открывает адрес.
     private func openAddress() {
         editingAddress = false
         perform {
@@ -404,6 +419,7 @@ private struct PhoneWorkspaceBrowser: View {
         }
     }
 
+    // Закрывает браузер.
     private func close(_ tab: BrowserTab) {
         if tab.unsaved {
             discardAction = { try controller.close(tab.id, discard: true) }
@@ -411,6 +427,7 @@ private struct PhoneWorkspaceBrowser: View {
         } else { perform { try controller.close(tab.id) } }
     }
 
+    // Выполняет действие в текущем контексте.
     private func perform(_ action: () throws -> Void) {
         do { controller.error = nil; try action() }
         catch { controller.error = error.localizedDescription }
@@ -419,7 +436,9 @@ private struct PhoneWorkspaceBrowser: View {
 
 private struct PhoneWorkspaceWebSurface: UIViewRepresentable {
     let view: WKWebView
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeUIView(context: Context) -> WKWebView { view }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 #endif

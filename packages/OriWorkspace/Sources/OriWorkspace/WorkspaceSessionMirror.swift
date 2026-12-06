@@ -1,3 +1,5 @@
+// Связывает состояние сессии с её сохранённым представлением.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -21,10 +23,12 @@ public actor WorkspaceSessionMirror {
     private var conversations: [UUID: OriV3.Conversation] = [:]
     private var observation: _Concurrency.Task<Void, Never>?
     public private(set) var lastError: String?
+    // Создаёт `WorkspaceSessionMirror` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceSessionFileService, indexURL: URL, artifacts: WorkspaceFileService? = nil) {
         self.repository = repository; self.identity = identity; self.files = files; self.indexURL = indexURL
         self.artifacts = artifacts
     }
+    // Запускает работу `WorkspaceSessionMirror`.
     public func start() {
         guard observation == nil else { return }
         observation = _Concurrency.Task { [weak self, repository] in
@@ -35,15 +39,18 @@ public actor WorkspaceSessionMirror {
             }
         }
     }
+    // Останавливает данные для `stop` с учётом `flush`.
     public func stop(flush: Bool = false) async {
         observation?.cancel(); await observation?.value; observation = nil
         if flush { await synchronize() }
     }
+    // Синхронизирует результат операции `synchronize`.
     public func synchronize() async {
         do { try await update(); lastError = nil }
         catch is CancellationError {}
         catch { lastError = "Не удалось сохранить историю сессии в папке сессии. Данные чата сохранены в приложении." }
     }
+    // Обновляет результат операции `update`.
     private func update() async throws {
         try _Concurrency.Task.checkCancellation()
         if !loaded {
@@ -106,6 +113,7 @@ public actor WorkspaceSessionMirror {
             try WorkspaceCoding.encode(index).write(to: indexURL, options: .atomic)
         }
     }
+    // Сохраняет значение.
     private func save<Value: Encodable>(_ value: Value, key: String, type: String, conversation: UUID, id: UUID) async throws {
         try _Concurrency.Task.checkCancellation()
         let data = try WorkspaceCoding.encode(value)
@@ -116,6 +124,7 @@ public actor WorkspaceSessionMirror {
         _ = try await files.request(.workspaceRecord, root: "/", parameters: arguments)
         index[key] = entry
     }
+    // Определяет результат `parameters` по `entry`.
     private func parameters(_ entry: Entry) -> [String: String] {
         ["owner_id": identity.ownerID.uuidString, "workspace_id": identity.workspaceID.uuidString,
          "conversation_id": entry.conversation.uuidString, "record_id": entry.record.uuidString, "record_type": entry.type]

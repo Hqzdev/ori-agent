@@ -2,7 +2,7 @@
 
 Состояние обработки репликации: ожидание, подтверждение или конфликт.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ReplicationState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ReplicationState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ReplicationState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ReplicationState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

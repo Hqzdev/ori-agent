@@ -1,3 +1,5 @@
+// Оформляет отдельное сообщение в истории разговора Mac.
+
 import OriDesign
 import OriDomain
 import SwiftUI

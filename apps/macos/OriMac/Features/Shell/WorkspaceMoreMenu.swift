@@ -1,3 +1,5 @@
+// Выносит дополнительные команды рабочего пространства в общее меню.
+
 import OriDesign
 import SwiftUI
 
@@ -20,6 +22,7 @@ struct WorkspaceMoreMenu: View {
         .onChange(of: app.currentUser) { _, _ in KMenuController.shared.close() }
     }
 
+    // Переключает меню.
     private func toggle() {
         guard !presented, let view = anchor.view, let window = view.window else {
             KMenuController.shared.close()

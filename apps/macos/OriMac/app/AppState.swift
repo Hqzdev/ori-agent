@@ -1,3 +1,5 @@
+// Хранит верхнеуровневое состояние, от которого зависят окно и рабочее пространство Mac.
+
 import OriAPI
 import Observation
 import OriDesign
@@ -103,16 +105,19 @@ final class AppState {
     var inspectorVisible = false
     var liveSeq: Int { Int(clamping: workspace.cursor) }
 
+    // Выбирает тему.
     func chooseTheme(_ preference: ThemePreference) {
         theme = preference
         ThemeStore.save(preference)
     }
 
+    // Обрабатывает `pokeOri` с данными `kind`, `context`.
     func pokeOri(_ kind: OriStimulusKind, context: OriContext? = nil) {
         oriStimulus = OriStimulus(
             kind: kind, id: oriStimulus.id + 1,
             context: context ?? activeOriContext, createdAt: Date())
     }
+    // Обрабатывает `react` с данными `reaction`, `context`.
     func react(_ reaction: OriState, context: OriContext? = nil) {
         switch reaction {
         case .happy, .wink: pokeOri(.success, context: context)
@@ -121,12 +126,14 @@ final class AppState {
         default: pokeOri(.none, context: context)
         }
     }
+    // Восстанавливает результат операции `restoreBackendSession`.
     func restoreBackendSession() async {
         do {
             try await BackendRuntime.shared.start()
             if let user = try await LiveAuthService().restore() { signIn(user, remember: true) }
         } catch { /* Экран входа показывает ошибку соединения. */  }
     }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     func signIn(_ user: AuthUser, remember: Bool) {
         workspace.clear()
         skills.clear()
@@ -152,6 +159,7 @@ final class AppState {
             try? await workChat.load()
         }
     }
+    // Восстанавливает результат операции `recoverWorkspaceCommands`.
     func recoverWorkspaceCommands() async {
         guard let accountID = currentUser?.accountID else { return }
         workspace.beginCommandRecovery()
@@ -168,6 +176,7 @@ final class AppState {
             workspace.commandRecoveryFailed(error.localizedDescription)
         }
     }
+    // Завершает текущую сессию пользователя и обновляет состояние приложения.
     func signOut() {
         guard !isSigningOut else { return }
         isSigningOut = true
@@ -194,15 +203,18 @@ final class AppState {
         showingSettings = false
     }
 
+    // Открывает работу `AppState`.
     func openNewItem() {
         if product == .work { openWorkChat() } else if isMotes { openNewRun() } else { openHome() }
     }
+    // Открывает работу `AppState`.
     func openNewRun() {
         resetPanels()
         product = .code
         codeRoute = .motes
         teamRoute = .newRun
     }
+    // Открывает рабочий запуск.
     func openWorkRun(_ id: String) {
         guard workspace.find("RUN", id) != nil else { return }
         resetPanels()
@@ -213,6 +225,7 @@ final class AppState {
         teamRoute = .chat(runID: id)
         graphSelection = nil
     }
+    // Открывает данные для `openHome` с учётом `draft`.
     func openHome(draft: String? = nil) {
         resetPanels()
         product = .code
@@ -220,6 +233,7 @@ final class AppState {
         expandedProjectID = newTask.projectID
         if let draft { newTask.draft = draft }
     }
+    // Открывает задачу.
     func openTask(projectID: String, taskID: String) {
         guard workspace.find("RUN", taskID)?.projectId?.uuidString == projectID else { return }
         resetPanels()
@@ -231,20 +245,25 @@ final class AppState {
         codeRoute = .task(projectID: projectID, taskID: taskID)
         shell.lastCodeChat = codeRoute
     }
+    // Обрабатывает `switchProduct` с данными `product`.
     func switchProduct(_ product: Product) {
         resetPanels()
         self.product = product
     }
+    // Переключает проект.
     func toggleProject(_ id: String) {
         withAnimation(KMotion.standard) { expandedProjectID = expandedProjectID == id ? nil : id }
     }
+    // Открывает работу `AppState`.
     func openGraph() {
         resetPanels()
         product = .code
         codeRoute = .motes
         teamRoute = .graph
     }
+    // Открывает работу `AppState`.
     func openCommandPalette() { if isSignedIn { paletteVisible = true } }
+    // Сбрасывает работу `AppState`.
     private func resetPanels() {
         profileVisible = false
         activeTool = nil
@@ -254,22 +273,27 @@ final class AppState {
         reviewVisible = false
         inspectorVisible = false
     }
+    // Обрабатывает результат операции `handleEscape`.
     func handleEscape() {
         if paletteVisible { paletteVisible = false }
     }
+    // Открывает данные для `openReview` с учётом `projectID`.
     func openReview(projectID: String, task: TaskItem) {
         selectedRunID = task.id
         reviewVisible = true
         shell.rightVisible = true
         shell.previewSource = nil
     }
+    // Останавливает работу `AppState`.
     func stopCurrentWorkRun() { controlCurrentRun("run.stop") }
+    // Приостанавливает работу `AppState`.
     func pauseOrResumeRun() {
         guard let run = workspace.find("RUN", selectedRunID) else { return }
         controlCurrentRun(
             ["PAUSED", "WAITING", "INTERRUPTED"].contains(run.data.text("status"))
                 ? "run.resume" : "run.pause")
     }
+    // Обрабатывает `controlCurrentRun` с данными `type`.
     private func controlCurrentRun(_ type: String) {
         guard let run = workspace.find("RUN", selectedRunID) else { return }
         let verb = switch type {

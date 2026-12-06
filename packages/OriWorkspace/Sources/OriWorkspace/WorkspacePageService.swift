@@ -1,3 +1,5 @@
+// Управляет страницами, созданными или сохранёнными в рабочем пространстве.
+
 import OriDomain
 import Foundation
 
@@ -10,6 +12,7 @@ public struct WorkspacePageDocument: Codable, Equatable, Sendable, Identifiable 
         public var text: String
         public var columns: [String]
         public var rows: [[String]]
+        // Собирает исходные данные для `Block`, включая `id`, `kind`, `title`.
         public init(id: UUID = UUID(), kind: Kind = .text, title: String = "", text: String, columns: [String] = [], rows: [[String]] = []) {
             self.id = id; self.kind = kind; self.title = title; self.text = text; self.columns = columns; self.rows = rows
         }
@@ -37,9 +40,11 @@ public actor WorkspacePageService {
     private let identity: WorkspaceIdentity
     private let files: WorkspaceFileService
     private var mutating = false
+    // Создаёт `WorkspacePageService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService) {
         self.repository = repository; self.identity = identity; self.files = files
     }
+    // Отбирает подходящие элементы для `revisions`.
     public func revisions(_ id: UUID? = nil) async throws -> [WorkspacePageDocument] {
         let artifacts = try await repository.projection(identity: identity).artifacts.filter {
             $0.mediaType == "application/json" && $0.name.hasPrefix("blot-page-") && (id == nil || $0.name.hasPrefix("blot-page-" + id!.uuidString + "-"))
@@ -58,6 +63,7 @@ public actor WorkspacePageService {
         }
         return documents.sorted { $0.updatedAt > $1.updatedAt }
     }
+    // Перечисляет страницу.
     public func list() async throws -> [WorkspacePageSummary] {
         let pages = try await revisions()
         return Dictionary(grouping: pages, by: \.id).values.compactMap { revisions in
@@ -67,6 +73,7 @@ public actor WorkspacePageService {
             return .init(document: latest, conflicting: heads.count > 1)
         }.sorted { $0.document.pinned != $1.document.pinned ? $0.document.pinned : $0.document.updatedAt > $1.document.updatedAt }
     }
+    // Сохраняет страницу.
     @discardableResult public func save(id: UUID = UUID(), revisionID: UUID = UUID(), expectedRevision: UUID?, title: String,
                                        blocks: [WorkspacePageDocument.Block], pinned: Bool = false, archived: Bool = false) async throws -> WorkspacePageDocument {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
@@ -87,8 +94,10 @@ public actor WorkspacePageService {
         _ = try await files.store(commandID: document.revisionID, name: "blot-page-" + id.uuidString + "-" + document.revisionID.uuidString + ".json", mediaType: "application/json", data: data)
         return document
     }
+    // Выгружает документ.
     public func export(_ document: WorkspacePageDocument) async throws -> URL { try await files.url(for: document.revisionID) }
     /// Restoring creates a new revision; history and concurrent branches remain intact.
+    /// Восстанавливает страницу.
     public func restore(pageID: UUID, revisionID: UUID, expectedHeads: Set<UUID>) async throws -> WorkspacePageDocument {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
         mutating = true; defer { mutating = false }
@@ -102,6 +111,7 @@ public actor WorkspacePageService {
         _ = try await files.store(commandID: document.revisionID, name: "blot-page-" + pageID.uuidString + "-" + document.revisionID.uuidString + ".json", mediaType: "application/json", data: data)
         return document
     }
+    // Проверяет входные данные по `title` и отклоняет неподходящие значения.
     private static func validate(title: String, blocks: [WorkspacePageDocument.Block]) throws {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, title.utf8.count <= 800, blocks.count <= 100,
               Set(blocks.map(\.id)).count == blocks.count else { throw WorkspaceStorageError.invalidParameters }

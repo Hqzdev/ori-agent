@@ -1,3 +1,5 @@
+// Связывает действия над ответом с возможностями рабочего пространства.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -33,6 +35,7 @@ struct MacWorkspaceReplyActions: View {
         }
     }
     private var reaction: String? { store.chatInteractions.messages[message.metadata.id]?.reaction }
+    // Показывает действие в нужной части интерфейса.
     private func action(_ title: String, symbol: String, selected: Bool = false, perform: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 9)
         let isFocused = focusedAction == title

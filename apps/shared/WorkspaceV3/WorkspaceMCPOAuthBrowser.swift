@@ -1,3 +1,5 @@
+// Открывает системную сессию авторизации для сетевого MCP-подключения.
+
 import OriDesign
 import AuthenticationServices
 import OriWorkspace
@@ -11,10 +13,13 @@ import UIKit
 @MainActor final class WorkspaceMCPOAuthBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
     private var session: ASWebAuthenticationSession?
     private var anchor: ASPresentationAnchor?
+    // Отменяет браузер.
     func cancel() { session?.cancel() }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     func signIn(_ attempt: MCPOAuthAttempt) async throws -> URL {
         try await signIn(url: attempt.url, redirectURI: attempt.redirectURI)
     }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     func signIn(url: URL, redirectURI: URL) async throws -> URL {
         guard session == nil else { throw MCPError.unavailable }
         #if os(macOS)
@@ -37,6 +42,7 @@ import UIKit
             }
         } onCancel: { _Concurrency.Task { @MainActor [weak self] in self?.session?.cancel() } }
     }
+    // Определяет результат `presentationAnchor` по `session`.
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor! }
 }
 
@@ -60,6 +66,7 @@ struct WorkspaceMCPOAuthButton: View {
             if let failure { Text(failure).font(.caption).foregroundStyle(.red) }
         }
     }
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     private func signIn() {
         guard !working else { return }; working = true; failure = nil
         let endpoint = configuration.endpoint

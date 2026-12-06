@@ -1,3 +1,5 @@
+// Координирует системные возможности и разрешения, которые использует рабочее пространство.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -9,16 +11,24 @@ import MessageUI
 @MainActor
 public protocol AppleIntegrationExecuting: Sendable {
     var interactions: AppleInteractionCenter { get }
+    // Определяет результат `resources` по `plugin`, `selected`.
     func resources(_ plugin: ApplePluginID, selected: [String]) async throws -> [AppleResource]
+    // Проверяет условие `accessible` для `plugin`.
     func accessible(_ plugin: ApplePluginID, resources: [String]) async -> Bool
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments: ChatJSON) async throws -> ChatJSON
+    // Обрабатывает `reviseMailDraft` с данными `arguments`, `draft`.
     func reviseMailDraft(arguments: ChatJSON, draft: WorkspaceCardContent.MailDraft) async throws
+    // Обрабатывает `discardMailDraft` с данными `arguments`.
     func discardMailDraft(arguments: ChatJSON) async throws
+    // Готовит предварительный просмотр инструмент.
     func preview(_ tool: AppleTool, arguments: ChatJSON) async throws -> ChatJSON?
 }
 
 public extension AppleIntegrationExecuting {
+    // Обрабатывает `reviseMailDraft` с данными `arguments`, `draft`.
     func reviseMailDraft(arguments: ChatJSON, draft: WorkspaceCardContent.MailDraft) async throws { throw AppleIntegrationError.unavailable }
+    // Обрабатывает `discardMailDraft` с данными `arguments`.
     func discardMailDraft(arguments: ChatJSON) async throws { throw AppleIntegrationError.unavailable }
 }
 
@@ -33,10 +43,12 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
     #if os(macOS)
     private let automation = AppleAutomation()
     #endif
+    // Создаёт `AppleIntegrationController` из `bookmarkFile`.
     public init(bookmarkFile: URL) throws {
         folders = try AppleFolderStore(file: bookmarkFile)
         shortcuts = try AppleShortcutStore(file: bookmarkFile.deletingLastPathComponent().appendingPathComponent("AppleShortcuts.plist"))
     }
+    // Проверяет данные для `verifyShortcut` с учётом `name`.
     public func verifyShortcut(_ name: String) async throws {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.utf8.count <= 500 else { throw AppleIntegrationError.invalidArguments }
         try shortcuts.invalidate(name); revision += 1
@@ -44,6 +56,7 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         try shortcuts.verified(name)
         revision += 1
     }
+    // Отбирает подходящие элементы для `resources`.
     public func resources(_ plugin: ApplePluginID, selected: [String]) async throws -> [AppleResource] {
         let available: [AppleResource]
         switch plugin {
@@ -60,6 +73,7 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         }
         return available.filter { selected.contains($0.id) }
     }
+    // Запрашивает данные для `requestResources` с учётом `plugin`.
     public func requestResources(_ plugin: ApplePluginID) async throws -> [AppleResource] {
         guard plugin.available else { throw AppleIntegrationError.unavailable }
         switch plugin {
@@ -78,7 +92,9 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
             #endif
         }
     }
+    // Добавляет данные для `addFolder` с учётом `url`.
     public func addFolder(_ url: URL) throws -> AppleResource { let resource = try folders.add(url); revision += 1; return resource }
+    // Возвращает статус по `plugin`.
     public func status(_ plugin: ApplePluginID, resources: [String]) async -> String {
         guard plugin.available else { return "Доступно на Mac" }
         guard !resources.isEmpty else { return "Нужна настройка" }
@@ -105,14 +121,17 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         }
         return authorized ? "Подключено" : "Нужно разрешение"
     }
+    // Проверяет условие `accessible` для `plugin`.
     public func accessible(_ plugin: ApplePluginID, resources: [String]) async -> Bool {
         let value = await status(plugin, resources: resources)
         return value == "Подключено" || value == "Доступ ограничен"
     }
+    // Выполняет инструмент.
     public func execute(_ tool: AppleTool, arguments json: ChatJSON) async throws -> ChatJSON {
         let arguments = try AppleArguments(json)
         return try await executeArguments(tool, arguments: arguments)
     }
+    // Выполняет аргументы.
     private func executeArguments(_ tool: AppleTool, arguments: AppleArguments) async throws -> ChatJSON {
         switch tool.plugin {
         case .calendar, .reminders: return try await events.execute(tool, arguments: arguments)
@@ -130,6 +149,7 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
             #endif
         }
     }
+    // Обрабатывает `reviseMailDraft` с данными `arguments`, `draft`.
     public func reviseMailDraft(arguments: ChatJSON, draft: WorkspaceCardContent.MailDraft) async throws {
         #if os(macOS)
         guard case .object(var fields) = arguments else { throw AppleIntegrationError.invalidArguments }
@@ -139,6 +159,7 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         throw AppleIntegrationError.unavailable
         #endif
     }
+    // Обрабатывает `discardMailDraft` с данными `arguments`.
     public func discardMailDraft(arguments: ChatJSON) async throws {
         #if os(macOS)
         _ = try await automation.mailDraft(operation: "discard_draft", arguments: AppleArguments(arguments))
@@ -146,6 +167,7 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         throw AppleIntegrationError.unavailable
         #endif
     }
+    // Готовит предварительный просмотр инструмент.
     public func preview(_ tool: AppleTool, arguments json: ChatJSON) async throws -> ChatJSON? {
         let arguments = try AppleArguments(json)
         guard tool.needsConfirmation else { return nil }
@@ -163,5 +185,6 @@ public final class AppleIntegrationController: AppleIntegrationExecuting {
         }
     }
 
+    // Выполняет действие `changed` в `AppleIntegrationController`.
     public func changed() { revision += 1 }
 }

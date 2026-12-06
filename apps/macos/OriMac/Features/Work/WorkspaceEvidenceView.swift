@@ -1,3 +1,5 @@
+// Показывает материалы, на которые опирается результат выполнения.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -81,6 +83,7 @@ private struct ArtifactContentView: View {
             }
         }
     }
+    // Загружает содержимое.
     private func load() {
         busy = true
         error = nil

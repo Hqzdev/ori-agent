@@ -1,3 +1,5 @@
+// Проверяет выбор получателя запроса в групповом разговоре.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -9,7 +11,9 @@ private actor ScriptedGroupModel: ChatModel {
     var leakedOldTask = false
     var conclusionUsesCurrentEvidence = false
     var workersReceiveOwnAssignment = true
+    // Создаёт `ScriptedGroupModel` с указанными значениями `scenario`, `ids`.
     init(_ scenario: String, ids: [UUID]) { self.scenario = scenario; self.ids = ids }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task {
@@ -18,6 +22,7 @@ private actor ScriptedGroupModel: ChatModel {
             }
         }
     }
+    // Возвращает события по `request`.
     private func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         let systems = request.messages.filter { $0.role == "system" }.map(\.content).joined(separator: "\n")
         if systems.contains("ordinary group conversation"), request.messages.contains(where: { $0.content.contains("OLD_CALENDAR_TASK") }) { leakedOldTask = true }
@@ -75,10 +80,12 @@ private actor ScriptedGroupModel: ChatModel {
 }
 
 @main struct VerifyGroupRouting {
+    // Запускает сценарий `VerifyGroupRouting` из точки входа.
     @MainActor static func main() async throws {
         for scenario in ["greeting", "social-routing", "conversation-tool", "repaired-tool-route", "specialist", "team", "addressed", "blocked", "malformed", "nested-conclusion", "broken-conclusion"] { try await verify(scenario) }
         print("PASS: real group pipeline — ownership, team tools, pin lifecycle, bounded routing repair and rejection without false-success fallback")
     }
+    // Проверяет данные для `verify` с учётом `scenario`.
     @MainActor static func verify(_ scenario: String) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

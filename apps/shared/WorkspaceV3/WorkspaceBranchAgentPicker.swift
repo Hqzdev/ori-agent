@@ -1,3 +1,5 @@
+// Выбирает агента для продолжения разговора в отдельной ветке от сообщения.
+
 import OriDesign
 import OriDomain
 import SwiftUI

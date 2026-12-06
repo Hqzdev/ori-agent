@@ -2,7 +2,7 @@
 
 Перечисляет категории действий, которыми может обладать ранний профиль агента. Эти значения используются при проверке выданных возможностей.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/agent/AgentCapability.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/agent/AgentCapability.java)
+[Исходник: `backend/core/src/dev/ori/core/agent/AgentCapability.java`](../../../../../../../../../backend/core/src/dev/ori/core/agent/AgentCapability.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Ранняя модель агентов](index.md).
 

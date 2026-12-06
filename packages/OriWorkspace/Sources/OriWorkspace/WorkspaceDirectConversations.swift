@@ -1,3 +1,5 @@
+// Определяет данные личных разговоров между пользователем и агентом.
+
 import OriDomain
 import Foundation
 
@@ -6,6 +8,7 @@ public struct WorkspaceDirectConversations: Sendable {
     private let aliases: [UUID: UUID]
     public let conversations: [OriV3.Conversation]
 
+    // Создаёт `WorkspaceDirectConversations` из `conversations`.
     public init(_ conversations: [OriV3.Conversation]) {
         let direct = conversations.filter { $0.kind != .group && $0.parentMessageId == nil }
         let families = Dictionary(grouping: direct, by: \.agentId)
@@ -21,8 +24,10 @@ public struct WorkspaceDirectConversations: Sendable {
         self.conversations = conversations.filter { aliases[$0.metadata.id] == nil || aliases[$0.metadata.id] == $0.metadata.id }
     }
 
+    // Определяет результат `canonicalID` по `id`.
     public func canonicalID(_ id: UUID) -> UUID { aliases[id] ?? id }
 
+    // Возвращает сообщения по `messages`.
     public func messages(_ messages: [OriV3.Message]) throws -> [OriV3.Message] {
         let families = Dictionary(grouping: messages, by: { canonicalID($0.conversationId) })
         return try families.flatMap { id, family in
@@ -47,6 +52,7 @@ public struct WorkspaceDirectConversations: Sendable {
         }
     }
 
+    // Возвращает проект по `projection`.
     func project(_ projection: WorkspaceProjection) throws -> WorkspaceProjection {
         guard aliases.contains(where: { $0.key != $0.value }) else { return projection }
         var result = projection

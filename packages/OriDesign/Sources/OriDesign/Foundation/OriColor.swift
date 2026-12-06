@@ -1,3 +1,5 @@
+// Хранит цветовые значения, общие для Apple-интерфейсов.
+
 //
 //  OriColor.swift
 //  OriDesign
@@ -20,11 +22,14 @@ nonisolated public struct OriColorPair: Sendable, Equatable {
     public let light: UInt32
     public let dark: UInt32
 
+    // Создаёт `OriColorPair` с указанными значениями `light`, `dark`.
     public init(light: UInt32, dark: UInt32) {
         self.light = light
         self.dark = dark
     }
 
+    // Передаёт параметры основному конструктору `OriColorPair`, подставляя значения этой
+    // перегрузки.
     public init(_ both: UInt32) {
         self.init(light: both, dark: both)
     }
@@ -94,6 +99,7 @@ nonisolated public enum OriColor {
     /// Builds a colour that follows the effective appearance of the view, window or screen.
     /// The provider runs on whatever thread AppKit or UIKit resolves colours on, so it only
     /// captures plain values.
+    /// Определяет результат `dynamic` по `pair`.
     public static func dynamic(_ pair: OriColorPair) -> Color {
         let light = pair.light
         let dark = pair.dark
@@ -110,17 +116,20 @@ nonisolated public enum OriColor {
     }
 
     /// Opaque or translucent colour that is the same in both appearances.
+    /// Определяет результат `constant` по `rgba`.
     public static func constant(_ rgba: UInt32) -> Color {
         let c = OriRGBA(rgba)
         return Color(.sRGB, red: c.red, green: c.green, blue: c.blue, opacity: c.alpha)
     }
 
     #if os(macOS)
+    // Определяет результат `platformColor` по `rgba`.
     private static func platformColor(_ rgba: UInt32) -> NSColor {
         let c = OriRGBA(rgba)
         return NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha)
     }
     #else
+    // Определяет результат `platformColor` по `rgba`.
     private static func platformColor(_ rgba: UInt32) -> UIColor {
         let c = OriRGBA(rgba)
         return UIColor(red: c.red, green: c.green, blue: c.blue, alpha: c.alpha)
@@ -135,6 +144,7 @@ nonisolated public struct OriRGBA: Sendable, Equatable {
     public let blue: Double
     public let alpha: Double
 
+    // Создаёт `OriRGBA` из `rgba`.
     public init(_ rgba: UInt32) {
         red = Double((rgba >> 24) & 0xFF) / 255
         green = Double((rgba >> 16) & 0xFF) / 255
@@ -143,6 +153,7 @@ nonisolated public struct OriRGBA: Sendable, Equatable {
     }
 
     /// Colour composited over an opaque background.
+    /// Определяет результат `over` по `background`.
     public func over(_ background: OriRGBA) -> OriRGBA {
         OriRGBA(red: red * alpha + background.red * (1 - alpha),
                  green: green * alpha + background.green * (1 - alpha),
@@ -152,6 +163,7 @@ nonisolated public struct OriRGBA: Sendable, Equatable {
 
     /// WCAG relative luminance.
     public var luminance: Double {
+        // Определяет результат `linear` по `value`.
         func linear(_ value: Double) -> Double {
             value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
@@ -159,11 +171,13 @@ nonisolated public struct OriRGBA: Sendable, Equatable {
     }
 
     /// WCAG contrast ratio between two opaque colours.
+    /// Определяет результат `contrast` по `a`, `b`.
     public static func contrast(_ a: OriRGBA, _ b: OriRGBA) -> Double {
         let high = max(a.luminance, b.luminance), low = min(a.luminance, b.luminance)
         return (high + 0.05) / (low + 0.05)
     }
 
+    // Собирает исходные данные для `OriRGBA`, включая `red`, `green`, `blue`.
     private init(red: Double, green: Double, blue: Double, alpha: Double) {
         self.red = red
         self.green = green

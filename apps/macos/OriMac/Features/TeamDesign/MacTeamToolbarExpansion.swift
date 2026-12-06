@@ -1,3 +1,5 @@
+// Хранит состояние раскрытия команд верхней панели.
+
 import AppKit
 import SwiftUI
 
@@ -9,9 +11,12 @@ struct MacTeamToolbarExpansion<Content: View>: NSViewRepresentable {
     let size: CGSize
     @ViewBuilder let content: Content
 
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> NSView { NSView() }
+    // Создаёт объект для передачи событий системного представления в SwiftUI.
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: NSView, context: Context) {
         context.coordinator.dismiss = { isPresented = false }
         if isPresented {
@@ -21,6 +26,7 @@ struct MacTeamToolbarExpansion<Content: View>: NSViewRepresentable {
         }
     }
 
+    // Освобождает связи с системным представлением после его удаления из SwiftUI.
     static func dismantleNSView(_ view: NSView, coordinator: Coordinator) { coordinator.close() }
 
     final class Coordinator {
@@ -30,6 +36,7 @@ struct MacTeamToolbarExpansion<Content: View>: NSViewRepresentable {
         private var observations: [NSObjectProtocol] = []
         private var presentationTask: Task<Void, Never>?
 
+        // Показывает содержимое.
         func present(content: Content, size: CGSize, anchor: NSView, locale: Locale) {
             guard panel == nil else { return }
             presentationTask?.cancel()
@@ -41,6 +48,7 @@ struct MacTeamToolbarExpansion<Content: View>: NSViewRepresentable {
             }
         }
 
+        // Показывает содержимое.
         private func show(content: Content, size: CGSize, anchor: NSView, window: NSWindow, locale: Locale) {
             guard panel == nil else { return }
             let rect = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
@@ -72,12 +80,14 @@ struct MacTeamToolbarExpansion<Content: View>: NSViewRepresentable {
             observe(NSApplication.didResignActiveNotification, object: NSApplication.shared)
         }
 
+        // Наблюдает за `observe` с параметром `name`.
         private func observe(_ name: Notification.Name, object: AnyObject) {
             observations.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.dismiss?() }
             })
         }
 
+        // Закрывает работу `Coordinator`.
         func close() {
             presentationTask?.cancel()
             presentationTask = nil

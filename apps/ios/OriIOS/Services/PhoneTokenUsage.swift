@@ -1,3 +1,5 @@
+// Готовит данные расхода токенов для экранов отчётности на iPhone.
+
 import Foundation
 
 struct PhoneTokenUsage: Codable, Identifiable {

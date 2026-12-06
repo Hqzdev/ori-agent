@@ -1,7 +1,10 @@
+// Представляет промежуточное состояние инструментального вызова для наблюдения за выполнением.
+
 import Foundation
 
 /// A short status describes a validated pending call, never a claimed result.
 enum WorkspaceToolProgress {
+    // Подбирает сообщение для отображения с учётом `call`.
     static func message(for call: ChatToolCall, request: String) -> String? {
         let russian = request.range(of: #"[А-Яа-яЁё]"#, options: .regularExpression) != nil
         let fields = call.arguments.mcpFields

@@ -1,3 +1,5 @@
+// Проверяет правила выполнения браузерных действий, связанных с покупками.
+
 #if os(macOS)
 import AppKit
 import OriWorkspace
@@ -6,6 +8,8 @@ import Testing
 import WebKit
 @testable import OriAppleIntegrations
 
+// Проверяет ожидаемое поведение в сценарии
+// `purchasePageReviewExcludesSecretInputsAndTracksVisibleOrderChanges`.
 @Test @MainActor func purchasePageReviewExcludesSecretInputsAndTracksVisibleOrderChanges() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ori-purchase-dom-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

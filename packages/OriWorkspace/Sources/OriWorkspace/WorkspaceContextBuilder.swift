@@ -1,9 +1,13 @@
+// Подбирает данные рабочего пространства, которые модель увидит в запросе.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceContextBuilder: Sendable {
+    // Создаёт `WorkspaceContextBuilder` с исходными настройками.
     public init() {}
 
+    // Возвращает сообщения по `source`.
     public func messages(for source: OriV3.Message, projection: WorkspaceProjection,
                          configuration: OriV3.AgentConfigurationRevision? = nil, maximumCharacters: Int = 48_000) throws -> [ChatModelMessage] {
         guard source.role == .user, maximumCharacters >= source.content.count else { throw WorkspaceStorageError.invalidParameters }
@@ -13,6 +17,7 @@ public struct WorkspaceContextBuilder: Sendable {
         guard let index = history.firstIndex(where: { $0.metadata.id == source.metadata.id }) else { throw WorkspaceStorageError.missingRecord }
         var result: [ChatModelMessage] = []
         var remaining = maximumCharacters
+        // Добавляет роль.
         func add(_ role: String, _ content: String) {
             guard !content.isEmpty, content.count <= remaining else { return }
             result.append(.init(role: role, content: content)); remaining -= content.count

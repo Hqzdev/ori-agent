@@ -1,3 +1,5 @@
+// Ищет места через MapKit, показывает найденные точки и даёт открыть их в Картах Apple.
+
 import MapKit
 import Observation
 import OriDesign
@@ -15,6 +17,7 @@ private final class MapsSearch {
     private(set) var completed = false
     var camera: MapCameraPosition = .automatic
 
+    // Ищет поиск.
     func search(_ query: String) async {
         guard !query.isEmpty else { return }
         searching = true
@@ -102,6 +105,7 @@ struct WorkspaceMapsView: View {
         }.padding(.horizontal, K.pageInset).padding(.vertical, K.pageTopInset)
         .task(id: requestID) { await search.search(submitted) }
     }
+    // Передаёт на обработку результат операции `submit`.
     private func submit() {
         let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }

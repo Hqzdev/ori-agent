@@ -1,3 +1,5 @@
+// Готовит изолированное хранилище для проверок сервисов рабочего пространства.
+
 import OriWorkspace
 import Foundation
 
@@ -6,11 +8,13 @@ private actor WorkspaceTestConnections {
     static let shared = WorkspaceTestConnections()
     private var repositories: [String: [WorkspaceRepository]] = [:]
 
+    // Открывает переданную ссылку.
     func open(_ url: URL) throws -> WorkspaceRepository {
         let repository = try WorkspaceRepository(url: url)
         repositories[url.standardizedFileURL.resolvingSymlinksInPath().path, default: []].append(repository)
         return repository
     }
+    // Обрабатывает `clean` с данными `directory`.
     func clean(_ directory: URL) async {
         let prefix = directory.standardizedFileURL.resolvingSymlinksInPath().path + "/"
         let paths = repositories.keys.filter { $0.hasPrefix(prefix) }
@@ -23,9 +27,11 @@ private actor WorkspaceTestConnections {
     }
 }
 
+// Получает результат `workspaceTestRepository` через сервис с параметрами `url`.
 func workspaceTestRepository(url: URL) async throws -> WorkspaceRepository {
     try await WorkspaceTestConnections.shared.open(url)
 }
+// Обрабатывает `cleanupWorkspaceTestStorage` с данными `directory`.
 func cleanupWorkspaceTestStorage(_ directory: URL) {
     Task { await WorkspaceTestConnections.shared.clean(directory) }
 }

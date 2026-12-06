@@ -1,3 +1,5 @@
+// Хранит подготовленное для экрана представление разговора.
+
 import OriDomain
 import OriWorkspace
 import Foundation
@@ -21,6 +23,7 @@ final class WorkspaceChatPresentation {
     private var toolRevision = 0
     private var pendingQuestionIDs: Set<UUID> = []
     private(set) var activityMessageIDs: Set<UUID> = []
+    // Проверяет, есть ли сообщение.
     func hasVisibleContent(_ message: OriV3.Message) -> Bool {
         !message.content.isEmpty || !message.artifactIds.isEmpty || activityMessageIDs.contains(message.metadata.id)
             || !(cards[message.metadata.id]?.isEmpty ?? true)
@@ -38,12 +41,14 @@ final class WorkspaceChatPresentation {
     @ObservationIgnored private let plugins = NSCache<NSUUID, PluginResult>()
     @ObservationIgnored private let plans = NSCache<NSUUID, PlanResult>()
 
+    // Создаёт `WorkspaceChatPresentation` и подготавливает его начальное состояние.
     init() {
         activityCache.countLimit = 128; activityCache.totalCostLimit = 4 * 1024 * 1024
         plugins.countLimit = 128; plugins.totalCostLimit = 4 * 1024 * 1024
         plans.countLimit = 128; plans.totalCostLimit = 2 * 1024 * 1024
     }
 
+    // Обновляет снимок состояния.
     func update(_ snapshot: WorkspaceSnapshot, previous: WorkspaceSnapshot) {
         if snapshot.cards != previous.cards {
             cards = Dictionary(grouping: snapshot.cards ?? [], by: \.messageId)
@@ -115,6 +120,7 @@ final class WorkspaceChatPresentation {
         }
     }
 
+    // Возвращает план при наличии данных.
     func plan(for message: OriV3.Message) -> WorkspaceGroupPlanProgress? {
         guard message.role == .assistant, let conversation = conversations[message.conversationId], conversation.kind == .group else { return nil }
         let key = message.metadata.id as NSUUID
@@ -126,6 +132,7 @@ final class WorkspaceChatPresentation {
         return value
     }
 
+    // Возвращает плагины по `message`.
     func plugins(for message: OriV3.Message) -> [WorkspacePluginReference] {
         guard message.role == .assistant else { return [] }
         _ = toolRevision
@@ -138,6 +145,7 @@ final class WorkspaceChatPresentation {
         return value
     }
 
+    // Определяет результат `workRuns` по `messages`, `responding`.
     func workRuns(messages: [OriV3.Message], responding: Bool) -> [UUID: WorkspaceWorkRun] {
         if runRevision != toolRevision || runMessages != messages || runResponding != responding {
             runs = WorkspaceWorkRun.groups(messages: messages, steps: messages.flatMap { steps[$0.metadata.id] ?? [] }, responding: responding)
@@ -146,6 +154,7 @@ final class WorkspaceChatPresentation {
         return runs
     }
 
+    // Определяет результат `activities` по `message`.
     func activities(for message: OriV3.Message) -> [WorkspaceToolActivity] {
         guard message.role == .assistant else { return [] }
         _ = toolRevision
@@ -169,6 +178,7 @@ final class WorkspaceChatPresentation {
         let actions: [UUID: OriV3.PreparedAction]
         let invocations: [UUID: OriV3.ToolInvocation]
         let connections: [OriV3.McpConnection]
+        // Собирает исходные данные для `ActivityResult`, включая `steps`, `result`, `actions`.
         init(steps: [OriV3.ModelStep], result: WorkspaceToolActivityBuilder.Result, actions: [UUID: OriV3.PreparedAction],
              invocations: [UUID: OriV3.ToolInvocation], connections: [OriV3.McpConnection]) {
             self.steps = steps; self.rows = result.rows; self.dependencies = result.dependencies
@@ -181,12 +191,14 @@ final class WorkspaceChatPresentation {
         let content: String
         let steps: [OriV3.ModelStep]
         let value: [WorkspacePluginReference]
+        // Создаёт `PluginResult` с указанными значениями `content`, `steps`, `value`.
         init(content: String, steps: [OriV3.ModelStep], value: [WorkspacePluginReference]) { self.content = content; self.steps = steps; self.value = value }
     }
     private final class PlanResult {
         let content: String
         let legacy: Bool
         let value: WorkspaceGroupPlanProgress?
+        // Создаёт `PlanResult` с указанными значениями `content`, `legacy`, `value`.
         init(content: String, legacy: Bool, value: WorkspaceGroupPlanProgress?) { self.content = content; self.legacy = legacy; self.value = value }
     }
 }

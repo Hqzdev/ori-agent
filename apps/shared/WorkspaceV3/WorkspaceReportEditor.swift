@@ -1,3 +1,5 @@
+// Даёт поправить содержимое отчёта перед сохранением результата.
+
 import OriAppleIntegrations
 #if os(macOS)
 import AppKit
@@ -149,10 +151,12 @@ struct WorkspaceReportEditor: View {
 }
 
 nonisolated enum WorkspaceReportSource {
+    // Возвращает текст по `document`.
     static func text(_ document: WorkspaceEditableDocument) -> String {
         (try? comparisonText(document)) ?? ""
     }
 
+    // Преобразует входные данные в результат `comparisonText`.
     static func comparisonText(_ document: WorkspaceEditableDocument) throws -> String {
         switch document.kind {
         case .table:

@@ -2,7 +2,7 @@
 
 Создаёт локальный диалог, записывает сообщения и ставит генерацию в очередь. Обслуживает отмену и запись сообщений от других сценариев.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/workspace/conversation/ConversationService.java`](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/conversation/ConversationService.java)
+[Исходник: `backend/application/src/dev/ori/application/workspace/conversation/ConversationService.java`](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/conversation/ConversationService.java)
 
 Модуль: [application](../../../../../../../../README.md). Раздел: [Диалоги, память и сессии](index.md).
 

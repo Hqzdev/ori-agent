@@ -1,3 +1,5 @@
+// Показывает сведения и действия для навыка, выбранного в списке Mac.
+
 import OriAPI
 import OriDesign
 import SwiftUI

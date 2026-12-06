@@ -1,3 +1,5 @@
+// Представляет данные активности, которые используются в интерфейсе настроек.
+
 import OriDomain
 import Foundation
 
@@ -16,6 +18,7 @@ struct PhoneSettingsActivity {
         let calls: Int
         let tokens: Int
     }
+    // Создаёт `PhoneSettingsActivity` с указанными значениями `snapshot`, `calendar`.
     init(snapshot: WorkspaceSnapshot, calendar: Calendar = .current) {
         let steps = snapshot.modelSteps ?? []
         inputTokens = steps.reduce(0) { $0 + ($1.inputTokens ?? 0) }

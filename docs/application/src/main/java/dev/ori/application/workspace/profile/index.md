@@ -2,7 +2,7 @@
 
 Выбор и фиксация конфигурации агента для сессии.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/profile) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/profile) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

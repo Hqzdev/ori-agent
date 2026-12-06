@@ -1,8 +1,11 @@
+// Проверяет сохранение и сброс навигационного состояния при переходах между вкладками.
+
 import Foundation
 import XCTest
 
 @MainActor
 final class PhoneTabNavigationTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testReturningToEachSectionOpensItsRoot`.
     func testReturningToEachSectionOpensItsRoot() {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         let destinations: [(WorkspaceRoute, WorkspaceRoute)] = [
@@ -30,6 +33,7 @@ final class PhoneTabNavigationTests: XCTestCase {
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testTappingCurrentTabAlsoOpensItsRoot`.
     func testTappingCurrentTabAlsoOpensItsRoot() {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         store.selectTab(.settings)
@@ -39,6 +43,7 @@ final class PhoneTabNavigationTests: XCTestCase {
         XCTAssertTrue(store.history.isEmpty)
     }
 
+    // Проверяет черновик в сценарии `testSwitchingSectionsKeepsTheConversationDraft`.
     func testSwitchingSectionsKeepsTheConversationDraft() throws {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         let id = try XCTUnwrap(store.snapshot.conversations.first?.metadata.id)
@@ -54,6 +59,7 @@ final class PhoneTabNavigationTests: XCTestCase {
         XCTAssertEqual(store.form.composer.draft, "Keep this unsent message")
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testFilesReturnToTheirEntrySection`.
     func testFilesReturnToTheirEntrySection() {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         for tab in [WorkspaceRoute.settings, .overview] {
@@ -68,6 +74,7 @@ final class PhoneTabNavigationTests: XCTestCase {
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testPreviewStartsAtTheNewTabRoots`.
     func testPreviewStartsAtTheNewTabRoots() {
         for route in [WorkspaceRoute.schedules, .overview] {
             let store = WorkspaceStore(mode: .preview, route: route)

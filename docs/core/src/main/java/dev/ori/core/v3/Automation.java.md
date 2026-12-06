@@ -2,7 +2,7 @@
 
 Настройка напоминания или автоматической задачи. Задаёт агента, устройство, расписание, ссылку на навык и политику пропущенных запусков.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/Automation.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/Automation.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/Automation.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/Automation.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

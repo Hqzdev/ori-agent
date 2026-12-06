@@ -1,3 +1,5 @@
+// Даёт изменить подготовленные табличные данные перед сохранением результата.
+
 import OriWorkspace
 import OriDesign
 import SwiftUI
@@ -50,6 +52,7 @@ struct WorkspaceTableEditor: View {
             }
         }
     }
+    // Формирует `cell` для показа на экране.
     private func cell(_ text: Binding<String>, label: String, header: Bool) -> some View {
         TextField("", text: text).textFieldStyle(.plain).font(header ? .body.weight(.semibold) : .body)
             .padding(12).frame(width: 168)
@@ -57,6 +60,7 @@ struct WorkspaceTableEditor: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WorkspaceStyle.ink.opacity(0.08)))
             .accessibilityLabel(label)
     }
+    // Удаляет данные для `removeColumn` с учётом `index`.
     private func removeColumn(_ index: Int) {
         session.draft.columns.remove(at: index)
         for row in session.draft.rows.indices { session.draft.rows[row].remove(at: index) }

@@ -1,7 +1,11 @@
+// Проверяет, когда ввод в адресной строке становится поиском и когда открывается как адрес внутри Ori.
+
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет, что реализация сохраняет состояние между действиями в сценарии
+// `browserAddressBarSearchesWordsAndKeepsAddressesInsideTheBrowser`.
 @Test func browserAddressBarSearchesWordsAndKeepsAddressesInsideTheBrowser() throws {
     for query in ["гитхаб", "github", "swift apple", "c++ & swift", "https documentation"] {
         let url = try WorkspaceBrowserURL.userNavigation(query)

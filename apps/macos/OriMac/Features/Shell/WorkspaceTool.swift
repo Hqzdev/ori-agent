@@ -1,3 +1,5 @@
+// Описывает действия, которые оболочка предлагает как инструменты рабочего пространства.
+
 import OriDesign
 import Foundation
 
@@ -20,6 +22,7 @@ enum WorkspaceTool: String, CaseIterable, Identifiable {
 }
 
 extension AppState {
+    // Открывает инструмент.
     func openTool(_ tool: WorkspaceTool) {
         profileVisible = false
         activeTool = tool

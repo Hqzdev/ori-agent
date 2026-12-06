@@ -1,5 +1,7 @@
 # OriAPI
 
+Swift-клиент локального сервера. Здесь находятся модели запросов, команды, сетевой обмен и разбор событий.
+
 Public Codable command values, Command envelope, ProjectEvent, APIError and
 WireJSON. Dependencies are OriDomain and Foundation. Use WireJSON.encoder()
 and decoder() for Java interoperability; dates always include UTC.

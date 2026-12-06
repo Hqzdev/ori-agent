@@ -1,11 +1,16 @@
+// Управляет записями разговоров и их состоянием в хранилище.
+
 import OriDomain
 import Foundation
 
 public struct WorkspaceConversationService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConversationService` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Обновляет идентификатор команды.
     public func update(commandID: UUID, conversationID: UUID, expectedVersion: Int, title: String? = nil,
                        pinned: Bool? = nil, archived: Bool? = nil, now: Date = Date()) async throws {
         struct Input: Encodable {
@@ -31,6 +36,7 @@ public struct WorkspaceConversationService: Sendable {
         }
     }
 
+    // Удаляет идентификатор команды.
     public func delete(commandID: UUID, conversationID: UUID, expectedVersion: Int) async throws {
         struct Input: Encodable {
             let type = "conversation.delete"

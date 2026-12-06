@@ -1,7 +1,10 @@
+// Проверяет назначение адресата запроса среди участников группового разговора.
+
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии `explicitNamedTasksKeepTheirOwnersAndOrder`.
 @Test func explicitNamedTasksKeepTheirOwnersAndOrder() throws {
     let ceo = UUID(), mail = UUID(), sales = UUID(), mira = UUID()
     let roster = [ceo: "CEO", mail: "Mail Manager", sales: "Sales Manager", mira: "Mira"]

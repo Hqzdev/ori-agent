@@ -1,3 +1,5 @@
+// Собирает общие карточки и элементы выбора для каталога Mac.
+
 import OriDesign
 import SwiftUI
 

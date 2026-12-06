@@ -1,3 +1,5 @@
+// Показывает запрос сопряжения и устройства, уже связанные с аккаунтом.
+
 import OriDesign
 import OriDomain
 import OriWorkspace
@@ -95,6 +97,7 @@ struct WorkspaceDevicePairingView: View {
         }
     }
 
+    // Начинает работу `WorkspaceDevicePairingView`.
     private func beginHosting() async {
         guard let commands = store.pairingCommands else { return }
         await pairing.host(using: commands)
@@ -133,6 +136,7 @@ struct WorkspaceDevicePairingView: View {
         }
     }
 
+    // Обрабатывает `scan` с данными `value`.
     private func scan(_ value: String) {
         scanner = false
         guard let commands = store.pairingCommands else { return }
@@ -140,6 +144,7 @@ struct WorkspaceDevicePairingView: View {
     }
     #endif
 
+    // Формирует текст из `failure`.
     private func failureText(_ failure: WorkspacePairingFailure) -> String {
         switch failure {
         case .wrongCode: ru ? "Код не совпадает. Введите шесть цифр с экрана компьютера." : "The code doesn’t match. Enter the six digits shown on your computer."

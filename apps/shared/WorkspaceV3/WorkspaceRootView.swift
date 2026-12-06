@@ -1,3 +1,5 @@
+// Собирает навигацию и экраны рабочего пространства, включая запуск нужного режима.
+
 import OriAppleIntegrations
 import OriDesign
 import OriDomain
@@ -36,6 +38,7 @@ struct WorkspacePage: View {
         route.isAuthentication
         #endif
     }
+    // Показывает страницу в нужной части интерфейса.
     @ViewBuilder private func page(height: CGFloat) -> some View {
         if route == .browser { WorkspaceBrowserDestination() }
         else if route == .file && store.mode == .live { WorkspaceLocalFileView() }
@@ -52,6 +55,7 @@ struct WorkspacePage: View {
         #endif
         }
     }
+    // Формирует страницу для показа на экране.
     private func scrollingPage(height: CGFloat) -> some View {
         scrollingContent(height: height)
         #if os(iOS)
@@ -63,6 +67,7 @@ struct WorkspacePage: View {
         }
         #endif
     }
+    // Формирует страницу для показа на экране.
     @ViewBuilder private func scrollingContent(height: CGFloat) -> some View {
         #if os(iOS)
         if PhoneWorkspacePageHeader.isUsed(on: route) { PhonePage { content } }
@@ -71,6 +76,7 @@ struct WorkspacePage: View {
         legacyScrollingContent(height: height)
         #endif
     }
+    // Формирует страницу для показа на экране.
     private func legacyScrollingContent(height: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) { content }
@@ -363,6 +369,7 @@ struct WorkspaceCatalogView: View {
 
 @MainActor
 enum WorkspaceBootstrap {
+    // Формирует результат операции `makeStore`.
     static func makeStore() -> WorkspaceStore {
         #if DEBUG
         #if os(macOS)

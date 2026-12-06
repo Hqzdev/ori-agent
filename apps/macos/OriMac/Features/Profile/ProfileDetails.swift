@@ -1,3 +1,5 @@
+// Представляет данные профиля для чтения в интерфейсе Mac.
+
 import OriDesign
 import Foundation
 
@@ -18,6 +20,7 @@ nonisolated struct ProfileDetails: Codable, Equatable, Sendable {
         username.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
     }
 
+    // Возвращает аккаунт по `user`.
     static func account(_ user: AuthUser?) -> ProfileDetails {
         let name = user?.name ?? "Ori"
         let localName = user?.email.split(separator: "@").first.map(String.init) ?? "ori"
@@ -52,6 +55,7 @@ extension AppState {
             .filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
+    // Открывает профиль.
     func openProfile() {
         profileVisible = true
         activeTool = nil

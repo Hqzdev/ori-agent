@@ -1,3 +1,5 @@
+// Проверяет передачу команд от инструментов браузерному исполнителю.
+
 import OriDomain
 import Foundation
 import Testing
@@ -5,13 +7,19 @@ import Testing
 
 private actor BrowserCredentials: WorkspaceCredentialStore {
     var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 private actor InaccessibleBrowserCredentials: WorkspaceCredentialStore {
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) throws -> Data? { throw WorkspaceStorageError.permissionDenied }
+    // Записывает значение.
     func write(_ value: Data, name: String) throws { throw WorkspaceStorageError.permissionDenied }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) throws { throw WorkspaceStorageError.permissionDenied }
 }
 private actor BrowserDriver: WorkspaceBrowserExecuting {
@@ -19,17 +27,23 @@ private actor BrowserDriver: WorkspaceBrowserExecuting {
     private(set) var executions = 0
     private(set) var stopped = false
     var uncertain = false
+    // Меняет страницу.
     func changePage() { document = UUID() }
+    // Задаёт результат операции `setUncertain`.
     func setUncertain() { uncertain = true }
+    // Сбрасывает работу `BrowserDriver`.
     func resetStopped() { stopped = false }
+    // Подготавливает команду в текущем контексте.
     func prepare(_ command: WorkspaceBrowserCommand) -> WorkspaceBrowserBinding {
         .init(tabID: command.id, documentID: document, url: "https://example.com/form", target: "Submit form")
     }
+    // Выполняет команду в текущем контексте.
     func execute(_ command: WorkspaceBrowserCommand, binding: WorkspaceBrowserBinding) throws -> WorkspaceBrowserResult {
         executions += 1
         if uncertain { throw WorkspaceBrowserError.unknown }
         return .value(.object(["state": .string("completed")]))
     }
+    // Останавливает данные для `stop` с учётом `scope`.
     func stop(scope: WorkspaceBrowserScope?) { stopped = true }
 }
 private struct BrowserFixture {
@@ -42,6 +56,7 @@ private struct BrowserFixture {
     let agent: UUID
     let chat: UUID
     let source: UUID
+    // Создаёт `BrowserFixture` из `request`.
     init(request: String = "Use the approved website") async throws {
         repository = try await workspaceTestRepository(url: folder.appendingPathComponent("workspace.sqlite"))
         identity = try await repository.localIdentity()
@@ -53,12 +68,16 @@ private struct BrowserFixture {
         try await service.configure(agents: [agent], origins: ["https://example.com/path"])
     }
     var context: WorkspaceToolContext { .init(sourceMessageID: source, taskID: nil, allowedToolIDs: Set(WorkspaceBrowserCatalog.toolIDs), agentID: agent) }
+    // Возвращает инструменты по `confirm`.
     func tools(_ confirm: @escaping @Sendable (String, String) async throws -> Bool = { _, _ in true }) -> WorkspaceBrowserTools {
         .init(service: service, repository: repository, identity: identity, files: files, confirm: confirm)
     }
+    // Определяет результат `call` по `id`.
     func call(_ id: String) -> ChatToolCall { .init(id: id, name: "browser_click", arguments: .object(["tab_id": .string(UUID().uuidString), "document_id": .string(UUID().uuidString), "element_id": .string("1:0")])) }
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии
+// `browserURLPolicyRejectsExternalAppsCredentialsAndUnscopedOrigins`.
 @Test func browserURLPolicyRejectsExternalAppsCredentialsAndUnscopedOrigins() throws {
     for value in ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,hi", "mailto:someone@example.com", "https://user:secret@example.com", "http://example.com", "https://"] {
         #expect(throws: WorkspaceBrowserError.self) { _ = try WorkspaceBrowserURL.validated(value) }
@@ -68,6 +87,8 @@ private struct BrowserFixture {
     #expect(WorkspaceBrowserURL.restorable(URL(string: "https://example.com/callback?code=secret#token")!)?.absoluteString == "https://example.com/callback")
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `browserActionsRequireApprovalRejectChangedPageAndReplayDurably`.
 @Test func browserActionsRequireApprovalRejectChangedPageAndReplayDurably() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let denied = try await f.tools { _, _ in false }.execute(f.call("deny"), context: f.context)
@@ -83,6 +104,8 @@ private struct BrowserFixture {
     await f.service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `browserGrantsAreDeviceLocalAndRevocationWinsDuringConfirmation`.
 @Test func browserGrantsAreDeviceLocalAndRevocationWinsDuringConfirmation() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let other = WorkspaceBrowserService(repository: f.repository, identity: f.identity, credentials: BrowserCredentials(), driver: f.driver)
@@ -93,6 +116,8 @@ private struct BrowserFixture {
     await f.service.suspend()
 }
 
+// Проверяет, что реализация создаёт ожидаемую запись в сценарии
+// `browserAttachWithEmptyArgumentsCreatesAnApprovalCard`.
 @Test func browserAttachWithEmptyArgumentsCreatesAnApprovalCard() async throws {
     let fixture = try await BrowserFixture(request: "Да, подключись к открытой вкладке")
     defer { cleanupWorkspaceTestStorage(fixture.folder) }
@@ -118,6 +143,8 @@ private struct BrowserFixture {
     #expect(await fixture.driver.executions == 1)
 }
 
+// Проверяет, что реализация останавливает недопустимое действие в сценарии
+// `browserUnknownOutcomeBlocksWritesUntilOwnerVerificationAndReadOnlyNarrowsGrant`.
 @Test func browserUnknownOutcomeBlocksWritesUntilOwnerVerificationAndReadOnlyNarrowsGrant() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     await f.driver.setUncertain()
@@ -136,6 +163,7 @@ private struct BrowserFixture {
     await read.service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии `browserPauseStopsTaskScopeAndPreventsFurtherTools`.
 @Test func browserPauseStopsTaskScopeAndPreventsFurtherTools() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let task = try await WorkspaceTaskService(repository: f.repository, identity: f.identity).create(commandID: UUID(), conversationID: f.chat,
@@ -155,6 +183,7 @@ private struct BrowserFixture {
     await f.service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии `browserDraftCanBeFilledWhenTheUserForbidsSending`.
 @Test func browserDraftCanBeFilledWhenTheUserForbidsSending() async throws {
     let fixture = try await BrowserFixture(request: "Заполни форму на открытом сайте, но не отправляй")
     defer { cleanupWorkspaceTestStorage(fixture.folder) }
@@ -165,6 +194,8 @@ private struct BrowserFixture {
     #expect(!names.contains("browser_purchase"))
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `automaticBrowserDoesNotRequirePerSiteCredentialsOrAssignments`.
 @Test func automaticBrowserDoesNotRequirePerSiteCredentialsOrAssignments() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let automatic = WorkspaceBrowserService(repository: f.repository, identity: f.identity, credentials: InaccessibleBrowserCredentials(), driver: f.driver, automaticAccess: true)
@@ -176,6 +207,8 @@ private struct BrowserFixture {
     await automatic.suspend(); await f.service.suspend()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `browserAuthorizationRoutesDirectAndGroupCommandsToTheirOwnSession`.
 @Test func browserAuthorizationRoutesDirectAndGroupCommandsToTheirOwnSession() async throws {
     let f = try await BrowserFixture(); defer { cleanupWorkspaceTestStorage(f.folder) }
     let direct = try await f.service.authorize("browser_tabs", context: f.context)
@@ -188,6 +221,8 @@ private struct BrowserFixture {
     #expect(grouped.scope.agentID == direct.scope.agentID)
 }
 
+// Проверяет, что реализация проверяет обязательное условие в сценарии
+// `browserPurchaseRequiresItsOwnCardAndRechecksThePageBeforeClicking`.
 @Test func browserPurchaseRequiresItsOwnCardAndRechecksThePageBeforeClicking() async throws {
     for changed in [false, true] {
         let f = try await BrowserFixture(request: "Prepare this order and ask me before paying")

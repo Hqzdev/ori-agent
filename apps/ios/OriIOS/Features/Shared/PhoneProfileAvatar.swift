@@ -1,3 +1,5 @@
+// Выбирает изображение профиля или запасное представление, когда изображения нет.
+
 import OriDesign
 import Foundation
 import SwiftUI

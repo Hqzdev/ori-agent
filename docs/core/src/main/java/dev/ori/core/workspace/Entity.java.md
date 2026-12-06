@@ -2,7 +2,7 @@
 
 Универсальная обёртка записи Java v2. Добавляет идентификаторы, владельца, проект, родителя, версию и времена к типизированным данным.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/Entity.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/Entity.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/Entity.java`](../../../../../../../../../backend/core/src/dev/ori/core/workspace/Entity.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Записи workspace v2](index.md).
 

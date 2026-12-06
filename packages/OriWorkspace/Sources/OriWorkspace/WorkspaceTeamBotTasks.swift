@@ -1,3 +1,5 @@
+// Связывает поручения командным ботам с задачами исполнения.
+
 import OriDomain
 import Foundation
 
@@ -8,13 +10,17 @@ public struct WorkspaceTeamBotPolicy: Codable, Sendable {
 public struct WorkspaceTeamBotTasks: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceTeamBotTasks` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Определяет результат `policyID` по `taskID`.
     private func policyID(_ taskID: UUID) -> UUID { WorkspaceLogicalID.make(kind: "TeamBotPolicy", workspaceID: identity.workspaceID, parts: [taskID.uuidString]) }
+    // Получает результат `policy` через сервис с параметрами `taskID`.
     public func policy(_ taskID: UUID) async throws -> WorkspaceTeamBotPolicy? {
         guard let grant = try await repository.record(OriV3.ApprovalGrant.self, id: policyID(taskID), workspaceID: identity.workspaceID),
               grant.operationClass == "team.bot.task", !grant.revoked else { return nil }
         return try JSONDecoder().decode(WorkspaceTeamBotPolicy.self, from: Data(grant.scope.utf8))
     }
+    // Ставит в очередь задачи.
     public func enqueue(bot: WorkspaceTeamBot, channel: WorkspaceTeamBot.Channel, messageID: String, author: String, text: String) async throws -> UUID {
         guard bot.ownerID == identity.ownerID, bot.configuration.enabled, bot.configuration.executorDeviceID == identity.deviceID,
               bot.configuration.channels.contains(channel), !text.isEmpty, text.utf8.count <= 16_000 else { throw WorkspaceStorageError.permissionDenied }
@@ -43,6 +49,7 @@ public struct WorkspaceTeamBotTasks: Sendable {
             return id
         }
     }
+    // Обрабатывает `review` с данными `call`, `context`.
     public func review(call: ChatToolCall, context: WorkspaceToolContext, policy: WorkspaceTeamBotPolicy, client: WorkspaceCollaborationClient) async throws {
         let fresh = try await client.bots(policy.bot.teamID)
         guard fresh.contains(where: { $0.id == policy.bot.id && $0.version == policy.bot.version && $0.configuration.enabled }),

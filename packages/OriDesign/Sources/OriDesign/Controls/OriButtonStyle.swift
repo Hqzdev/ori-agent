@@ -1,3 +1,5 @@
+// Задаёт общие варианты кнопок и их реакцию на взаимодействие.
+
 //
 //  OriButtonStyle.swift
 //  OriDesign
@@ -40,12 +42,14 @@ public struct OriButtonStyle: ButtonStyle {
     public var size: OriControlSize
     public var fullWidth: Bool
 
+    // Создаёт `OriButtonStyle` с указанными значениями `kind`, `size`, `fullWidth`.
     public init(_ kind: OriButtonKind = .secondary, size: OriControlSize = .regular, fullWidth: Bool = false) {
         self.kind = kind
         self.size = size
         self.fullWidth = fullWidth
     }
 
+    // Формирует представление `OriButtonStyle` из содержимого и состояния элемента управления.
     public func makeBody(configuration: Configuration) -> some View {
         OriButtonBody(label: configuration.label, pressed: configuration.isPressed,
                        kind: kind, size: size, fullWidth: fullWidth)
@@ -123,11 +127,13 @@ public struct OriIconButtonStyle: ButtonStyle {
     public var size: CGFloat
     public var selected: Bool
 
+    // Создаёт `OriIconButtonStyle` с указанными значениями `size`, `selected`.
     public init(size: CGFloat = OriLayout.iconButton, selected: Bool = false) {
         self.size = size
         self.selected = selected
     }
 
+    // Формирует представление `OriIconButtonStyle` из содержимого и состояния элемента управления.
     public func makeBody(configuration: Configuration) -> some View {
         OriIconButtonBody(label: configuration.label, pressed: configuration.isPressed,
                            size: size, selected: selected)
@@ -170,6 +176,7 @@ public struct OriSendButton: View {
     private let size: CGFloat
     private let action: () -> Void
 
+    // Создаёт `OriSendButton` с указанными значениями `phase`, `size`, `action`.
     public init(phase: Phase = .ready, size: CGFloat = OriLayout.iconButton, action: @escaping () -> Void) {
         self.phase = phase
         self.size = size
@@ -194,6 +201,7 @@ public struct OriSendButton: View {
 }
 
 private struct OriSendButtonStyle: ButtonStyle {
+    // Формирует представление `OriSendButtonStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         OriSendButtonBody(label: configuration.label, pressed: configuration.isPressed)
     }

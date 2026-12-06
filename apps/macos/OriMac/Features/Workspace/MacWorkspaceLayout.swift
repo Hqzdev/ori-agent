@@ -1,3 +1,5 @@
+// Распределяет место между основным содержимым и панелями рабочего окна.
+
 import SwiftUI
 
 /// Keeps the conversation usable as the chat list resizes.
@@ -17,6 +19,7 @@ struct MacWorkspaceLayout {
     var supportsSidebar: Bool { size.width >= 900 }
     var popoverHeight: CGFloat { max(240, min(580, size.height - 100)) }
 
+    // Определяет результат `sidebarBounds` по `computerVisible`.
     func sidebarBounds(computerVisible: Bool) -> ClosedRange<CGFloat> {
         let contentMinimum = computerVisible
             ? MacBrowserSplitLayout.minimumChatWidth + MacBrowserSplitLayout.minimumBrowserWidth + MacBrowserSplitLayout.dividerWidth
@@ -48,6 +51,7 @@ extension EnvironmentValues {
 struct MacAdaptiveSheetHost: ViewModifier {
     @State private var size = MacSheetSizeKey.defaultValue
 
+    // Добавляет к переданному представлению поведение модификатора `MacAdaptiveSheetHost`.
     func body(content: Content) -> some View {
         content.environment(\.macSheetSize, size)
             .onGeometryChange(for: CGSize.self) { geometry in

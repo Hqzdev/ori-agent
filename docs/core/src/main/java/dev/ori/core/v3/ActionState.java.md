@@ -2,7 +2,7 @@
 
 Этапы жизни подготовленного внешнего действия. Различает разрешение, отказ, истечение, результат и неизвестный исход.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ActionState.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ActionState.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ActionState.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ActionState.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

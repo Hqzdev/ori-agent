@@ -1,7 +1,10 @@
+// Определяет структуру служебных данных для синхронизации записей.
+
 import CSQLite
 import Foundation
 
 enum WorkspaceReplicationSchema {
+    // Устанавливает базу данных.
     static func install(_ database: SQLiteDatabase) throws {
         for definition in ["origin_device TEXT", "workspace_id TEXT", "owner_id TEXT", "vector TEXT", "changed_fields TEXT", "occurred_at TEXT"] {
             try database.execute("ALTER TABLE outbox ADD COLUMN " + definition)

@@ -1,8 +1,12 @@
+// Описывает ссылку из сообщения к результату, который можно открыть отдельно.
+
 import Foundation
 
 /// Stable document links address an artifact ID, never an arbitrary local filesystem path.
 public enum WorkspaceResultLink {
+    // Возвращает адрес по `artifactID`.
     public static func url(for artifactID: UUID) -> URL { URL(string: "blot-file://" + artifactID.uuidString)! }
+    // Определяет результат `artifactID` по `url`.
     public static func artifactID(from url: URL) -> UUID? {
         guard url.scheme?.lowercased() == "blot-file", url.user == nil, url.password == nil, url.port == nil,
               url.query == nil, url.fragment == nil, url.path.isEmpty || url.path == "/", let host = url.host else { return nil }
@@ -13,6 +17,7 @@ public enum WorkspaceResultLink {
         public let title: String
         public var id: String { url.absoluteString }
     }
+    // Определяет результат `websites` по `markdown`.
     public static func websites(in markdown: String) -> [Website] {
         guard markdown.utf8.count <= 262_144, let text = try? AttributedString(markdown: markdown) else { return [] }
         var result: [Website] = [], seen = Set<URL>()

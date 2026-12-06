@@ -2,7 +2,7 @@
 
 Вид устройства в общем контракте: настольное устройство или телефон.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/DeviceKind.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/DeviceKind.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/DeviceKind.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/DeviceKind.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

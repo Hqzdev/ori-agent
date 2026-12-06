@@ -1,8 +1,12 @@
+// Закрепляет исходные настройки, которые пользователь получает при создании агента на iPhone.
+
 import Foundation
 import XCTest
 
 @MainActor
 final class PhoneAgentDefaultsTests: XCTestCase {
+    // Проверяет, что реализация сохраняет состояние между действиями в сценарии
+    // `testAgentSavesBuiltInToolsAndKeepsConnectedAppTools`.
     func testAgentSavesBuiltInToolsAndKeepsConnectedAppTools() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("workspace.sqlite"))

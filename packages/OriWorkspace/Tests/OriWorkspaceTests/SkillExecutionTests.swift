@@ -1,3 +1,5 @@
+// Проверяет передачу входных данных и результат выполнения установленного навыка.
+
 import OriDomain
 import Foundation
 import Testing
@@ -9,6 +11,7 @@ private struct SkillFixture: Sendable {
     let identity: WorkspaceIdentity
     let agent: UUID
     let chat: UUID
+    // Создаёт `SkillFixture` и подготавливает его начальное состояние.
     init() async throws {
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("skills.sqlite"))
         identity = try await repository.localIdentity()
@@ -19,11 +22,13 @@ private struct SkillFixture: Sendable {
     var skills: WorkspaceSkillService { .init(repository: repository, identity: identity) }
     var assignments: WorkspaceSkillAssignmentService { .init(repository: repository, identity: identity) }
     var runner: WorkspaceSkillRunService { .init(repository: repository, identity: identity) }
+    // Создаёт инструменты.
     func create(tools: [String] = ["read"]) async throws -> OriV3.Skill {
         let id = try await skills.save(commandID: UUID(), name: "Brief", instructions: "Summarize {{topic}}. {{note}}",
             parameters: [.init(name: "topic"), .init(name: "note", required: false)], toolIDs: tools)
         return try #require(try await repository.record(OriV3.Skill.self, id: id, workspaceID: identity.workspaceID))
     }
+    // Обрабатывает `assign` с данными `skill`.
     func assign(_ skill: OriV3.Skill) async throws {
         try await assignments.set(commandID: UUID(), skillID: skill.metadata.id, agentID: agent, assigned: true, expectedVersion: 0)
     }
@@ -32,10 +37,13 @@ private struct SkillFixture: Sendable {
 private actor SkillModel: ChatModel {
     private(set) var requests: [ChatModelRequest] = []
     let beforeReply: (@Sendable () async throws -> Void)?
+    // Создаёт `SkillModel` из `beforeReply`.
     init(beforeReply: (@Sendable () async throws -> Void)? = nil) { self.beforeReply = beforeReply }
+    // Возвращает ответ запрос.
     func respond(_ request: ChatModelRequest) async throws {
         requests.append(request); try await beforeReply?()
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let worker = _Concurrency.Task {
@@ -48,9 +56,12 @@ private actor SkillModel: ChatModel {
 }
 private struct SkillTestTools: WorkspaceToolExecuting {
     var definitions: [ChatToolDefinition] { ["read", "write"].map { .init(name: $0, description: $0, parameters: .object(["type": .string("object"), "properties": .object([:])])) } }
+    // Выполняет инструменты.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON { .object(["ok": .bool(true)]) }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `skillLaunchPinsRevisionValuesAndRestrictedToolsAcrossEditsAndReload`.
 @Test func skillLaunchPinsRevisionValuesAndRestrictedToolsAcrossEditsAndReload() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(); try await f.assign(skill)
@@ -70,6 +81,8 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     #expect(try await reopened.record(OriV3.Task.self, id: id, workspaceID: f.identity.workspaceID)?.state == .completed)
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `skillAssignmentDoesNotGrantToolsAndInvalidLaunchIsAtomic`.
 @Test func skillAssignmentDoesNotGrantToolsAndInvalidLaunchIsAtomic() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(tools: ["unavailable"])
@@ -80,6 +93,8 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     #expect(try await f.repository.projection(identity: f.identity).configurations.first?.toolIds == ["read", "write"])
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `skillMissingValuesWrongChatAndForeignRevisionCannotEnqueue`.
 @Test func skillMissingValuesWrongChatAndForeignRevisionCannotEnqueue() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(); try await f.assign(skill)
@@ -92,6 +107,8 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     #expect(try await f.repository.projection(identity: f.identity).tasks.isEmpty)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `skillArchiveAndRevocationStopQueuedAndInFlightExecution`.
 @Test func skillArchiveAndRevocationStopQueuedAndInFlightExecution() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(); try await f.assign(skill)
@@ -105,6 +122,7 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     await #expect(throws: WorkspaceSkillError.archived) { _ = try await f.runner.run(commandID: UUID(), skillID: skill.metadata.id, agentID: f.agent, values: ["topic": "X"]) }
 }
 
+// Проверяет историю в сценарии `skillHistoryRestoresExactRevisionAndValidatesTemplates`.
 @Test func skillHistoryRestoresExactRevisionAndValidatesTemplates() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create()
@@ -118,6 +136,8 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     }
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `skillToolsDiscoverOnlyAssignmentsAndCannotRecursivelyQueueFromTasks`.
 @Test func skillToolsDiscoverOnlyAssignmentsAndCannotRecursivelyQueueFromTasks() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(); try await f.assign(skill)
@@ -137,6 +157,7 @@ private struct SkillTestTools: WorkspaceToolExecuting {
     await #expect(throws: WorkspaceStorageError.permissionDenied) { _ = try await provider.execute(call, context: nested) }
 }
 
+// Проверяет ожидаемое поведение в сценарии `skillSchedulePinsRevisionAndFailsAfterUnassignment`.
 @Test func skillSchedulePinsRevisionAndFailsAfterUnassignment() async throws {
     let f = try await SkillFixture(); defer { cleanupWorkspaceTestStorage(f.directory) }
     let skill = try await f.create(); try await f.assign(skill)

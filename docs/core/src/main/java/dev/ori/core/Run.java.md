@@ -2,7 +2,7 @@
 
 Раннее представление запуска внутри проекта. Хранит цель, текущий статус, время создания и версию для согласования обновлений.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/Run.java`](../../../../../../../../backend/core/src/main/java/dev/ori/core/Run.java)
+[Исходник: `backend/core/src/dev/ori/core/Run.java`](../../../../../../../../backend/core/src/dev/ori/core/Run.java)
 
 Модуль: [core](../../../../../../README.md). Раздел: [Ранние доменные типы](index.md).
 

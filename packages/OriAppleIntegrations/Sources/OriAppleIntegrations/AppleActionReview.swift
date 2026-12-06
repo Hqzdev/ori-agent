@@ -1,12 +1,16 @@
+// Готовит описание системного действия для показа пользователю перед выполнением.
+
 import OriWorkspace
 
 /// Presents the same prepared values in user-facing language without exposing tool schemas.
 enum AppleActionReview {
+    // Подбирает заголовок для отображения с учётом `tool`.
     static func title(_ tool: AppleTool) -> String {
         let actions = ["create": "Создать", "update": "Изменить", "delete": "Удалить", "send": "Отправить",
                        "move": "Переместить", "run": "Запустить команду", "reply": "Подготовить ответ"]
         return tool.plugin.name + " · " + (actions[tool.operation] ?? tool.operation)
     }
+    // Определяет результат `details` по `arguments`, `preview`.
     static func details(arguments: ChatJSON, preview: ChatJSON?, resourceName: String) -> String {
         var sections = ["Ресурс: " + resourceName]
         let parameters = fields(arguments)
@@ -17,6 +21,7 @@ enum AppleActionReview {
         }
         return sections.joined(separator: "\n\n")
     }
+    // Определяет результат `fields` по `json`.
     private static func fields(_ json: ChatJSON) -> String {
         guard case .object(let values) = json else { return "" }
         let labels = [("title", "Название"), ("name", "Имя"), ("subject", "Тема"), ("sender", "Отправитель"),

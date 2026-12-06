@@ -1,3 +1,5 @@
+// Управляет документами, которые создаются и сохраняются в ходе работы.
+
 import OriDomain
 import Foundation
 
@@ -7,10 +9,13 @@ public actor WorkspaceDocumentService {
     private let identity: WorkspaceIdentity
     private let files: WorkspaceFileService
     private var mutating = false
+    // Создаёт `WorkspaceDocumentService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, files: WorkspaceFileService) {
         self.repository = repository; self.identity = identity; self.files = files
     }
+    // Определяет результат `prefix` по `id`.
     private func prefix(_ id: UUID) -> String { "blot-document-" + id.uuidString + "-" }
+    // Отбирает подходящие элементы для `revisions`.
     private func revisions(_ id: UUID) async throws -> [WorkspaceEditableDocument] {
         var result: [WorkspaceEditableDocument] = []
         let artifacts = try await repository.projection(identity: identity).artifacts.filter { $0.name.hasPrefix(prefix(id)) && $0.mediaType == "application/json" }
@@ -25,6 +30,7 @@ public actor WorkspaceDocumentService {
         }
         return result
     }
+    // Загружает документ по `id`.
     public func load(_ id: UUID) async throws -> WorkspaceEditableDocument? {
         let revisions = try await revisions(id), parents = Set(revisions.flatMap(\.parents))
         let heads = revisions.filter { !parents.contains($0.revisionID!) }
@@ -58,15 +64,18 @@ public actor WorkspaceDocumentService {
         }
         return nil
     }
+    // Готовит предварительный просмотр документ.
     public func preview(_ document: WorkspaceEditableDocument) async throws -> URL {
         try await files.preview(document.rendered(), mediaType: document.mediaType)
     }
+    // Регистрирует документ.
     public func register(_ source: WorkspaceEditableDocument) async throws {
         try source.validate()
         let revisionID = WorkspaceLogicalID.make(kind: "DocumentSource", workspaceID: identity.workspaceID, parts: [source.id.uuidString])
         var revision = source; revision.revisionID = revisionID
         _ = try await files.store(commandID: revisionID, name: prefix(source.id) + revisionID.uuidString + ".json", mediaType: "application/json", data: WorkspaceCoding.encode(revision))
     }
+    // Сохраняет черновик.
     public func save(_ draft: WorkspaceEditableDocument, commandID: UUID) async throws -> WorkspaceEditableDocument {
         guard !mutating else { throw WorkspaceStorageError.versionConflict }
         mutating = true; defer { mutating = false }

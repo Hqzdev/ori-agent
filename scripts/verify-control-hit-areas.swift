@@ -1,3 +1,5 @@
+// Проверяет, что области нажатия соответствуют ожидаемым границам элементов.
+
 @testable import Ori
 import AppKit
 import OriDesign
@@ -7,6 +9,7 @@ import SwiftUI
 private final class HitRecorder {
     var frames: [String: CGRect] = [:]
     var counts: [String: Int] = [:]
+    // Обрабатывает `hit` с данными `name`.
     func hit(_ name: String) { counts[name, default: 0] += 1 }
 }
 
@@ -50,6 +53,7 @@ private struct HitAreaBoard: View {
 }
 
 private extension View {
+    // Записывает имя.
     func record(_ name: String, in recorder: HitRecorder) -> some View {
         onGeometryChange(for: CGRect.self) { $0.frame(in: .named("hit-board")) } action: { recorder.frames[name] = $0 }
     }
@@ -61,6 +65,7 @@ private final class HitTestWindow: NSWindow {
 
 @main @MainActor
 struct VerifyControlHitAreas {
+    // Запускает сценарий `VerifyControlHitAreas` из точки входа.
     static func main() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory); NSApp.activate(ignoringOtherApps: true)
@@ -73,10 +78,12 @@ struct VerifyControlHitAreas {
         defer { window.contentView = nil; window.close() }
         try await _Concurrency.Task.sleep(for: .milliseconds(250))
         host.layoutSubtreeIfNeeded()
+        // Определяет результат `frame` по `name`.
         func frame(_ name: String) -> CGRect { guard let value = recorder.frames[name] else { fatalError("Missing control: " + name) }; return value }
         precondition(frame("icon").size == CGSize(width: 38, height: 38), "Icon artwork size must not change")
         precondition(frame("primary").size == frame("reference").size, "Native capsule layout must not grow")
         var assertions = 0
+        // Обрабатывает `click` с данными `name`, `point`.
         func click(_ name: String, at point: CGPoint, expected: String?) async throws {
             let before = recorder.counts
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {

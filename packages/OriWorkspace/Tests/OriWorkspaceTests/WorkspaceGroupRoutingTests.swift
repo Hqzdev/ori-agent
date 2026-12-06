@@ -1,12 +1,16 @@
+// Проверяет выбор специалиста и правила ответов и закреплений в групповом разговоре.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии `socialMessagesSkipPlanningButGreetingsWithWorkDoNot`.
 @Test func socialMessagesSkipPlanningButGreetingsWithWorkDoNot() {
     for text in ["Привет!", "Всем привет 👋", "Как у вас дела?", "Hello, how are you?"] { #expect(WorkspaceGroupDecision.isCasual(text)) }
     for text in ["Привет, создай встречу завтра", "Как дела с отчётом?", "Hi, analyze this file", "Спасибо, теперь отправь письмо"] { #expect(!WorkspaceGroupDecision.isCasual(text)) }
 }
+// Проверяет ожидаемое поведение в сценарии `routingSelectsOneSpecialistOrOnlyRelevantTeamMembers`.
 @Test func routingSelectsOneSpecialistOrOnlyRelevantTeamMembers() throws {
     let ids = [UUID(), UUID(), UUID()]
     let members = Set(ids)
@@ -18,6 +22,8 @@ import Testing
     }
     #expect(throws: (any Error).self) { _ = try WorkspaceGroupDecision.decode(team, members: [ids[1]]) }
 }
+// Проверяет ожидаемое поведение в сценарии
+// `groupPinsAndMessageRepliesAreDurableAndOnlyCoordinatorPlansCanBePinned`.
 @Test func groupPinsAndMessageRepliesAreDurableAndOnlyCoordinatorPlansCanBePinned() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let repository = try await workspaceTestRepository(url: directory.appendingPathComponent("db"))
@@ -51,17 +57,22 @@ import Testing
 private actor GroupToolProbe: WorkspaceToolExecuting {
     nonisolated var definitions: [ChatToolDefinition] { [.init(name: "probe", description: "Probe", parameters: .object(["type": .string("object"), "properties": .object([:])]))] }
     var calls = 0
+    // Выполняет данные для `execute` с учётом `call`.
     func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON { calls += 1; return .object([:]) }
 }
 private actor GroupReplyProbe: ChatModel {
     var requests: [ChatModelRequest] = []
+    // Записывает запрос.
     private func record(_ request: ChatModelRequest) { requests.append(request) }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task { await record(request); continuation.yield(.text("Hello")); continuation.yield(.finished(.stop)); continuation.finish() }
         }
     }
 }
+// Проверяет ожидаемое поведение в сценарии
+// `toolFreeConversationNeverExposesToolsEvenWhenTheAgentHasGrants`.
 @Test func toolFreeConversationNeverExposesToolsEvenWhenTheAgentHasGrants() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let repository = try await workspaceTestRepository(url: directory.appendingPathComponent("db"))

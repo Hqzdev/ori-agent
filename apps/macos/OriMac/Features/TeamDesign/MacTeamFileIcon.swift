@@ -1,3 +1,5 @@
+// Выбирает представление файла в зависимости от его вида.
+
 import OriDesign
 import SwiftUI
 

@@ -1,3 +1,5 @@
+// Хранит состояние одного сеанса сопряжения между устройствами.
+
 import OriWorkspace
 import Foundation
 import Observation
@@ -23,10 +25,13 @@ final class WorkspaceDevicePairingSession {
     private var expiry: _Concurrency.Task<Void, Never>?
     private var connectionTimeout: _Concurrency.Task<Void, Never>?
 
+    // Создаёт `WorkspaceDevicePairingSession` с переданными зависимостями для выполнения его
+    // операций.
     init(transport: (any WorkspacePairingTransport)? = nil) {
         self.transport = transport ?? WorkspaceNearbyPairingTransport()
     }
 
+    // Обрабатывает `host` с данными `commands`.
     func host(using commands: any WorkspaceDevicePairingCommands) async {
         reset(using: commands, hosting: true)
         phase = .preparing
@@ -43,6 +48,7 @@ final class WorkspaceDevicePairingSession {
         } catch { fail(.unavailable, generation: generation) }
     }
 
+    // Объединяет сеанс.
     func join(_ qrCode: String, using commands: any WorkspaceDevicePairingCommands) async {
         reset(using: commands, hosting: false)
         phase = .connecting
@@ -60,6 +66,7 @@ final class WorkspaceDevicePairingSession {
         } catch { fail(error as? WorkspacePairingFailure ?? .invalidQR, generation: generation) }
     }
 
+    // Подтверждает сеанс.
     func confirm() {
         guard !hosting, phase == .enteringCode, let claim else { return }
         guard code.utf8.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }), code == claim.code else {
@@ -72,6 +79,7 @@ final class WorkspaceDevicePairingSession {
         catch { fail(.disconnected, generation: generation) }
     }
 
+    // Останавливает сеанс.
     func stop() {
         generation = UUID()
         expiry?.cancel(); expiry = nil
@@ -80,6 +88,7 @@ final class WorkspaceDevicePairingSession {
         commands = nil; claim = nil; invitation = nil; scannedLink = nil
     }
 
+    // Сбрасывает команды.
     private func reset(using commands: any WorkspaceDevicePairingCommands, hosting: Bool) {
         stop()
         self.commands = commands; self.hosting = hosting
@@ -90,6 +99,7 @@ final class WorkspaceDevicePairingSession {
         }
     }
 
+    // Обрабатывает событие.
     private func handle(_ event: WorkspacePairingTransportEvent, generation: UUID) async {
         guard self.generation == generation, phase != .complete, phase != .failed, let commands else { return }
         do {
@@ -149,12 +159,14 @@ final class WorkspaceDevicePairingSession {
         } catch { fail(error as? WorkspacePairingFailure ?? .unavailable, generation: generation) }
     }
 
+    // Завершает сеанс.
     private func finish() {
         phase = .complete; failure = nil
         expiry?.cancel(); expiry = nil
         connectionTimeout?.cancel(); connectionTimeout = nil
     }
 
+    // Фиксирует сбой описание сбоя.
     private func fail(_ failure: WorkspacePairingFailure, generation: UUID) {
         guard self.generation == generation else { return }
         self.failure = failure; phase = .failed
@@ -164,6 +176,7 @@ final class WorkspaceDevicePairingSession {
         transport.onEvent = nil; transport.stop()
     }
 
+    // Планирует данные для `scheduleExpiry` с учётом `link`.
     private func scheduleExpiry(_ link: WorkspacePairingLink, generation: UUID) {
         expiry = _Concurrency.Task { [weak self] in
             do { try await _Concurrency.Task.sleep(for: .seconds(max(0, link.expiresAt.timeIntervalSinceNow))) }

@@ -1,9 +1,12 @@
+// Проверяет преобразование параметров модели в используемый профиль обращения к провайдеру.
+
 import Foundation
 import Testing
 @testable import OriWorkspace
 
 private actor InferenceProbe {
     var requests: [ChatModelRequest] = []
+    // Записывает запрос.
     func record(_ request: ChatModelRequest) { requests.append(request) }
 }
 
@@ -11,7 +14,9 @@ private struct InferenceProvider: OriSelectableModel {
     let probe: InferenceProbe
     var tier: OriModelTier = .mini
 
+    // Определяет результат `selecting` по `tier`.
     func selecting(_ tier: OriModelTier) -> any ChatModel { Self(probe: probe, tier: tier) }
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             Task {
@@ -25,6 +30,7 @@ private struct InferenceProvider: OriSelectableModel {
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии `modelProfilesSelectProviderAndReviewBudget`.
 @Test func modelProfilesSelectProviderAndReviewBudget() async throws {
     for tier in OriModelTier.allCases {
         for effort in OriModelEffort.allCases {

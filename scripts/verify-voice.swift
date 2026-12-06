@@ -1,3 +1,5 @@
+// Проверяет отдельные этапы голосового взаимодействия.
+
 import AppKit
 import AVFoundation
 import OriAppleIntegrations
@@ -5,6 +7,7 @@ import Foundation
 import Speech
 import SwiftUI
 
+// Обрабатывает `diagnostic` с данными `value`.
 @MainActor private func diagnostic(_ value: String) {
     print(value)
     let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -15,6 +18,7 @@ import SwiftUI
     data.append(Data((value + "\n").utf8)); try? data.write(to: url, options: .atomic)
 }
 
+// Выполняет действие `roundTrip` в `verify-voice`.
 @MainActor private func roundTrip() async throws {
     diagnostic("CHECK: Russian locale and voice")
     let locale = Locale(identifier: "ru-RU")
@@ -45,6 +49,7 @@ import SwiftUI
     } catch { await analyzer.cancelAndFinishNow(); transcript.cancel(); throw error }
 }
 
+// Захватывает результат операции `captureSmoke`.
 @MainActor private func captureSmoke() async throws {
     guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { throw VoiceFailure.microphoneDenied }
     let input = AppleVoiceInput()
@@ -89,6 +94,7 @@ private struct VoiceProbeView: View {
 
 @MainActor @main private enum VoiceVerification {
     private static var window: NSWindow?
+    // Запускает сценарий `VoiceVerification` из точки входа.
     static func main() {
         setbuf(stdout, nil)
         let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

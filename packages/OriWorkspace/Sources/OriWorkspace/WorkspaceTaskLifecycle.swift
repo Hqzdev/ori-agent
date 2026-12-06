@@ -1,3 +1,5 @@
+// Управляет переходами состояния задачи от запуска до остановки или возобновления.
+
 import OriDomain
 import Foundation
 
@@ -6,8 +8,10 @@ public struct WorkspaceTaskLifecycle: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let authorize: (@Sendable (OriV3.Task) async throws -> Void)?
+    // Создаёт `WorkspaceTaskLifecycle` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, authorize: (@Sendable (OriV3.Task) async throws -> Void)? = nil) { self.repository = repository; self.identity = identity; self.authorize = authorize }
 
+    // Атомарно берёт задачу из очереди, если она доступна этому устройству.
     public func claim(_ taskID: UUID) async throws -> Bool {
         if let task = try await repository.record(OriV3.Task.self, id: taskID, workspaceID: identity.workspaceID), task.executionMode == .delegated {
             guard let authorize else { throw WorkspaceStorageError.permissionDenied }; try await authorize(task)
@@ -39,15 +43,18 @@ public struct WorkspaceTaskLifecycle: Sendable {
             return true
         } catch WorkspaceTaskExecutionError.notRunnable { return false }
     }
+    // Приостанавливает данные для `pause` с учётом `commandID`.
     public func pause(commandID: UUID, taskID: UUID) async throws {
         try await transition(commandID: commandID, taskID: taskID, operation: "pause")
     }
+    // Возвращает задачу в очередь, если она допускает продолжение.
     public func resume(commandID: UUID, taskID: UUID) async throws {
         // All task invocations must be resolved before a worker may continue.
         let projection = try await repository.projection(identity: identity)
         _ = try WorkspaceTaskCheckpoint(taskID: taskID, projection: projection)
         try await transition(commandID: commandID, taskID: taskID, operation: "resume")
     }
+    // Фиксирует итог работы, учитывая изменения задачи и результаты внешних действий.
     public func finish(taskID: UUID, state: OriV3.TaskState, expectedVersion: Int? = nil) async throws {
         guard [.completed, .failed, .interrupted, .waiting_user].contains(state) else { throw WorkspaceStorageError.invalidParameters }
         struct Input: Encodable { let taskID: UUID; let state: OriV3.TaskState; let expectedVersion: Int? }
@@ -57,11 +64,14 @@ public struct WorkspaceTaskLifecycle: Sendable {
             try Self.requireLocal(task, identity: tx.identity)
             // A late worker cannot undo pause or cancellation.
             guard task.state == .running, expectedVersion == nil || task.metadata.version == expectedVersion else { return taskID }
+            // Если исход внешнего действия неизвестен, выполнение остаётся прерванным до
+            // сверки.
             let unknown = try tx.records(OriV3.ToolInvocation.self).contains { $0.execution.taskId == taskID && [.running, .unknown].contains($0.state) }
             try Self.setState(task, unknown ? .interrupted : state, tx: tx)
             return taskID
         }
     }
+    // Проверяет незавершённые запуски и восстанавливает состояние по контрольной точке.
     public func recover() async throws {
         let projection = try await repository.projection(identity: identity)
         for task in projection.tasks where task.execution.executorDeviceId == identity.deviceID && (task.execution.originDeviceId == identity.deviceID || task.authorizationJSON != nil) && (task.executionMode == .local_owned || task.executionMode == .delegated) && [.running, .interrupted].contains(task.state) {
@@ -70,6 +80,8 @@ public struct WorkspaceTaskLifecycle: Sendable {
                 guard let authorize else { continue }
                 do { try await authorize(task) } catch { continue }
             }
+            // Контрольная точка отделяет уже полученный ответ от работы, которую можно снова
+            // поставить в очередь.
             let checkpoint = try? WorkspaceTaskCheckpoint(taskID: task.metadata.id, projection: projection)
             let unknown = projection.invocations.contains { $0.execution.taskId == task.metadata.id && [.running, .unknown].contains($0.state) }
             let state: OriV3.TaskState
@@ -79,15 +91,18 @@ public struct WorkspaceTaskLifecycle: Sendable {
             try await recover(task, state: state)
         }
     }
+    // Возвращает идентификатор исходной записи по `taskID`.
     public static func sourceID(taskID: UUID, workspaceID: UUID) -> UUID {
         WorkspaceLogicalID.make(kind: "TaskSource", workspaceID: workspaceID, parts: [taskID.uuidString])
     }
+    // Проверяет условие `isActionOnly` для `task`.
     static func isActionOnly(_ task: OriV3.Task, projection: WorkspaceProjection) -> Bool {
         guard let workspaceID = task.metadata.workspaceId else { return true }
         return projection.actions.contains { $0.execution.taskId == task.metadata.id }
             && !projection.modelSteps.contains { $0.taskId == task.metadata.id }
             && !projection.messages.contains { $0.metadata.id == sourceID(taskID: task.metadata.id, workspaceID: workspaceID) }
     }
+    // Проверяет незавершённые запуски и восстанавливает состояние по контрольной точке.
     private func recover(_ old: OriV3.Task, state: OriV3.TaskState) async throws {
         struct Input: Encodable { let id: UUID; let version: Int; let state: OriV3.TaskState }
         let command = try WorkspaceCommand(type: "task.recover", workspaceID: identity.workspaceID, payload: Input(id: old.metadata.id, version: old.metadata.version, state: state)).data()
@@ -98,6 +113,7 @@ public struct WorkspaceTaskLifecycle: Sendable {
             return old.metadata.id
         }
     }
+    // Обрабатывает `transition` с данными `commandID`, `taskID`.
     private func transition(commandID: UUID, taskID: UUID, operation: String) async throws {
         struct Input: Encodable { let taskID: UUID }
         let command = try WorkspaceCommand(type: "task." + operation, workspaceID: identity.workspaceID, payload: Input(taskID: taskID)).data()
@@ -127,10 +143,12 @@ public struct WorkspaceTaskLifecycle: Sendable {
             return taskID
         }
     }
+    // Возвращает обязательное значение `requireLocal` по `task` или сообщает об ошибке.
     static func requireLocal(_ task: OriV3.Task, identity: WorkspaceIdentity) throws {
         guard task.execution.executorDeviceId == identity.deviceID,
               (task.executionMode == .local_owned && task.execution.originDeviceId == identity.deviceID || task.executionMode == .delegated && task.execution.originDeviceId != identity.deviceID && task.authorizationJSON != nil) else { throw WorkspaceStorageError.permissionDenied }
     }
+    // Задаёт состояние.
     static func setState(_ task: OriV3.Task, _ state: OriV3.TaskState, tx: WorkspaceTransaction) throws {
         guard task.state != state else { return }
         let now = Date()

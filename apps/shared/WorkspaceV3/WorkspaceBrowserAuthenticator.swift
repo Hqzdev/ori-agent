@@ -1,3 +1,5 @@
+// Удерживает системную сессию авторизации до возврата результата из браузера.
+
 import AuthenticationServices
 import OriWorkspace
 import Foundation
@@ -9,7 +11,9 @@ import UIKit
 
 @MainActor
 protocol WorkspaceBrowserSession: AnyObject {
+    // Проверяет условие `start`.
     func start() -> Bool
+    // Отменяет сеанс.
     func cancel()
 }
 
@@ -24,11 +28,13 @@ final class WorkspaceBrowserAuthenticator {
     private let findAnchor: () -> ASPresentationAnchor?
     private var activeAttempt: Attempt?
 
+    // Создаёт `WorkspaceBrowserAuthenticator` с указанными значениями `makeSession`, `findAnchor`.
     init(makeSession: SessionFactory? = nil, findAnchor: (() -> ASPresentationAnchor?)? = nil) {
         self.makeSession = makeSession ?? Self.makeSystemSession
         self.findAnchor = findAnchor ?? Self.foregroundAnchor
     }
 
+    // Передаёт данные пользователя сценарию входа и обрабатывает его результат.
     func signIn(_ authorization: WorkspaceBrowserAuthorization) async throws -> URL {
         try _Concurrency.Task.checkCancellation()
         guard activeAttempt == nil, let anchor = findAnchor() else {
@@ -61,6 +67,7 @@ final class WorkspaceBrowserAuthenticator {
         }
     }
 
+    // Завершает данные для `complete` с учётом `id`.
     private func complete(_ id: UUID, with result: Result<URL, Error>) {
         // start(), callbacks, and cancellation all compete for this one terminal result.
         guard let attempt = activeAttempt, attempt.id == id else { return }
@@ -68,12 +75,14 @@ final class WorkspaceBrowserAuthenticator {
         attempt.continuation.resume(with: result)
     }
 
+    // Отменяет данные для `cancel` с учётом `id`.
     private func cancel(_ id: UUID) {
         guard let attempt = activeAttempt, attempt.id == id else { return }
         complete(id, with: .failure(CancellationError()))
         attempt.session?.cancel()
     }
 
+    // Формирует данные для `makeSystemSession` из `authorization`.
     private static func makeSystemSession(_ authorization: WorkspaceBrowserAuthorization,
         context: ASWebAuthenticationPresentationContextProviding,
         completion: @escaping ASWebAuthenticationSession.CompletionHandler) -> any WorkspaceBrowserSession {
@@ -83,6 +92,7 @@ final class WorkspaceBrowserAuthenticator {
         return session
     }
 
+    // Отбирает подходящие элементы для `foregroundAnchor`.
     private static func foregroundAnchor() -> ASPresentationAnchor? {
         #if os(macOS)
         guard NSApp.isActive else { return nil }
@@ -101,12 +111,14 @@ final class WorkspaceBrowserAuthenticator {
         private let anchor: ASPresentationAnchor
         var session: (any WorkspaceBrowserSession)?
 
+        // Создаёт `Attempt` с указанными значениями `id`, `anchor`, `continuation`.
         init(id: UUID, anchor: ASPresentationAnchor, continuation: CheckedContinuation<URL, Error>) {
             self.id = id
             self.anchor = anchor
             self.continuation = continuation
         }
 
+        // Определяет результат `presentationAnchor` по `session`.
         func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
     }
 }

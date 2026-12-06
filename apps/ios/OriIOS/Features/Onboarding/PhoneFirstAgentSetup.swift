@@ -1,3 +1,5 @@
+// Хранит выбор пользователя в сценарии создания первого агента.
+
 import Foundation
 import Observation
 
@@ -56,23 +58,27 @@ final class PhoneFirstAgentSetup {
         }
     }
 
+    // Продвигает результат операции `advance`.
     func advance() {
         guard canContinue, let next = Step(rawValue: step.rawValue + 1) else { return }
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         step = next
     }
 
+    // Выполняет действие `back` в `PhoneFirstAgentSetup`.
     func back() {
         guard !isSaving, let previous = Step(rawValue: step.rawValue - 1) else { return }
         step = previous
     }
 
+    // Выбирает роль.
     func select(_ role: Role, instructions: String) {
         guard selectedRole != role else { return }
         selectedRole = role
         draft.instructions = instructions
     }
 
+    // Обрабатывает `skipRole` с данными `instructions`.
     func skipRole(instructions: String) {
         guard step == .role else { return }
         selectedRole = .assistant
@@ -80,6 +86,7 @@ final class PhoneFirstAgentSetup {
         advance()
     }
 
+    // Завершает данные для `finish` с учётом `store`.
     func finish(using store: WorkspaceStore) async {
         guard !isSaving, step == .preparing else { return }
         isSaving = true

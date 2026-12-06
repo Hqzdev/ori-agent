@@ -1,3 +1,5 @@
+// Переносит полный снимок рабочего пространства между хранилищами.
+
 import CryptoKit
 import Foundation
 
@@ -17,6 +19,7 @@ public actor WorkspaceSnapshotSync {
     private var fulfilling = false
     private var receiving: Set<UUID> = []
 
+    // Создаёт `WorkspaceSnapshotSync` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, keys: WorkspaceDeviceKeys,
                 cryptography: WorkspaceSyncCryptography, engine: WorkspaceSyncEngine, transport: any WorkspaceSnapshotTransport,
                 blobs: any WorkspaceAttachmentTransport, trust: any WorkspaceDeviceTrust, cacheDirectory: URL) {
@@ -24,6 +27,7 @@ public actor WorkspaceSnapshotSync {
         self.engine = engine; self.transport = transport; self.blobs = blobs; self.trust = trust; self.cacheDirectory = cacheDirectory
     }
 
+    // Запрашивает идентификатор команды.
     public func request(commandID: UUID) async throws -> WorkspaceSnapshotStatus {
         let cursor = try await repository.snapshotRequestCursor(id: commandID)
         let status = try await transport.request(id: commandID, minimumCursor: cursor)
@@ -32,8 +36,10 @@ public actor WorkspaceSnapshotSync {
         return status
     }
 
+    // Получает результат `pendingRequests` через сервис.
     public func pendingRequests() async throws -> [UUID] { try await repository.pendingSnapshotRequestIDs() }
 
+    // Выполняет действие `fulfillPending` в `WorkspaceSnapshotSync`.
     public func fulfillPending() async throws {
         guard !fulfilling else { return }
         fulfilling = true
@@ -81,6 +87,7 @@ public actor WorkspaceSnapshotSync {
     }
 
     /// Returns false while no trusted device has supplied a current snapshot.
+    /// Проверяет условие `receive` для `requestID`.
     public func receive(requestID: UUID) async throws -> Bool {
         guard receiving.insert(requestID).inserted else { return false }
         defer { receiving.remove(requestID) }
@@ -122,6 +129,7 @@ public actor WorkspaceSnapshotSync {
         return true
     }
 
+    // Определяет результат `cachedOffer` по `request`.
     private func cachedOffer(request: WorkspaceSnapshotRequest) throws -> (WorkspaceSnapshotOffer, Data)? {
         let folder = try cacheURL(direction: "outgoing", id: request.requestID)
         guard let metadata = try read(folder.appendingPathComponent("offer.json"), maximum: 16_384),
@@ -133,6 +141,7 @@ public actor WorkspaceSnapshotSync {
               ciphertext.count == offer.byteCount, Self.digest(ciphertext) == offer.digest else { return nil }
         return (offer, ciphertext)
     }
+    // Проверяет входные данные по `offer` и отклоняет неподходящие значения.
     private func validate(_ offer: WorkspaceSnapshotOffer) throws {
         guard offer.byteCount >= 28, offer.byteCount <= Self.maximumBytes, offer.keyEpoch > 0,
               offer.relayCursor >= 0, offer.chunkCount == Self.chunkCount(offer.byteCount),
@@ -141,14 +150,18 @@ public actor WorkspaceSnapshotSync {
             throw WorkspaceSyncError.invalidSnapshot
         }
     }
+    // Определяет результат `chunkCount` по `bytes`.
     private static func chunkCount(_ bytes: Int) -> Int { (bytes + chunkBytes - 1) / chunkBytes }
+    // Вычисляет отпечаток данные.
     private static func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    // Определяет результат `cacheURL` по `direction`, `id`.
     private func cacheURL(direction: String, id: UUID) throws -> URL {
         let root = cacheDirectory.standardizedFileURL.resolvingSymlinksInPath()
         let result = root.appendingPathComponent(direction).appendingPathComponent(id.uuidString).standardizedFileURL.resolvingSymlinksInPath()
         guard result.path.hasPrefix(root.path + "/") else { throw WorkspaceFileError.unsafePath }
         return result
     }
+    // Читает адрес.
     private func read(_ url: URL, maximum: Int) throws -> Data? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         let file = try FileHandle(forReadingFrom: url)

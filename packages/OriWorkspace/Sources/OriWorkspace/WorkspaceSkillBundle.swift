@@ -1,3 +1,5 @@
+// Описывает переносимый формат, в котором можно сохранить или передать навык.
+
 import Foundation
 
 /// Portable instructions, not executable code or an authorization grant.
@@ -8,9 +10,12 @@ public struct WorkspaceSkillBundle: Codable, Equatable, Sendable, Identifiable {
     public let parameters: [SkillParameter]
     public let tools: [String]
     public var id: String { name }
+    // Собирает исходные данные для `WorkspaceSkillBundle`, включая `name`, `instructions`,
+    // `parameters`.
     public init(name: String, instructions: String, parameters: [SkillParameter], tools: [String]) {
         format = "blot.skill.v1"; self.name = name; self.instructions = instructions; self.parameters = parameters; self.tools = tools
     }
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     public static func decode(_ data: Data) throws -> Self {
         guard data.count <= 64_000 else { throw WorkspaceStorageError.invalidParameters }
         let bundle = try JSONDecoder().decode(Self.self, from: data)

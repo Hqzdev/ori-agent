@@ -1,9 +1,12 @@
+// Переводит открытие ссылки из виджета в маршрут приложения.
+
 import OriDomain
 import OriWidgetSupport
 import Foundation
 
 @MainActor
 extension WorkspaceStore {
+    // Проверяет условие `handleWidgetURL` для `url`.
     @discardableResult func handleWidgetURL(_ url: URL) -> Bool {
         guard let destination = WidgetDestination(url: url) else { return false }
         _Concurrency.Task {
@@ -31,6 +34,7 @@ extension WorkspaceStore {
         return true
     }
 
+    // Публикует данные для `publishWidgets` с учётом `immediately`.
     func publishWidgets(immediately: Bool = false) {
         guard mode == .live else { return }
         widgetPublisher.update(snapshot, language: language, immediately: immediately)

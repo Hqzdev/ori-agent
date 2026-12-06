@@ -1,3 +1,5 @@
+// Связывает запрос из личного разговора с планом выполнения.
+
 import OriDomain
 import Foundation
 
@@ -12,9 +14,11 @@ public struct WorkspaceDirectWorkPlanner: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
     private let pool: WorkspaceExecutorPool
+    // Создаёт `WorkspaceDirectWorkPlanner` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, pool: WorkspaceExecutorPool) {
         self.repository = repository; self.identity = identity; self.pool = pool
     }
+    // Проверяет условие `isMultiStep` для `text`.
     public static func isMultiStep(_ text: String) -> Bool {
         let input = text.lowercased()
         guard input.range(of: #"^\s*(как\b|how\b|объясни\b|расскажи\b)"#, options: .regularExpression) == nil else { return false }
@@ -25,6 +29,7 @@ public struct WorkspaceDirectWorkPlanner: Sendable {
             && input.range(of: #"сначала|затем|потом|по\s+порядку|\bfirst\b|\bthen\b"#, options: .regularExpression) != nil
     }
     private struct Decision: Decodable { let toolSteps: [WorkspaceToolOperation] }
+    // Преобразует входные данные в результат `definition`.
     private static func definition(available: Set<String>) -> ChatToolDefinition {
         .init(name: "plan_work", description: "Describe ordered operations for the current agent without executing them.", parameters: .object([
             "type": .string("object"), "additionalProperties": .bool(false),
@@ -37,6 +42,7 @@ public struct WorkspaceDirectWorkPlanner: Sendable {
                     "required": .array(["toolID", "instruction"].map(ChatJSON.string))])])]),
             "required": .array([.string("toolSteps")])]))
     }
+    // Возвращает план по `source`.
     public func plan(source: OriV3.Message, responseID: UUID, configuration: OriV3.AgentConfigurationRevision,
                      context: [ChatModelMessage], tools: WorkspaceToolRegistry, model: any ChatModel,
                      maximumOutputTokens: Int, budget: Int) async throws -> Plan {

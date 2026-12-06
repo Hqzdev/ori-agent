@@ -2,7 +2,7 @@
 
 Долговременная запись отдельного модельного шага. Хранит вход, ответ, запросы инструментов, результаты, статистику, состояние и привязку к устройствам и задаче.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ModelStep.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ModelStep.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ModelStep.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ModelStep.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

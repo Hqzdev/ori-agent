@@ -1,3 +1,5 @@
+// Управляет входом на сайты в браузере рабочего пространства.
+
 import OriDesign
 import Observation
 
@@ -6,6 +8,7 @@ final class WorkspaceBrowserSignIn {
     private(set) var isActive = false
     @ObservationIgnored private var task: _Concurrency.Task<Void, Never>?
 
+    // Запускает данные для `start` с учётом `operation`.
     func start(_ operation: @escaping @MainActor () async -> Void) {
         guard !isActive else { return }
         isActive = true
@@ -21,5 +24,6 @@ final class WorkspaceBrowserSignIn {
         }
     }
 
+    // Отменяет работу `WorkspaceBrowserSignIn`.
     func cancel() { task?.cancel() }
 }

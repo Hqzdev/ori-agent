@@ -2,7 +2,7 @@
 
 Контекст роли, обработка результата, файлы, коммуникации и делегирование.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/agent) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/agent) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

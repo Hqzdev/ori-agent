@@ -2,7 +2,7 @@
 
 Запись о доверенной паре компьютера и телефона. Связывает устройства, срок кода сверки и состояние доверия.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/TrustedPair.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/TrustedPair.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/TrustedPair.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/TrustedPair.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

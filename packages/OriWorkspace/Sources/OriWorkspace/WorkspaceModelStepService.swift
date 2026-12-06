@@ -1,3 +1,5 @@
+// Связывает шаг модели с задачей, сообщением и вызовами инструментов.
+
 import OriDomain
 import Foundation
 
@@ -5,7 +7,9 @@ import Foundation
 public struct WorkspaceModelStepService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceModelStepService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
+    // Начинает шаг обращения к модели.
     public func begin(id: UUID, source: OriV3.Message, responseID: UUID, request: ChatModelRequest, modelID: String,
                       configurationID: UUID?, taskID: UUID? = nil, skillRevisionID: UUID? = nil,
                       stepIndex: Int = 0, budgetTokenLimit: Int, now: Date = Date()) async throws {
@@ -40,6 +44,7 @@ public struct WorkspaceModelStepService: Sendable {
             return id
         }
     }
+    // Завершает шаг обращения к модели.
     public func finish(id: UUID, state: OriV3.ModelStepState, calls: [ChatToolCall] = [], results: [String: ChatJSON] = [:],
                        usage: ChatModelUsage?, now: Date = Date()) async throws {
         let callsJSON = calls.isEmpty ? nil : String(decoding: try WorkspaceCoding.encode(calls), as: UTF8.self)
@@ -68,6 +73,7 @@ public struct WorkspaceModelStepService: Sendable {
             return id
         }
     }
+    // Восстанавливает результат операции `recoverInterrupted`.
     public func recoverInterrupted() async throws {
         let steps = try await repository.records(OriV3.ModelStep.self, workspaceID: identity.workspaceID)
         for step in steps where step.executorDeviceId == identity.deviceID && step.originDeviceId == identity.deviceID && step.state == .running {

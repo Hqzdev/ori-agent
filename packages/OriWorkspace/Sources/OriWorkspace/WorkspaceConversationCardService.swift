@@ -1,3 +1,5 @@
+// Связывает карточку в чате с операцией, состояние или результат которой она показывает.
+
 import OriDomain
 import Foundation
 
@@ -5,8 +7,11 @@ import Foundation
 public struct WorkspaceConversationCardService: Sendable {
     let repository: WorkspaceRepository
     let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConversationCardService` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт карточку.
     @discardableResult
     public func create(id: UUID, sourceMessageID: UUID, operationID: UUID, agentID: UUID?, content: WorkspaceCardContent,
                        expiresAt: Date = Date().addingTimeInterval(600), now: Date = Date()) async throws -> UUID {
@@ -38,6 +43,7 @@ public struct WorkspaceConversationCardService: Sendable {
         }
     }
 
+    // Возвращает ответ идентификатор команды.
     public func respond(commandID: UUID, cardID: UUID, expectedVersion: Int, response: WorkspaceCardResponse, now: Date = Date()) async throws {
         struct Input: Encodable { let id: UUID; let version: Int; let response: WorkspaceCardResponse }
         let command = try WorkspaceCommand(type: "card.respond", workspaceID: identity.workspaceID,
@@ -57,6 +63,7 @@ public struct WorkspaceConversationCardService: Sendable {
         }
     }
 
+    // Дожидается данные для `waitForResponse` с учётом `cardID`.
     public func waitForResponse(cardID: UUID) async throws -> WorkspaceCardResponse {
         guard let initial = try await repository.record(OriV3.ConversationCard.self, id: cardID, workspaceID: identity.workspaceID),
               initial.metadata.ownerId == identity.ownerID, initial.executorDeviceId == identity.deviceID else { throw WorkspaceStorageError.permissionDenied }
@@ -82,6 +89,7 @@ public struct WorkspaceConversationCardService: Sendable {
         }
     }
 
+    // Принимает и обрабатывает идентификатор карточки.
     private func consume(cardID: UUID) async throws -> WorkspaceCardResponse {
         _ = try await repository.execute(commandID: UUID(), command: Data(("card.consume:" + cardID.uuidString).utf8), identity: identity) { tx in
             let old = try tx.require(OriV3.ConversationCard.self, id: cardID)
@@ -111,10 +119,12 @@ public struct WorkspaceConversationCardService: Sendable {
     }
 
     /// The existing permission service still validates the action digest and claims the invocation.
+    /// Проверяет условие `review` для `action`.
     public func review(action: OriV3.PreparedAction, context: WorkspaceToolContext, title: String, details: String) async throws -> Bool {
         try await review(action: action, context: context, content: .command(.init(title: title, details: details, command: action.parameters))).action == "allow"
     }
 
+    // Получает результат `review` через сервис с параметрами `action`, `context`.
     public func review(action: OriV3.PreparedAction, context: WorkspaceToolContext, content: WorkspaceCardContent) async throws -> WorkspaceCardResponse {
         let id = WorkspaceLogicalID.make(kind: "ActionCard", workspaceID: identity.workspaceID, parts: [action.metadata.id.uuidString, action.preparationId?.uuidString ?? action.digest])
         try await create(id: id, sourceMessageID: context.sourceMessageID, operationID: action.metadata.id, agentID: context.agentID,
@@ -123,6 +133,7 @@ public struct WorkspaceConversationCardService: Sendable {
     }
 
     /// A distinct action makes older executors fail closed instead of copying the full list.
+    /// Определяет результат `selectedCookieDomains` по `response`, `transfer`.
     static func selectedCookieDomains(_ response: WorkspaceCardResponse, transfer: WorkspaceCardContent.CookieTransfer) throws -> [String] {
         if response.action == "allow", response.value == nil { return transfer.domains }
         guard response.action == "allow_domains", let raw = response.value,
@@ -132,6 +143,7 @@ public struct WorkspaceConversationCardService: Sendable {
         return domains
     }
 
+    // Проверяет входные данные по `response` и отклоняет неподходящие значения.
     static func validate(_ response: WorkspaceCardResponse, for content: WorkspaceCardContent) throws {
         guard (response.value?.utf8.count ?? 0) <= 48 * 1024 else { throw WorkspaceStorageError.invalidParameters }
         let allowed: Set<String>

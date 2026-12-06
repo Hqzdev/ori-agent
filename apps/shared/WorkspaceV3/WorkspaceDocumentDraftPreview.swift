@@ -1,3 +1,5 @@
+// Показывает черновик документа перед сохранением результата.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
@@ -32,6 +34,7 @@ struct WorkspaceDocumentDraftPreview: View {
         }
     }
 
+    // Формирует предварительный просмотр для показа на экране.
     @ViewBuilder private func pdf(url: URL?, failure: String?) -> some View {
         if let url {
             WorkspacePDFPreview(url: url)
@@ -45,6 +48,7 @@ struct WorkspaceDocumentDraftPreview: View {
         }
     }
 
+    // Отображает черновик.
     private func renderDraft() async {
         url = nil
         failure = nil

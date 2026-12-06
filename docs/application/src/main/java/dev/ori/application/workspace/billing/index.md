@@ -2,7 +2,7 @@
 
 Локальный резерв и фактическое списание модельного расхода.
 
-[Папка исходников](../../../../../../../../../../backend/application/src/main/java/dev/ori/application/workspace/billing) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/application/src/dev/ori/application/workspace/billing) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

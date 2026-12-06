@@ -1,10 +1,14 @@
+// Определяет, какую конфигурацию агента применять при подготовке выполнения.
+
 import OriDomain
 import Foundation
 
 /// A partially replicated profile must wait for its exact revision before generation.
 public struct WorkspaceAgentConfigurationResolver: Sendable {
+    // Создаёт `WorkspaceAgentConfigurationResolver` с исходными настройками.
     public init() {}
 
+    // Определяет данные для `resolve` из `agentID`.
     public func resolve(agentID: UUID?, projection: WorkspaceProjection) throws -> OriV3.AgentConfigurationRevision? {
         guard let agentID else { return nil }
         guard !projection.conflicts.contains(where: {

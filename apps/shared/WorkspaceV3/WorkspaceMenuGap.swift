@@ -1,3 +1,5 @@
+// Даёт общий отступ между группами действий в меню рабочего пространства.
+
 import SwiftUI
 
 struct WorkspaceMenuGap: View {

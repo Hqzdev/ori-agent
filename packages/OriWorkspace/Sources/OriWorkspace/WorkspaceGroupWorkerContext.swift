@@ -1,8 +1,12 @@
+// Готовит данные, которые участник группы получает для своего шага.
+
 import Foundation
 
 /// Workers execute the current plan and discussion, without imitating old chat turns.
 public struct WorkspaceGroupWorkerContext: Sendable {
+    // Создаёт `WorkspaceGroupWorkerContext` с исходными настройками.
     public init() {}
+    // Возвращает сообщения по `prepared`.
     public func messages(prepared: [ChatModelMessage], agentName: String, task: String, attachmentContext: ChatModelMessage? = nil) -> [ChatModelMessage] {
         var result = prepared.filter { $0.role == "system" }
         if let attachmentContext { result.append(attachmentContext) }

@@ -2,7 +2,7 @@
 
 Реализует локальную авторизацию v2: регистрацию, проверку почты, вход, выход и восстановление пароля. Передаёт правила аккаунтов и сессий прикладным сервисам.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/auth/AuthController.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/auth/AuthController.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/auth/AuthController.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/auth/AuthController.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Локальный вход](index.md).
 

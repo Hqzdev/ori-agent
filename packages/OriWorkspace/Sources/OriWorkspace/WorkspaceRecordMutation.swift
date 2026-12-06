@@ -1,7 +1,10 @@
+// Описывает изменение записи для записи в хранилище и репликации.
+
 import OriDomain
 import Foundation
 
 enum WorkspaceCoding {
+    // Формирует JSON для сохранения или передачи.
     static func encode<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -9,6 +12,7 @@ enum WorkspaceCoding {
         return try encoder.encode(value)
     }
 
+    // Читает данные JSON и преобразует их в ожидаемый тип.
     static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -25,7 +29,9 @@ public struct WorkspaceRecordMutation: Sendable {
     let payload: String?
     let searchableContent: String?
 
+    // Создаёт `WorkspaceRecordMutation` с указанными значениями `record`, `expectedVersion`.
     public init<T: OriWorkspaceRecord>(_ record: T, expectedVersion: Int) throws {
+        // Изменение адресовано одной ожидаемой версии и должно продвинуть номер ровно на один.
         guard let workspaceID = record.metadata.workspaceId, expectedVersion >= 0, expectedVersion < Int.max,
               record.metadata.version == expectedVersion + 1 else { throw WorkspaceStorageError.invalidRecord }
         self.kind = T.recordKind
@@ -36,9 +42,12 @@ public struct WorkspaceRecordMutation: Sendable {
         let encoded = try WorkspaceCoding.encode(record)
         guard encoded.count <= 192 * 1024 else { throw WorkspaceStorageError.invalidRecord }
         self.payload = String(decoding: encoded, as: UTF8.self)
+        // Полнотекстовый индекс получает тело сообщения. Сериализованные параметры других
+        // записей туда не попадают.
         self.searchableContent = (record as? OriV3.Message)?.content
     }
 
+    // Создаёт `WorkspaceRecordMutation` из `record`.
     public init<T: OriWorkspaceRecord>(deleting record: T) throws {
         guard let workspaceID = record.metadata.workspaceId, record.metadata.version < Int.max else { throw WorkspaceStorageError.invalidRecord }
         self.kind = T.recordKind
@@ -68,6 +77,7 @@ public struct WorkspaceIdentity: Codable, Equatable, Sendable {
     public let workspaceID: UUID
     public let deviceID: UUID
 
+    // Создаёт `WorkspaceIdentity` с указанными значениями `ownerID`, `workspaceID`, `deviceID`.
     public init(ownerID: UUID, workspaceID: UUID, deviceID: UUID) {
         self.ownerID = ownerID
         self.workspaceID = workspaceID

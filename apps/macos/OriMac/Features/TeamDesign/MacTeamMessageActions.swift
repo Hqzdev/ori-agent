@@ -1,3 +1,5 @@
+// Определяет действия над отдельным сообщением для командной ленты Mac.
+
 import OriDesign
 import SwiftUI
 
@@ -12,6 +14,7 @@ enum MacTeamMessageAction: String, CaseIterable {
         }
     }
 
+    // Выполняет сообщение.
     @MainActor func perform(_ message: MacDemoMessage, in presentation: MacTeamPresentation) {
         switch self {
         case .reply: presentation.reply(to: message)
@@ -31,6 +34,7 @@ struct MacTeamMessageMenu: View {
             selected: selected, perform: { $0.perform(message, in: presentation) }, close: close)
     }
 
+    // Проверяет условие `selected` для `emoji`.
     private func selected(_ emoji: String) -> Bool {
         message.reactions?.contains { $0.authorID == MacDemoReaction.userID && $0.emoji == emoji } == true
     }

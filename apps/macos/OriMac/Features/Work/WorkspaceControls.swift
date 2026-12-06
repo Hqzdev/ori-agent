@@ -1,3 +1,5 @@
+// Выводит доступные команды управления текущим рабочим состоянием.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -82,11 +84,13 @@ struct WorkspaceStatusView: View {
     }
 
     /// «run.plan.approve» → «Run plan approve».
+    /// Определяет результат `describe` по `type`.
     static func describe(_ type: String) -> String {
         let words = type.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: ".", with: " ")
         return words.prefix(1).uppercased() + words.dropFirst()
     }
 
+    // Открывает результат.
     private func openResult(_ receipt: BackendReceipt, command: WorkspaceCommands.Pending) {
         if command.type == "run.create" {
             if command.key == "create-team-run" {

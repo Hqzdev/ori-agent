@@ -1,3 +1,5 @@
+// Представляет один структурный фрагмент истории разговора в интерфейсе Mac.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -15,6 +17,7 @@ struct MacConversationBlockView: View {
         }
     }
 
+    // Формирует `activity` для показа на экране.
     @ViewBuilder private func activity(conversationID: UUID, received: Bool) -> some View {
         if let conversation = store.snapshot.conversations.first(where: { $0.metadata.id == conversationID }),
            let agent = store.snapshot.agents.first(where: { $0.metadata.id == conversation.agentId }) {
@@ -69,6 +72,7 @@ private struct MacAgentQuestionView: View {
             .padding(.bottom, 8)
     }
 
+    // Отправляет текст.
     private func send(_ text: String) {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }

@@ -1,3 +1,5 @@
+// Передаёт очередной запуск расписания исполнителю задач.
+
 import Foundation
 
 public struct WorkspaceScheduleSweep: Sendable {
@@ -9,8 +11,10 @@ public struct WorkspaceScheduleSweep: Sendable {
 public struct WorkspaceScheduleRunner: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceScheduleRunner` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Ставит в очередь данные для `enqueueDueRuns` с учётом `now`.
     @discardableResult public func enqueueDueRuns(now: Date = Date()) async throws -> WorkspaceScheduleSweep {
         let projection = try await repository.projection(identity: identity)
         let calculator = WorkspaceScheduleCalculator()

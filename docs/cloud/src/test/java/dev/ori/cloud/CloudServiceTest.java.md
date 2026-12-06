@@ -2,7 +2,7 @@
 
 Проверяет облачные сценарии с управляемыми часами и тестовыми зависимостями. Включает сессии, привязку и отзыв устройств, relay, снимки, аренду и учёт запросов модели.
 
-[Исходник: `backend/cloud/src/test/java/dev/ori/cloud/CloudServiceTest.java`](../../../../../../../../backend/cloud/src/test/java/dev/ori/cloud/CloudServiceTest.java)
+[Исходник: `backend/cloud/test/dev/ori/cloud/CloudServiceTest.java`](../../../../../../../../backend/cloud/test/dev/ori/cloud/CloudServiceTest.java)
 
 Модуль: [cloud](../../../../../../README.md). Раздел: [Проверки облака](index.md).
 

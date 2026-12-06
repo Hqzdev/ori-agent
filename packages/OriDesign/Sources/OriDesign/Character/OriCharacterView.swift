@@ -1,3 +1,5 @@
+// Отображает персонажа Ori для входного состояния и параметров оформления.
+
 //
 //  OriCharacterView.swift
 //  OriDesign
@@ -40,6 +42,7 @@ public struct OriCharacterView: View {
     ///   - stimulus: latest event for this character; a new `id` triggers a reaction.
     ///   - followsPointer: eyes follow `pointer` while resting.
     ///   - pointer: pointer location in the global coordinate space, if the platform has one.
+    /// Собирает исходные данные для `OriCharacterView`, включая `role`, `state`, `size`.
     public init(role: OriRole = .ori, state: OriState = .idle, size: CGFloat = 40, replay: Int = 0,
                 framing: OriFraming = .stage, behavior: OriBehavior = .subtle, reduceMotion: Bool = false,
                 intro: Bool = false, tappable: Bool = false, stimulus: OriStimulusEvent? = nil,
@@ -127,6 +130,7 @@ public struct OriCharacterView: View {
     }
 
     /// While resting, a nearby pointer pulls his gaze.
+    /// Определяет результат `adjusted` по `pose`, `state`.
     private func adjusted(_ pose: OriPose, state: OriState) -> OriPose {
         guard followsPointer, state == .idle || state == .planning, let point = pointer?() else { return pose }
         let eye = OriDrawing.eyeCenter(in: frame, framing: framing)
@@ -138,6 +142,7 @@ public struct OriCharacterView: View {
         return copy
     }
 
+    // Определяет результат `blink` по `date`.
     private func blink(at date: Date) -> Double {
         guard let start = blinkStarted else { return 1 }
         let elapsed = date.timeIntervalSince(start)
@@ -151,6 +156,7 @@ private struct OriTapReaction: ViewModifier {
     let enabled: Bool
     let action: () -> Void
 
+    // Добавляет к переданному представлению поведение модификатора `OriTapReaction`.
     func body(content: Content) -> some View {
         if enabled { content.contentShape(Rectangle()).onTapGesture(perform: action) } else { content }
     }

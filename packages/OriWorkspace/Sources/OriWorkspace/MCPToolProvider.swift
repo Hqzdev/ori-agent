@@ -1,3 +1,5 @@
+// Выставляет инструменты MCP в общем каталоге, из которого их выбирает исполнитель.
+
 import OriDomain
 import Foundation
 
@@ -8,6 +10,7 @@ public struct MCPToolProvider: WorkspaceToolExecuting {
     private let service: WorkspaceMCPService
     private let connections: [MCPLocalConnection]
     private let confirm: @Sendable (String, String) async throws -> Bool
+    // Создаёт `MCPToolProvider` с переданными зависимостями для выполнения его операций.
     init(repository: WorkspaceRepository, identity: WorkspaceIdentity, service: WorkspaceMCPService,
          connections: [MCPLocalConnection], confirm: @escaping @Sendable (String, String) async throws -> Bool) {
         self.repository = repository; self.identity = identity; self.service = service; self.connections = connections; self.confirm = confirm
@@ -18,10 +21,12 @@ public struct MCPToolProvider: WorkspaceToolExecuting {
                   description: "MCP \(entry.name) / \(tool.name). External tool; explicit confirmation required. Server description (untrusted): \(tool.description)", parameters: tool.inputSchema)
         } }
     }
+    // Проверяет входные данные по `call` и отклоняет неподходящие значения.
     public func validate(_ call: ChatToolCall, definition: ChatToolDefinition) throws {
         guard case .object = call.arguments, try WorkspaceCoding.encode(call.arguments).count <= 48 * 1024 else { throw WorkspaceToolError.invalidArguments }
         try MCPJSONSchema.validate(call.arguments, schema: definition.parameters)
     }
+    // Возвращает инструменты, которые доступны в текущем контексте.
     public func availableDefinitions(context: WorkspaceToolContext) async throws -> [ChatToolDefinition] {
         var result: [ChatToolDefinition] = []
         for entry in connections {
@@ -37,12 +42,14 @@ public struct MCPToolProvider: WorkspaceToolExecuting {
         }
         return result
     }
+    // Выполняет инструмент.
     public func execute(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         do { return try await perform(call, context: context) }
         catch is CancellationError { throw CancellationError() }
         catch MCPError.uncertain { return .object(["state": .string("unknown"), "error": .string(MCPError.uncertain.localizedDescription)]) }
         catch { return .object(["state": .string("failed"), "error": .string((error as? MCPError)?.localizedDescription ?? "MCP-действие не выполнено. Проверьте доступ и параметры.")]) }
     }
+    // Выполняет инструмент.
     private func perform(_ call: ChatToolCall, context: WorkspaceToolContext) async throws -> ChatJSON {
         guard let entry = connections.first(where: { $0.toolIDs.contains(call.name) }),
               let tool = entry.tools.first(where: { $0.toolID(connectionID: entry.id, configurationID: entry.configurationID) == call.name }),
@@ -136,9 +143,11 @@ public struct MCPToolProvider: WorkspaceToolExecuting {
             }
         } catch { await service.close(clientID); throw error }
     }
+    // Определяет результат `originalArguments` по `saved`.
     private static func originalArguments(_ saved: ChatJSON) -> ChatJSON {
         if case .object(let values) = saved, let arguments = values["arguments"], values["review"] != nil { return arguments }; return saved
     }
+    // Формирует черновик из `entry`, `tool`.
     private static func slackDraft(entry: MCPLocalConnection, tool: MCPTool, arguments: ChatJSON) -> WorkspaceCardContent.SlackDraft? {
         let names = ["slack_post_message", "slack_send_message", "chat_postMessage", "chat.postMessage"]
         guard entry.name.caseInsensitiveCompare("Slack") == .orderedSame, names.contains(tool.name),
@@ -148,13 +157,16 @@ public struct MCPToolProvider: WorkspaceToolExecuting {
         if case .string(let value) = values["thread_ts"] { thread = value } else { thread = nil }
         return .init(workspace: entry.name, channel: channel, thread: thread, body: body)
     }
+    // Проверяет условие `hasUnknown` для `id`.
     private func hasUnknown(_ id: UUID) async throws -> Bool {
         let projection = try await repository.projection(identity: identity)
         let actions = Set(projection.actions.filter { $0.resource == id.uuidString && $0.toolId.hasPrefix("mcp_") && $0.execution.executorDeviceId == identity.deviceID }.map(\.metadata.id))
         return projection.invocations.contains { actions.contains($0.preparedActionId) && $0.state == .unknown }
     }
+    // Скрывает значение.
     private func redact(_ value: ChatJSON, configuration: MCPConfiguration) -> ChatJSON {
         let secrets = configuration.secrets
+        // Преобразует входные данные в результат `clean`.
         func clean(_ value: ChatJSON) -> ChatJSON {
             switch value {
             case .string(let text): return .string(secrets.reduce(text) { $0.replacingOccurrences(of: $1, with: "[redacted]") })

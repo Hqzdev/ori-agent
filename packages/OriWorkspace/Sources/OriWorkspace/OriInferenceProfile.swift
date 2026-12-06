@@ -1,3 +1,5 @@
+// Хранит параметры, по которым рантайм выбирает способ обращения к модели.
+
 import Foundation
 
 public enum OriModelTier: String, CaseIterable, Codable, Sendable {
@@ -16,6 +18,7 @@ public enum OriModelTier: String, CaseIterable, Codable, Sendable {
 public enum OriModelEffort: String, CaseIterable, Codable, Sendable {
     case light, medium, high, extra
 
+    // Определяет результат `reviewTokens` по `allowance`.
     func reviewTokens(within allowance: Int) -> Int {
         switch self {
         case .light: 0
@@ -38,6 +41,7 @@ public enum OriModelEffort: String, CaseIterable, Codable, Sendable {
 public struct OriInferenceProfile: Codable, Equatable, Sendable {
     public let tier: OriModelTier
     public let effort: OriModelEffort
+    // Создаёт `OriInferenceProfile` с указанными значениями `tier`, `effort`.
     public init(tier: OriModelTier, effort: OriModelEffort = .medium) {
         self.tier = tier
         self.effort = tier == .mini ? .light : effort
@@ -45,6 +49,7 @@ public struct OriInferenceProfile: Codable, Equatable, Sendable {
 }
 
 public protocol OriSelectableModel: ChatModel {
+    // Определяет результат `selecting` по `tier`.
     func selecting(_ tier: OriModelTier) -> any ChatModel
 }
 
@@ -53,11 +58,13 @@ public struct OriInferenceModel: ChatModel {
     private let base: any ChatModel
     private let effort: OriModelEffort
 
+    // Создаёт `OriInferenceModel` с указанными значениями `provider`, `profile`.
     public init(provider: any OriSelectableModel, profile: OriInferenceProfile) {
         base = provider.selecting(profile.tier)
         effort = profile.tier == .mini ? .light : profile.effort
     }
 
+    // Возвращает поток данных по `request`.
     public func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         let budget = effort.reviewTokens(within: request.maximumOutputTokens)
         guard budget > 0, let user = request.messages.last, user.role == "user",

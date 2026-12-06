@@ -1,3 +1,5 @@
+// Проверяет изменение состава и настроек существующей группы.
+
 import OriDomain
 import Foundation
 import Testing
@@ -10,6 +12,7 @@ private struct GroupEditingFixture {
     let agents: [UUID]
     let groupID: UUID
 
+    // Создаёт `GroupEditingFixture` и подготавливает его начальное состояние.
     init() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         repository = try await workspaceTestRepository(url: directory.appendingPathComponent("db.sqlite"))
@@ -24,6 +27,8 @@ private struct GroupEditingFixture {
     }
 }
 
+// Проверяет историю в сценарии
+// `editingGroupSavesMembersCoordinatorAndTitleTogetherAndKeepsHistory`.
 @Test func editingGroupSavesMembersCoordinatorAndTitleTogetherAndKeepsHistory() async throws {
     let fixture = try await GroupEditingFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }
@@ -48,6 +53,7 @@ private struct GroupEditingFixture {
     #expect(try await reopened.projection(identity: fixture.identity).conversations.first?.agentId == fixture.agents[2])
 }
 
+// Проверяет ожидаемое поведение в сценарии `invalidOrStaleGroupEditsLeaveTheEntireGroupUntouched`.
 @Test func invalidOrStaleGroupEditsLeaveTheEntireGroupUntouched() async throws {
     let fixture = try await GroupEditingFixture()
     defer { cleanupWorkspaceTestStorage(fixture.directory) }

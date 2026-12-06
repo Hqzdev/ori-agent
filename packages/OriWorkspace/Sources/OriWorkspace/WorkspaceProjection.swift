@@ -1,3 +1,5 @@
+// Собирает записи хранилища в набор данных для чтения рабочего пространства.
+
 import OriDomain
 import Foundation
 
@@ -29,5 +31,6 @@ public struct WorkspaceProjection: Codable, Equatable, Sendable {
     public var invocations: [OriV3.ToolInvocation] = []
     public var budgets: [OriV3.BudgetLedger] = []
     public var conflicts: [OriV3.ConflictingRevision] = []
+    // Создаёт `WorkspaceProjection` с исходными настройками.
     public init() {}
 }

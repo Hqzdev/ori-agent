@@ -1,3 +1,5 @@
+// Открывает ссылки из интерфейса iPhone во встроенном браузере.
+
 import SafariServices
 import UIKit
 
@@ -5,6 +7,7 @@ import UIKit
 enum PhoneLinkBrowser {
     private static weak var presentedBrowser: SFSafariViewController?
 
+    // Пытается открыть переданную ссылку и сообщает, удалось ли это.
     static func open(_ url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               url.host?.isEmpty == false, url.user == nil, url.password == nil,
@@ -20,6 +23,7 @@ enum PhoneLinkBrowser {
         return true
     }
 
+    // Закрывает браузер.
     static func dismiss() {
         presentedBrowser?.dismiss(animated: true)
     }

@@ -1,3 +1,5 @@
+// Управляет определениями расписаний и сохранёнными сведениями об их запусках.
+
 import OriDomain
 import Foundation
 
@@ -15,6 +17,7 @@ public struct WorkspaceScheduleDraft: Codable, Equatable, Sendable {
     public var maximumCatchUpRuns: Int
     public var enabled: Bool
 
+    // Собирает исходные данные для `WorkspaceScheduleDraft`, включая `name`, `goal`, `agentID`.
     public init(name: String, goal: String, agentID: UUID, executorDeviceID: UUID, timezone: String,
                 localTime: String, weekdays: [Int], scheduledAt: Date? = nil, skillRevisionID: UUID? = nil,
                 missedRunPolicy: OriV3.MissedRunPolicy = .coalesce, maximumCatchUpRuns: Int = 1, enabled: Bool = true) {
@@ -28,8 +31,10 @@ public struct WorkspaceScheduleDraft: Codable, Equatable, Sendable {
 public struct WorkspaceScheduleService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceScheduleService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Сохраняет идентификатор команды.
     public func save(commandID: UUID, scheduleID: UUID? = nil, expectedVersion: Int = 0,
                      draft: WorkspaceScheduleDraft, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let scheduleID: UUID?; let expectedVersion: Int; let draft: WorkspaceScheduleDraft }
@@ -68,6 +73,7 @@ public struct WorkspaceScheduleService: Sendable {
     }
 
     /// Removing a schedule does not cancel or erase tasks that have already started.
+    /// Удаляет идентификатор команды.
     public func delete(commandID: UUID, scheduleID: UUID, expectedVersion: Int) async throws {
         struct Input: Encodable { let scheduleID: UUID; let expectedVersion: Int }
         let command = try WorkspaceCommand(type: "automation.delete", workspaceID: identity.workspaceID,
@@ -79,16 +85,19 @@ public struct WorkspaceScheduleService: Sendable {
         }
     }
 
+    // Получает результат `fire` через сервис с параметрами `scheduleID`, `scheduledAt`.
     public func fire(scheduleID: UUID, scheduledAt: Date, expectedVersion: Int? = nil, now: Date = Date()) async throws -> UUID {
         let id = WorkspaceLogicalID.make(kind: "AutomationRun", workspaceID: identity.workspaceID,
             parts: [scheduleID.uuidString, ISO8601DateFormatter().string(from: scheduledAt)])
         return try await enqueue(commandID: id, scheduleID: scheduleID, scheduledAt: scheduledAt, expectedVersion: expectedVersion, now: now)
     }
 
+    // Запускает данные для `runManually` с учётом `commandID`.
     public func runManually(commandID: UUID, scheduleID: UUID, now: Date = Date()) async throws -> UUID {
         try await enqueue(commandID: commandID, scheduleID: scheduleID, scheduledAt: nil, now: now)
     }
 
+    // Ставит в очередь идентификатор команды.
     private func enqueue(commandID: UUID, scheduleID: UUID, scheduledAt: Date?, expectedVersion: Int? = nil, now: Date) async throws -> UUID {
         struct Input: Encodable { let scheduleID: UUID; let scheduledAt: Date? }
         let command = try WorkspaceCommand(type: scheduledAt == nil ? "automation.run.manual" : "automation.fire",

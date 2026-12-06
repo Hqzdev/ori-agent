@@ -1,3 +1,5 @@
+// Готовит историю операций группы для продолжения работы.
+
 import OriDomain
 import Foundation
 
@@ -5,6 +7,8 @@ import Foundation
 public struct WorkspaceGroupOperationHistory: Sendable {
     private let results: [String: ChatJSON]
     private let unknown: Set<String>
+    // Создаёт `WorkspaceGroupOperationHistory` с указанными значениями `sourceID`,
+    // `configurationID`, `projection`.
     public init(sourceID: UUID, configurationID: UUID, projection: WorkspaceProjection) throws {
         var results: [String: ChatJSON] = [:], unknown: Set<String> = []
         for step in projection.modelSteps where step.sourceMessageId == sourceID && step.configurationId == configurationID {
@@ -22,16 +26,20 @@ public struct WorkspaceGroupOperationHistory: Sendable {
         }
         self.results = results; self.unknown = unknown
     }
+    // Возвращает результат при наличии данных.
     public func result(for call: ChatToolCall) throws -> ChatJSON? {
         let key = try Self.key(call)
         guard !unknown.contains(key) else { throw WorkspaceTaskExecutionError.uncertainToolResult }
         return results[key]
     }
+    // Проверяет условие `isUnknown` для `value`.
     private static func isUnknown(_ value: ChatJSON) -> Bool {
         if case .object(let fields) = value, case .string(let state) = fields["state"] { return ["unknown", "waiting_approval", "running"].contains(state) }
         return false
     }
+    // Возвращает ключ по `call`.
     private static func key(_ call: ChatToolCall) throws -> String { call.name + ":" + String(decoding: try WorkspaceCoding.encode(call.arguments), as: UTF8.self) }
+    // Проверяет условие `isWrite` для `name`.
     private static func isWrite(_ name: String) -> Bool {
         WorkspaceNativeCatalog.writes(name) || name.hasPrefix("mcp_") || name == "document_create" || name.hasPrefix("apple_") && ["create", "update", "delete", "send", "reply", "move", "run"].contains(String(name.split(separator: "_").last ?? ""))
     }

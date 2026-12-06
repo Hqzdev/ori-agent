@@ -94,6 +94,8 @@ Ori uses the existing app and widget IDs, account callbacks, browser sessions, a
 
 ## Repository guide
 
+В Ori можно общаться с агентами, поручать им задачи и открывать результаты на Mac, iPhone и в веб-интерфейсе. Код приложений, сервера и сайта лежит в отдельных папках, а общие форматы обмена собраны в contracts.
+
 | Path | What lives there |
 | --- | --- |
 | [`apps/macos/`](apps/macos/), [`apps/ios/`](apps/ios/), [`apps/shared/`](apps/shared/) | SwiftUI clients and shared Apple interface. |

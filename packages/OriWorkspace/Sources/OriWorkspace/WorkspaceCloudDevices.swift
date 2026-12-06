@@ -1,3 +1,5 @@
+// Вызывает облачный API для регистрации, сопряжения и управления устройствами.
+
 import CryptoKit
 import Foundation
 
@@ -60,11 +62,13 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
     private var trusted: [UUID: WorkspaceDevicePublicKeys] = [:]
     private var pendingTrust: Task<Void, Error>?
 
+    // Создаёт `WorkspaceCloudDevices` с переданными зависимостями для выполнения его операций.
     public init(http: WorkspaceCloudHTTP, session: WorkspaceCloudSession, keys: WorkspaceDeviceKeys,
                 credentials: any WorkspaceCredentialStore, identity: WorkspaceIdentity) {
         self.http = http; self.session = session; self.keys = keys; self.credentials = credentials; self.identity = identity
         self.trustName = "device-trust-v2:" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString
     }
+    // Восстанавливает результат операции `restoreTrust`.
     public func restoreTrust() async throws {
         if let data = try await credentials.read(trustName) {
             let saved = try JSONDecoder().decode([UUID: WorkspaceDevicePublicKeys].self, from: data)
@@ -75,11 +79,13 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
             trusted = saved
         }
     }
+    // Получает результат `signingKey` через сервис с параметрами `deviceID`, `sequence`.
     public func signingKey(for deviceID: UUID, sequence: Int64) async throws -> Data {
         if let pendingTrust { try await pendingTrust.value }
         guard sequence >= 0, let value = trusted[deviceID] else { throw WorkspaceSyncError.invalidSignature }
         return value.signingKey
     }
+    // Настраивает для первого запуска имя.
     public func bootstrap(name: String, kind: String) async throws {
         let current = try await account()
         guard current.bootstrapAllowed == true || current.deviceID == identity.deviceID else { throw WorkspaceStorageError.permissionDenied }
@@ -103,6 +109,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         try await remember([identity.deviceID: publicKeys])
         _ = try await session.refreshDeviceBinding()
     }
+    // Привязывает результат операции `bindExistingSession`.
     public func bindExistingSession() async throws {
         let current = try await account()
         struct Challenge: Decodable, Sendable { let nonce: String; let expiresAt: String }
@@ -114,6 +121,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         try await remember([identity.deviceID: keys.publicKeys()])
         _ = try await session.refreshDeviceBinding()
     }
+    // Создаёт результат операции `createInvite`.
     public func createInvite() async throws -> WorkspacePairingInvite {
         _ = try await account()
         let invite = try await http.request(WorkspacePairingInvite.self, method: "POST", path: ["v1", "devices", "pairings"], accessToken: session.accessToken())
@@ -122,6 +130,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
               try await keys.publicKeys().encryptionKey == invite.initiatorEncryptionKey else { throw WorkspaceSyncError.identityMismatch }
         return invite
     }
+    // Запрашивает право на устройства.
     public func claim(_ invite: WorkspacePairingInvite, name: String, kind: String) async throws -> WorkspacePairingStatus {
         _ = try await account()
         try validate(invite)
@@ -134,12 +143,14 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         return try await http.request(WorkspacePairingStatus.self, method: "POST", path: ["v1", "devices", "pairings", "claim"],
             body: JSONEncoder().encode(Claim(pairingID: invite.id, secret: invite.secret, device: registration)), accessToken: session.accessToken())
     }
+    // Проверяет устройства.
     public func inspect(_ invite: WorkspacePairingInvite) async throws -> WorkspacePairingStatus {
         try validate(invite, requireUnexpired: false)
         guard invite.initiatorID == identity.deviceID else { throw WorkspaceSyncError.identityMismatch }
         return try await http.request(WorkspacePairingStatus.self, method: "GET", path: ["v1", "devices", "pairings", invite.id.uuidString], accessToken: session.accessToken())
     }
     /// The UI supplies the code the owner explicitly confirmed after comparing both device displays.
+    /// Подтверждает устройства.
     public func approve(_ invite: WorkspacePairingInvite, candidateID: UUID, confirmedCode: String) async throws {
         let status = try await inspect(invite)
         guard ["WAITING_CONFIRMATION", "APPROVED"].contains(status.state), let candidate = status.candidate, candidate.id == candidateID,
@@ -166,6 +177,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         guard result.deviceID == candidateID, result.wrappedKeys == preparation.wrappedKeys, result.signature == preparation.signature else { throw WorkspaceSyncError.invalidSignature }
         try await remember([candidateID: WorkspaceDevicePublicKeys(signingKey: candidate.signingKey, encryptionKey: candidate.encryptionKey)])
     }
+    // Завершает сопряжение устройств.
     public func finishPairing(_ invite: WorkspacePairingInvite) async throws {
         try validate(invite, requireUnexpired: false)
         let result = try await http.request(PairingApproval.self, method: "GET", path: ["v1", "devices", "pairings", invite.id.uuidString, "result"], accessToken: session.accessToken())
@@ -179,6 +191,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         try await remember([identity.deviceID: publicKeys, invite.initiatorID: WorkspaceDevicePublicKeys(signingKey: invite.initiatorSigningKey, encryptionKey: invite.initiatorEncryptionKey)])
         _ = try await session.refreshDeviceBinding()
     }
+    // Определяет результат `confirmationCode` по `invite`, `candidate`.
     public nonisolated func confirmationCode(invite: WorkspacePairingInvite, candidate: WorkspaceCloudDevice) -> String {
         let bytes = Data("BLOT-PAIR-CODE-1:".utf8) + Data(invite.workspaceID.uuidString.utf8) + Data(invite.id.uuidString.utf8) + Data(invite.secret.utf8) +
             invite.initiatorSigningKey + invite.initiatorEncryptionKey +
@@ -187,10 +200,12 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         let number = (UInt32(digest[0]) << 24) | (UInt32(digest[1]) << 16) | (UInt32(digest[2]) << 8) | UInt32(digest[3])
         return String(format: "%06u", number % 1_000_000)
     }
+    // Получает результат `candidateForConfirmation` через сервис с параметрами `name`, `kind`.
     public func candidateForConfirmation(name: String, kind: String) async throws -> WorkspaceCloudDevice {
         let value = try await keys.publicKeys()
         return WorkspaceCloudDevice(id: identity.deviceID, name: name, kind: kind, signingKey: value.signingKey, encryptionKey: value.encryptionKey, revoked: false, certificate: nil)
     }
+    // Обновляет работу `WorkspaceCloudDevices`.
     public func refreshDeviceTrust() async throws -> [WorkspaceCloudDevice] {
         if let pendingTrust { try await pendingTrust.value }
         let devices = try await http.request([WorkspaceCloudDevice].self, method: "GET", path: ["v1", "devices"], accessToken: session.accessToken())
@@ -219,11 +234,13 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         return devices
     }
 
+    // Возвращает аккаунт.
     private func account() async throws -> WorkspaceCloudTokens {
         guard let current = await session.current(), current.workspaceID == identity.workspaceID,
               current.ownerID == identity.ownerID else { throw WorkspaceSyncError.identityMismatch }
         return current
     }
+    // Проверяет входные данные по `invite` и отклоняет неподходящие значения.
     private func validate(_ invite: WorkspacePairingInvite, requireUnexpired: Bool = true) throws {
         let formatter = ISO8601DateFormatter(); formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         guard invite.workspaceID == identity.workspaceID, invite.secret.utf8.count == 43,
@@ -233,6 +250,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         _ = try P256.Signing.PublicKey(x963Representation: invite.initiatorSigningKey)
         _ = try P256.KeyAgreement.PublicKey(x963Representation: invite.initiatorEncryptionKey)
     }
+    // Обрабатывает `remember` с данными `values`.
     private func remember(_ values: [UUID: WorkspaceDevicePublicKeys]) async throws {
         let previous = pendingTrust
         let worker = Task {
@@ -242,6 +260,7 @@ public actor WorkspaceCloudDevices: WorkspaceDeviceTrust {
         pendingTrust = worker
         try await worker.value
     }
+    // Сохраняет данные для `persistTrust` с учётом `values`.
     private func persistTrust(_ values: [UUID: WorkspaceDevicePublicKeys]) async throws {
         for (id, key) in values {
             if let old = trusted[id], old != key { throw WorkspaceSyncError.invalidSignature }
@@ -281,6 +300,7 @@ extension WorkspaceCloudDevices {
         let signature: Data
     }
 
+    // Отзывает идентификатор команды.
     public func revoke(commandID: UUID, deviceID: UUID) async throws -> RevocationResult {
         guard deviceID != identity.deviceID else { throw WorkspaceStorageError.permissionDenied }
         let pendingName = trustName + ":revocation:" + commandID.uuidString
@@ -309,6 +329,7 @@ extension WorkspaceCloudDevices {
         return result
     }
 
+    // Проверяет условие `receiveKeyRotations`.
     public func receiveKeyRotations() async throws -> Bool {
         let current = try await keys.currentEpoch()
         let grants = try await http.request([KeyGrant].self, method: "GET", path: ["v1", "devices", "keys"],
@@ -332,6 +353,7 @@ extension WorkspaceCloudDevices {
         return epoch != current
     }
 
+    // Определяет результат `rotationValues` по `epoch`, `grants`.
     private nonisolated static func rotationValues(epoch: Int64, grants: [String: Data]) throws -> [Data] {
         guard grants.count <= 16 else { throw WorkspaceSyncError.invalidChange }
         var values = [WorkspaceDeviceKeys.integer(epoch)]

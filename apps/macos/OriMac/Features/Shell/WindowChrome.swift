@@ -1,3 +1,5 @@
+// Связывает оформление системного окна Mac с содержимым оболочки.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -5,14 +7,18 @@ import SwiftUI
 /// SwiftUI owns the header. This bridge styles the frame and positions native buttons.
 struct WindowChrome: NSViewRepresentable {
     @Environment(AppState.self) private var app
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> ChromeAnchor {
         let view = ChromeAnchor(); view.state = app; return view
     }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: ChromeAnchor, context: Context) { view.state = app; view.configure() }
 
     final class ChromeAnchor: NSView {
         var state: AppState?
+        // Выполняет действие `viewDidMoveToWindow` в `ChromeAnchor`.
         override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); configure() }
+        // Настраивает результат операции `configure`.
         func configure() {
             guard let window, let state else { return }
             window.title = state.shellTitle

@@ -1,3 +1,5 @@
+// Хранит записи, полученные в ходе репликации рабочего пространства.
+
 import OriDomain
 import CryptoKit
 import CSQLite
@@ -9,8 +11,10 @@ final class WorkspaceReplicaStore {
     private let index: WorkspaceRecordIndex
     private static let cloudKinds: Set<String> = ["Account", "Device", "TrustedPair", "Workspace", "ExecutionLease", "SyncCursor", "ReplicationCheckpoint", "RecordChange"]
 
+    // Создаёт `WorkspaceReplicaStore` с переданными зависимостями для выполнения его операций.
     init(database: SQLiteDatabase) { self.database = database; self.index = WorkspaceRecordIndex(database: database) }
 
+    // Возвращает результат `clock` для текущего состояния `WorkspaceReplicaStore`.
     func clock() throws -> WorkspaceVersionVector {
         var result = WorkspaceVersionVector()
         for (id, sequence) in try database.query("SELECT origin, sequence FROM replica_clock", row: { (SQLiteDatabase.text($0, 0), sqlite3_column_int64($0, 1)) }) {
@@ -20,6 +24,7 @@ final class WorkspaceReplicaStore {
         return result
     }
 
+    // Записывает данные для `recordLocal` с учётом `mutation`.
     func recordLocal(_ mutation: WorkspaceRecordMutation, changeID: UUID, sequence: Int64, previousPayload: String?, coalescing: Bool = false) throws {
         guard let json = try database.query("SELECT value FROM local_settings WHERE key = 'identity'", row: { SQLiteDatabase.text($0, 0) }).first else {
             throw WorkspaceSyncError.identityMismatch
@@ -47,6 +52,7 @@ final class WorkspaceReplicaStore {
         try advanceClock(identity.deviceID, to: sequence)
     }
 
+    // Применяет изменение.
     func apply(_ change: WorkspaceSyncChange, identity: WorkspaceIdentity) throws {
         guard change.workspaceID == identity.workspaceID, change.ownerID == identity.ownerID, change.sequence > 0,
               change.version > 0, change.vector.sequence(for: change.originDeviceID) == change.sequence,
@@ -78,6 +84,7 @@ final class WorkspaceReplicaStore {
             [.text(change.changeID.uuidString), .text(change.originDeviceID.uuidString), .integer(change.sequence), .text(digest)])
     }
 
+    // Возвращает снимок состояния по `identity`.
     func snapshot(identity: WorkspaceIdentity, cursor: Int64) throws -> WorkspaceReplicaSnapshot {
         let records = try database.query("SELECT kind, id FROM records WHERE workspace_id = ?", [.text(identity.workspaceID.uuidString)]) { row in
             (SQLiteDatabase.text(row, 0), SQLiteDatabase.text(row, 1))
@@ -89,6 +96,7 @@ final class WorkspaceReplicaStore {
             watermark: try clock(), relayCursor: cursor, records: records, messagePins: try WorkspaceMessagePinStore(database: database).states(), conversationCards: try WorkspaceCardSnapshotStore(database: database).records(identity: identity))
     }
 
+    // Устанавливает снимок состояния.
     func install(_ snapshot: WorkspaceReplicaSnapshot, identity: WorkspaceIdentity) throws {
         guard snapshot.workspaceID == identity.workspaceID, snapshot.ownerID == identity.ownerID, snapshot.relayCursor >= 0,
               Set(snapshot.records.map { $0.kind + ":" + $0.recordID.uuidString }).count == snapshot.records.count else { throw WorkspaceSyncError.invalidSnapshot }
@@ -109,6 +117,7 @@ final class WorkspaceReplicaStore {
         else if stored == nil && ownSequence > 0 { try database.execute("INSERT INTO sqlite_sequence(name, seq) VALUES ('outbox', ?)", [.integer(ownSequence)]) }
     }
 
+    // Объединяет данные для `merge` с учётом `incoming`.
     private func merge(_ incoming: WorkspaceReplicaRecord, identity: WorkspaceIdentity) throws {
         guard !Self.cloudKinds.contains(incoming.kind), WorkspaceRecordCodec.supportedKinds.contains(incoming.kind), incoming.version > 0, incoming.sequence > 0,
               incoming.vector.sequence(for: incoming.origin) >= incoming.sequence,
@@ -190,6 +199,7 @@ final class WorkspaceReplicaStore {
             deleted: false, vector: vector, fields: fields, origin: winner.origin, sequence: winner.sequence), identity: identity)
     }
 
+    // Сохраняет запись.
     private func persist(_ record: WorkspaceReplicaRecord, identity: WorkspaceIdentity) throws {
         let decoded = try record.payload.map { try WorkspaceRecordCodec.decode(kind: record.kind, payload: $0) }
         let payload: SQLiteDatabase.Value = decoded.map { .text($0.payload) } ?? .null
@@ -199,6 +209,7 @@ final class WorkspaceReplicaStore {
         try saveState(record)
     }
 
+    // Возвращает состояние при наличии данных.
     private func state(kind: String, id: UUID) throws -> WorkspaceReplicaRecord? {
         try database.query("SELECT r.version, r.payload, r.deleted, s.vector, s.fields, s.origin, s.sequence FROM records r JOIN replica_records s ON s.kind = r.kind AND s.id = r.id WHERE r.kind = ? AND r.id = ?",
             [.text(kind), .text(id.uuidString)]) { row in
@@ -211,12 +222,14 @@ final class WorkspaceReplicaStore {
             }.first
     }
 
+    // Сохраняет состояние.
     private func saveState(_ record: WorkspaceReplicaRecord) throws {
         try database.execute("INSERT INTO replica_records(kind, id, vector, fields, origin, sequence) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET vector = excluded.vector, fields = excluded.fields, origin = excluded.origin, sequence = excluded.sequence",
             [.text(record.kind), .text(record.recordID.uuidString), .text(try jsonString(record.vector)), .text(try jsonString(record.fields)),
              .text(record.origin.uuidString), .integer(record.sequence)])
     }
 
+    // Сохраняет данные для `saveConflict` с учётом `record`.
     private func saveConflict(_ record: WorkspaceReplicaRecord, identity: WorkspaceIdentity) throws {
         guard let payload = record.payload else { return }
         let hash = SHA256.hash(data: Data(payload.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -235,24 +248,30 @@ final class WorkspaceReplicaStore {
         }
     }
 
+    // Продвигает данные для `advanceClock` с учётом `origin`.
     private func advanceClock(_ origin: UUID, to sequence: Int64) throws {
         try database.execute("INSERT INTO replica_clock(origin, sequence) VALUES (?, ?) ON CONFLICT(origin) DO UPDATE SET sequence = MAX(sequence, excluded.sequence)",
             [.text(origin.uuidString.lowercased()), .integer(sequence)])
     }
+    // Определяет результат `stamp` по `record`.
     private func stamp(_ record: WorkspaceReplicaRecord) -> WorkspaceFieldStamp { .init(vector: record.vector, origin: record.origin, sequence: record.sequence) }
+    // Копирует запись.
     private func copy(_ record: WorkspaceReplicaRecord, vector: WorkspaceVersionVector) -> WorkspaceReplicaRecord {
         .init(kind: record.kind, recordID: record.recordID, version: record.version, payload: record.payload, deleted: record.deleted,
             vector: vector, fields: record.fields, origin: record.origin, sequence: record.sequence)
     }
+    // Проверяет условие `removed` для `kind`.
     private static func removed(kind: String, object: [String: Any]) -> Bool {
         if kind == "ApprovalGrant", object["operationClass"] as? String == WorkspaceSkillAccess.operation { return object["revoked"] as? Bool == true }
         if kind == "MemoryEntry" { return object["state"] as? String == "DELETED" }
         if kind == "ContextSummary" { return object["valid"] as? Bool == false }
         return object["removed"] as? Bool == true
     }
+    // Проверяет условие `sameContent` для `lhs`.
     private static func sameContent(_ lhs: [String: Any], _ rhs: [String: Any]) -> Bool {
         var left = lhs; var right = rhs; left["metadata"] = nil; right["metadata"] = nil
         return JSONFields.equal(left, right)
     }
+    // Определяет результат `jsonString` по `value`.
     private func jsonString<T: Encodable>(_ value: T) throws -> String { String(decoding: try WorkspaceCoding.encode(value), as: UTF8.self) }
 }

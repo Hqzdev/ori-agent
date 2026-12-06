@@ -1,3 +1,5 @@
+// Ограничивает файловые операции областью, которую получил исполнитель.
+
 #if os(macOS)
 import CryptoKit
 import Darwin
@@ -6,18 +8,22 @@ import Foundation
 /// Directory descriptors keep structured file tools inside their root, including across symlink changes.
 struct NativeScopedFiles {
     private let descriptor: Int32
+    // Создаёт `NativeScopedFiles` из `root`.
     init(root: URL) throws {
         guard root.standardizedFileURL.path == root.standardizedFileURL.resolvingSymlinksInPath().path else { throw NativeExecutionError.accessDenied }
         descriptor = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard descriptor >= 0 else { throw NativeExecutionError.accessDenied }
     }
+    // Закрывает работу `NativeScopedFiles`.
     func closeRoot() { close(descriptor) }
+    // Отбирает подходящие элементы для `components`.
     private func components(_ path: String) throws -> [String] {
         guard !path.hasPrefix("/"), !path.contains("\0"), path.utf8.count <= 4096 else { throw NativeExecutionError.accessDenied }
         let parts = path.split(separator: "/").map(String.init).filter { $0 != "." }
         guard !parts.contains(".."), !parts.contains(".git") else { throw NativeExecutionError.accessDenied }
         return parts
     }
+    // Возвращает папку по `parts`.
     private func directory(_ parts: [String], create: Bool) throws -> Int32 {
         var current = dup(descriptor)
         guard current >= 0 else { throw NativeExecutionError.unavailable }
@@ -31,11 +37,13 @@ struct NativeScopedFiles {
             return current
         } catch { close(current); throw error }
     }
+    // Обрабатывает `mkdir` с данными `path`.
     func mkdir(_ path: String) throws {
         let parts = try components(path)
         guard !parts.isEmpty else { throw NativeExecutionError.invalidRequest }
         close(try directory(parts, create: true))
     }
+    // Перечисляет путь.
     func list(_ path: String) throws -> ChatJSON {
         let fd = try directory(components(path), create: false)
         guard let stream = fdopendir(fd) else { close(fd); throw NativeExecutionError.accessDenied }
@@ -55,6 +63,7 @@ struct NativeScopedFiles {
         }
         return .object(["entries": .array(items), "truncated": .bool(inspected > 200)])
     }
+    // Читает путь.
     func read(_ path: String, maximum: Int = 1_048_576) throws -> Data {
         let parts = try components(path)
         guard let name = parts.last else { throw NativeExecutionError.invalidRequest }
@@ -68,6 +77,7 @@ struct NativeScopedFiles {
         let data = try handle.read(upToCount: maximum + 1) ?? Data()
         guard data.count <= maximum else { throw NativeExecutionError.invalidRequest }; return data
     }
+    // Записывает путь.
     func write(_ path: String, data: Data, expected: String, maximum: Int = 48 * 1024) throws -> String {
         guard data.count <= maximum else { throw NativeExecutionError.invalidRequest }
         let parts = try components(path)
@@ -92,12 +102,14 @@ struct NativeScopedFiles {
         guard renameatx_np(parent, temporary, parent, name, flags) == 0 else { throw NativeExecutionError.changed }
         return Self.hash(data)
     }
+    // Удаляет путь.
     func remove(_ path: String) throws {
         let parts = try components(path)
         guard let name = parts.last else { throw NativeExecutionError.invalidRequest }
         let parent = try directory(Array(parts.dropLast()), create: false); defer { close(parent) }
         guard unlinkat(parent, name, 0) == 0 || errno == ENOENT else { throw NativeExecutionError.accessDenied }
     }
+    // Хеширует данные.
     static func hash(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 }
 #endif

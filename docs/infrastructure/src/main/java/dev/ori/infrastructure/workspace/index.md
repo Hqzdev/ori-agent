@@ -2,7 +2,7 @@
 
 Кодирование JSON и блокировка установки.
 
-[Папка исходников](../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace) · [Оглавление модуля](../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace) · [Оглавление модуля](../../../../../../../README.md)
 
 ## Файлы
 

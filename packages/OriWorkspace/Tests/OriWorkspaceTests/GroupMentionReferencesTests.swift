@@ -1,8 +1,12 @@
+// Проверяет разрешение ссылок на участников по упоминаниям в сообщении.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет ожидаемое поведение в сценарии
+// `displayedAgentReferencesRespectNamesUnicodeBoundariesAndExplicitRouting`.
 @Test func displayedAgentReferencesRespectNamesUnicodeBoundariesAndExplicitRouting() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }
@@ -31,6 +35,8 @@ import Testing
     try await repository.close()
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `displayedSkillReferencesUseCompleteKnownTitlesAndShareAgentOverlapRules`.
 @Test func displayedSkillReferencesUseCompleteKnownTitlesAndShareAgentOverlapRules() throws {
     let skill = UUID(), shortSkill = UUID(), agent = UUID()
     let text = "CEO применит Анализ продаж и @Проверка писем. Анализ продажности не совпадает."

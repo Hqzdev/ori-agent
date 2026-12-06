@@ -1,3 +1,5 @@
+// Выбирает содержимое экрана iPhone для маршрута рабочего пространства.
+
 import OriDesign
 import SwiftUI
 
@@ -5,6 +7,7 @@ struct PhoneWorkspaceScreen: View {
     let route: WorkspaceRoute
     @Environment(WorkspaceStore.self) private var store
 
+    // Проверяет условие `usesFloatingControls` для `route`.
     static func usesFloatingControls(_ route: WorkspaceRoute) -> Bool {
         [.welcome, .signIn, .createAccount, .firstAgent, .createAgent, .editAgent, .chats, .archivedChats, .chat, .agents, .connections, .search, .newChat, .settings].contains(route)
     }

@@ -1,3 +1,5 @@
+// Хранит подписи, используемые на экранах настроек iPhone.
+
 import Foundation
 
 enum PhoneSettingsCopy {

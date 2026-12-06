@@ -36,7 +36,7 @@
 
 ## Бэкенд по файлам
 
-Папки ниже повторяют структуру `backend/`. Например, описание `backend/cloud/src/main/java/dev/ori/cloud/storage/CloudDatabase.java` лежит в [`docs/cloud/src/main/java/dev/ori/cloud/storage/CloudDatabase.java.md`](cloud/src/main/java/dev/ori/cloud/storage/CloudDatabase.java.md). На каждой странице есть назначение файла и ссылка на исходник.
+Папки ниже сгруппированы по модулям `backend/` и пакетам Java. Например, описание `backend/cloud/src/dev/ori/cloud/storage/CloudDatabase.java` лежит в [`docs/cloud/src/main/java/dev/ori/cloud/storage/CloudDatabase.java.md`](cloud/src/main/java/dev/ori/cloud/storage/CloudDatabase.java.md). На каждой странице есть назначение файла и ссылка на исходник.
 
 | Папка | За что отвечает |
 | --- | --- |

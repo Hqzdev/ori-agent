@@ -2,7 +2,7 @@
 
 Снимок плана v2 с шагами, формализованными требованиями, связями покрытия, версией требований и признаком утверждения.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/planning/PlanData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/planning/PlanData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/planning/PlanData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/planning/PlanData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель плана v2](index.md).
 

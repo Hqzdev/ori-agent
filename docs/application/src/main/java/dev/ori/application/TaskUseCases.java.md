@@ -2,6 +2,6 @@
 
 Создаёт и перечисляет задачи раннего API. Проверяет принадлежность задач и зависимостей корректному проекту и запуску.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/TaskUseCases.java`](../../../../../../../../backend/application/src/main/java/dev/ori/application/TaskUseCases.java)
+[Исходник: `backend/application/src/dev/ori/application/TaskUseCases.java`](../../../../../../../../backend/application/src/dev/ori/application/TaskUseCases.java)
 
 Модуль: [application](../../../../../../README.md). Раздел: [Фасад раннего API](index.md).

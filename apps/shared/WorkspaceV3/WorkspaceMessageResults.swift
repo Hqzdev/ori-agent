@@ -1,3 +1,5 @@
+// Показывает открываемые результаты, связанные с сообщением агента.
+
 import OriDesign
 import OriDomain
 import OriWorkspace

@@ -1,3 +1,5 @@
+// Позволяет выбрать навык для просмотра или редактирования.
+
 import OriAPI
 import OriDesign
 import SwiftUI
@@ -34,6 +36,7 @@ struct SkillsSidebar: View {
         .sheet(isPresented: $creating) { SkillEditorView() }
     }
 
+    // Формирует `section` для показа на экране.
     @ViewBuilder private func section(_ title: String, _ items: [WorkspaceRow], selection: LibrarySelection) -> some View {
         if !items.isEmpty {
             SectionLabel(title: title)
@@ -50,6 +53,7 @@ struct SkillsSidebar: View {
         }
     }
 
+    // Подбирает подзаголовок для отображения с учётом `row`.
     private func subtitle(_ row: WorkspaceRow) -> String {
         let scope = row.projectId.flatMap { app.workspace.find("PROJECT", $0)?.data.text("name") } ?? "All projects"
         return "v\(row.version) · " + scope

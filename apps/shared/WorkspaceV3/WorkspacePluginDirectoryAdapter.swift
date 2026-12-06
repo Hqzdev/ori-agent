@@ -1,15 +1,21 @@
+// Подключает каталог и команды плагинов к локальному сервису и сервису аккаунта.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
 import Foundation
 
 @MainActor protocol WorkspacePluginProviding {
+    // Возвращает `pluginDirectory` для `WorkspacePluginProviding`.
     func pluginDirectory() async throws -> any WorkspacePluginDirectory
 }
 
 @MainActor final class WorkspacePluginDirectoryAdapter: WorkspacePluginDirectory {
     private let workspace: LocalWorkspaceService
+    // Создаёт `WorkspacePluginDirectoryAdapter` с переданными зависимостями для выполнения его
+    // операций.
     init(workspace: LocalWorkspaceService) { self.workspace = workspace }
+    // Возвращает плагины.
     func plugins() async throws -> [WorkspacePluginDescriptor] {
         PluginCatalog.all.map { plugin in
             let available = plugin.appleID?.available ?? (WorkspaceGooglePlugin(rawValue: plugin.id) != nil
@@ -17,6 +23,7 @@ import Foundation
             return .init(id: plugin.id, name: plugin.name, summary: plugin.summary, available: available)
         }
     }
+    // Проверяет условие `isConnected` для `pluginID`.
     func isConnected(pluginID: String, agentID: UUID) async throws -> Bool {
         guard let plugin = PluginCatalog.all.first(where: { $0.id == pluginID }) else { return false }
         let identity = try await workspace.context()
@@ -53,9 +60,11 @@ import Foundation
 }
 
 extension LocalWorkspaceService: WorkspacePluginProviding {
+    // Возвращает `pluginDirectory` для `LocalWorkspaceService`.
     func pluginDirectory() async throws -> any WorkspacePluginDirectory { WorkspacePluginDirectoryAdapter(workspace: self) }
 }
 extension WorkspaceAccountApplicationService: WorkspacePluginProviding {
+    // Получает результат `pluginDirectory` через сервис.
     func pluginDirectory() async throws -> any WorkspacePluginDirectory {
         guard let service = workspaceCommands as? any WorkspacePluginProviding else { throw WorkspaceServiceError.unavailable }
         return try await service.pluginDirectory()

@@ -1,3 +1,5 @@
+// Отображает выбранную вкладку и её переход при смене раздела.
+
 import OriDesign
 import SwiftUI
 import UIKit
@@ -5,6 +7,7 @@ import UIKit
 struct PhoneTabSelectionBounds: PreferenceKey {
     static var defaultValue: Anchor<CGRect>? { nil }
 
+    // Сворачивает значение.
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         if let next = nextValue() { value = next }
     }
@@ -16,8 +19,10 @@ struct PhoneTabSelectionIndicator: UIViewRepresentable {
     let color: Color
     let reduceMotion: Bool
 
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeUIView(context: Context) -> Track { Track() }
 
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateUIView(_ track: Track, context: Context) {
         track.move(to: target, color: UIColor(color), reduceMotion: reduceMotion)
     }
@@ -25,6 +30,7 @@ struct PhoneTabSelectionIndicator: UIViewRepresentable {
     final class Track: UIView {
         let capsule = UIView()
 
+        // Создаёт `Track` из `frame`.
         override init(frame: CGRect) {
             super.init(frame: frame)
             isUserInteractionEnabled = false
@@ -32,9 +38,11 @@ struct PhoneTabSelectionIndicator: UIViewRepresentable {
             addSubview(capsule)
         }
 
+        // Создаёт `Track` из `coder`.
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError() }
 
+        // Перемещает данные для `move` с учётом `target`.
         func move(to target: CGRect, color: UIColor, reduceMotion: Bool) {
             capsule.backgroundColor = color
             capsule.layer.cornerRadius = target.height / 2

@@ -1,8 +1,11 @@
+// Разбирает упоминания агентов для назначения участника групповому запросу.
+
 import OriDomain
 import Foundation
 
 public enum WorkspaceGroupMentions {
     /// A name referenced inside a result is not a request for another agent to run again.
+    /// Отбирает подходящие элементы для `recipients`.
     public static func recipients(_ text: String, mentions: [OriV3.MessageMention]) -> Set<UUID> {
         let value = text as NSString
         return Set(mentions.filter { mention in
@@ -11,6 +14,7 @@ public enum WorkspaceGroupMentions {
             return (prefix.components(separatedBy: .newlines).last ?? "").trimmingCharacters(in: .whitespaces).isEmpty
         }.map(\.agentId))
     }
+    // Извлекает текст.
     public static func extract(_ text: String, agents: [OriV3.AgentProfile]) throws -> [OriV3.MessageMention] {
         let textRange = NSRange(location: 0, length: text.utf16.count)
         var mentions: [OriV3.MessageMention] = []

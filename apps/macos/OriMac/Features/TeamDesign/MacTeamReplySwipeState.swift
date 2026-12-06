@@ -1,3 +1,5 @@
+// Отслеживает параметры жеста ответа на сообщение в командной ленте.
+
 import Foundation
 
 /// Direction locks once per gesture so vertical scrolling can never become a reply.
@@ -11,11 +13,13 @@ nonisolated struct MacTeamReplySwipeState {
     var progress: CGFloat { min(1, -offset / Self.threshold) }
 
     /// Physical fingers-right motion becomes negative bubble travel in either scroll preference.
+    /// Определяет результат `trackpadDelta` по `delta`, `naturalScrolling`.
     static func trackpadDelta(_ delta: CGFloat, naturalScrolling: Bool) -> CGFloat {
         delta * (naturalScrolling ? -1 : 1)
     }
 
     /// Returns true only when crossing the reply threshold from below.
+    /// Проверяет условие `update` для `x`.
     mutating func update(x: CGFloat, y: CGFloat) -> Bool {
         if axis == .undecided, max(abs(x), abs(y)) >= 8 {
             axis = x < 0 && abs(x) > abs(y) * 1.25 ? .horizontal : .other
@@ -28,6 +32,7 @@ nonisolated struct MacTeamReplySwipeState {
         return armed && !wasArmed
     }
 
+    // Проверяет условие `finish` для `cancelled`.
     mutating func finish(cancelled: Bool = false) -> Bool {
         let reply = capturesGesture && armed && !cancelled
         self = Self()

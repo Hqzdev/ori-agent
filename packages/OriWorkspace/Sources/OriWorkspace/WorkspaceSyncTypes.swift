@@ -1,3 +1,5 @@
+// Задаёт структуры, которыми обмениваются участники синхронизации.
+
 import OriDomain
 import Foundation
 
@@ -9,7 +11,9 @@ public enum WorkspaceSyncError: Error, Equatable, Sendable {
 public struct WorkspaceVersionVector: Codable, Equatable, Sendable {
     private(set) var values: [String: Int64]
 
+    // Создаёт `WorkspaceVersionVector` и подготавливает его начальное состояние.
     public init() { values = [:] }
+    // Восстанавливает `WorkspaceVersionVector` из сохранённого представления через декодер.
     public init(from decoder: Decoder) throws {
         let values = try decoder.singleValueContainer().decode([String: Int64].self)
         guard values.count <= 4096, values.allSatisfy({ UUID(uuidString: $0.key) != nil && $0.key == $0.key.lowercased() && $0.value >= 0 }) else {
@@ -17,18 +21,23 @@ public struct WorkspaceVersionVector: Codable, Equatable, Sendable {
         }
         self.values = values
     }
+    // Передаёт поля `WorkspaceVersionVector` кодировщику для сохранения или обмена.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer(); try container.encode(values)
     }
+    // Определяет результат `sequence` по `deviceID`.
     public func sequence(for deviceID: UUID) -> Int64 { values[deviceID.uuidString.lowercased()] ?? 0 }
+    // Наблюдает за `observe` с параметром `deviceID`.
     mutating func observe(_ deviceID: UUID, sequence: Int64) {
         values[deviceID.uuidString.lowercased()] = max(self.sequence(for: deviceID), sequence)
     }
+    // Определяет результат `merged` по `other`.
     func merged(with other: Self) -> Self {
         var result = self
         for (origin, sequence) in other.values { result.values[origin] = max(result.values[origin] ?? 0, sequence) }
         return result
     }
+    // Проверяет условие `dominates` для `other`.
     func dominates(_ other: Self) -> Bool { other.values.allSatisfy { (values[$0.key] ?? 0) >= $0.value } }
 }
 
@@ -53,6 +62,7 @@ struct WorkspaceFieldStamp: Codable, Equatable, Sendable {
     let origin: UUID
     let sequence: Int64
 
+    // Проверяет условие `wins` для `other`.
     func wins(over other: Self) -> Bool {
         if vector.dominates(other.vector) { return true }
         if other.vector.dominates(vector) { return false }
@@ -85,13 +95,16 @@ public struct WorkspaceReplicaSnapshot: Codable, Equatable, Sendable {
 }
 
 enum JSONFields {
+    // Определяет результат `object` по `payload`.
     static func object(_ payload: String) throws -> [String: Any] {
         guard let value = try JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any] else { throw WorkspaceSyncError.invalidChange }
         return value
     }
+    // Определяет результат `string` по `value`.
     static func string(_ value: Any) throws -> String {
         String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]), as: UTF8.self)
     }
+    // Проверяет условие `equal` для `lhs`.
     static func equal(_ lhs: Any?, _ rhs: Any?) -> Bool {
         guard let lhs, let rhs else { return lhs == nil && rhs == nil }
         guard let left = try? string(lhs), let right = try? string(rhs) else { return false }

@@ -1,3 +1,5 @@
+// Управляет разошедшимися версиями записей и их разрешением.
+
 import OriDomain
 import Foundation
 
@@ -5,8 +7,10 @@ import Foundation
 public struct WorkspaceConflictService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConflictService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Определяет идентификатор команды.
     public func resolve(commandID: UUID, selectedRevisionID: UUID, displayedRevisionIDs: Set<UUID>, now: Date = Date()) async throws {
         struct Input: Encodable { let selectedRevisionID: UUID; let displayedRevisionIDs: [UUID] }
         let command = try WorkspaceCommand(type: "conflict.resolve", workspaceID: identity.workspaceID,
@@ -45,6 +49,7 @@ public struct WorkspaceConflictService: Sendable {
         }
     }
 
+    // Определяет результат `rebase` по `type`, `selected`.
     private static func rebase<T: OriWorkspaceRecord>(_ type: T.Type, selected: OriV3.ConflictingRevision, current: T,
         tx: WorkspaceTransaction, now: Date) throws -> T {
         let original = try WorkspaceCoding.decode(type, from: Data(selected.payloadJSON.utf8))

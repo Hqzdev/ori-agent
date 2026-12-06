@@ -2,7 +2,7 @@
 
 Конкретные операции репозитория и уборка рабочих каталогов.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/git) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/git) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

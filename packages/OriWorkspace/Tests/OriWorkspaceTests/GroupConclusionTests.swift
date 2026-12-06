@@ -1,8 +1,12 @@
+// Проверяет сбор общего результата из выполненных шагов команды.
+
 import OriDomain
 import Foundation
 import Testing
 @testable import OriWorkspace
 
+// Проверяет контекст в сценарии
+// `workerContextKeepsAttachmentsAndCurrentConstraintsWithoutImitatingOldReplies`.
 @Test func workerContextKeepsAttachmentsAndCurrentConstraintsWithoutImitatingOldReplies() throws {
     let attachment = "[Attachment] " + String(repeating: "data", count: 1000)
     let messages = WorkspaceGroupWorkerContext().messages(prepared: [
@@ -20,6 +24,8 @@ import Testing
     #expect(messages.last?.content.contains("Your active assignment as Sales: Check Notes") == true)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `privateGroupConclusionDecodesWithoutLeakingItsEnvelope`.
 @Test func privateGroupConclusionDecodesWithoutLeakingItsEnvelope() throws {
     let value = try WorkspaceGroupConclusion.decode("```json\n{\"summary\":\"Готово.\",\"completed\":true}\n```")
     #expect(value.summary == "Готово.")
@@ -35,6 +41,8 @@ import Testing
     }
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `colleaguesAreQuotedAsOtherSpeakersInsteadOfAssistantExamples`.
 @Test func colleaguesAreQuotedAsOtherSpeakersInsteadOfAssistantExamples() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { cleanupWorkspaceTestStorage(directory) }

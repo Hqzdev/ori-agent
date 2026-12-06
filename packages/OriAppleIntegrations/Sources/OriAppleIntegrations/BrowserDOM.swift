@@ -1,3 +1,5 @@
+// Получает структурированное представление страницы для работы браузерных инструментов.
+
 import Foundation
 
 /// Fixed scripts run in an isolated content world. The model never supplies executable JavaScript.

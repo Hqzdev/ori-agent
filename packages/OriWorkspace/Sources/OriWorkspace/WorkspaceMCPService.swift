@@ -1,3 +1,5 @@
+// Управляет MCP-подключениями и их доступностью для агентов рабочего пространства.
+
 import OriDomain
 import Foundation
 
@@ -41,11 +43,13 @@ public actor WorkspaceMCPService {
     private var mutating = false
     private var suspended = false
     private var clients: [UUID: (UUID, MCPClient)] = [:]
+    // Создаёт `WorkspaceMCPService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore,
                 connect: @escaping @Sendable (MCPConfiguration) throws -> MCPClient = { try MCPClient.connect(configuration: $0) }) {
         self.repository = repository; self.identity = identity; self.credentials = credentials; self.connect = connect
     }
     private var key: String { "mcp:" + identity.ownerID.uuidString + ":" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Загружает данные из сервиса для `WorkspaceMCPService`.
     private func load() async throws -> [MCPLocalConnection] {
         if let connections { return connections }
         let data = try await credentials.read(key)
@@ -53,11 +57,13 @@ public actor WorkspaceMCPService {
         if connections == nil { connections = loaded }
         return connections ?? []
     }
+    // Сохраняет значения.
     private func persist(_ values: [MCPLocalConnection]) async throws {
         // Fail closed even if the credential store becomes unavailable.
         connections = values
         try await credentials.write(WorkspaceCoding.encode(values), name: key)
     }
+    // Проверяет имя.
     public func inspect(name: String, configuration: MCPConfiguration) async throws -> MCPInspection {
         guard !suspended else { throw MCPError.unavailable }
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.utf8.count <= 200 else { throw MCPError.configuration }
@@ -71,20 +77,24 @@ public actor WorkspaceMCPService {
             return MCPInspection(id: id, name: name, tools: tools, configurationID: UUID(), configuration: configuration)
         } catch { await client.close(); clients[id] = nil; throw error }
     }
+    // Возвращает доступ.
     public func access() async throws -> [MCPAccess] {
         try await load().map { .init(id: $0.id, name: $0.name, pluginID: $0.configuration.pluginID, tools: $0.tools, selectedTools: $0.selectedTools, enabled: $0.enabled) }
     }
+    // Сохраняет данные для `save` с учётом `inspection`.
     @discardableResult
     public func save(_ inspection: MCPInspection, selectedTools: Set<String>) async throws -> UUID {
         try await saveConnection(.init(id: inspection.id, name: inspection.name, configurationID: inspection.configurationID,
             configuration: inspection.configuration, tools: inspection.tools, selectedTools: selectedTools, enabled: false))
         return inspection.id
     }
+    // Задаёт доступ.
     public func setAccess(id: UUID, selectedTools: Set<String>) async throws {
         guard var entry = try await load().first(where: { $0.id == id }) else { throw MCPError.unavailable }
         entry.selectedTools = selectedTools
         try await saveConnection(entry)
     }
+    // Сохраняет подключение.
     private func saveConnection(_ entry: MCPLocalConnection) async throws {
         guard !mutating, !suspended else { throw MCPError.accessChanged }; mutating = true; defer { mutating = false }
         guard !entry.selectedTools.isEmpty,
@@ -115,6 +125,7 @@ public actor WorkspaceMCPService {
         do { try await persist(values) }
         catch { connections = values.map { var value = $0; if value.id == entry.id { value.enabled = false }; return value }; throw error }
     }
+    // Обновляет данные для `refresh` с учётом `id`.
     public func refresh(id: UUID) async throws {
         guard !mutating, !suspended, var entry = try await load().first(where: { $0.id == id }) else { throw MCPError.accessChanged }
         let configuration = try await freshConfiguration(entry)
@@ -135,6 +146,7 @@ public actor WorkspaceMCPService {
             values.removeAll { $0.id == id }; values.append(fresh); try await persist(values)
         } catch { await client.close(); clients[sessionID] = nil; throw error }
     }
+    // Отключает данные для `disconnect` с учётом `id`.
     public func disconnect(id: UUID) async throws {
         guard !mutating else { throw MCPError.accessChanged }; mutating = true; defer { mutating = false }
         var values = try await load()
@@ -148,11 +160,13 @@ public actor WorkspaceMCPService {
             return id
         }
     }
+    // Возвращает провайдера по `confirm`.
     public func provider(confirm: @escaping @Sendable (String, String) async throws -> Bool) async throws -> MCPToolProvider {
         let records = try await repository.records(OriV3.McpConnection.self, workspaceID: identity.workspaceID)
         let entries = records.isEmpty ? [] : try await load().filter(\.enabled)
         return MCPToolProvider(repository: repository, identity: identity, service: self, connections: entries, confirm: confirm)
     }
+    // Проверяет право выполнить `authorize` с параметром `entry`.
     func authorize(_ entry: MCPLocalConnection, tool: MCPTool, context: WorkspaceToolContext) async throws {
         guard !suspended, !mutating, let current = try await load().first(where: { $0.id == entry.id }), current.enabled,
               current.configurationID == entry.configurationID, current.tools.contains(tool), current.selectedTools.contains(tool.name),
@@ -171,16 +185,19 @@ public actor WorkspaceMCPService {
                   !WorkspaceTaskService.terminal(task.state), task.state != .paused else { throw MCPError.accessChanged }
         }
     }
+    // Открывает данные для `open` с учётом `entry`.
     func open(_ entry: MCPLocalConnection) async throws -> (UUID, MCPClient) {
         guard !suspended, !mutating, connections?.contains(where: { $0.id == entry.id && $0.enabled && $0.configurationID == entry.configurationID }) == true else { throw MCPError.accessChanged }
         let configuration = try await freshConfiguration(entry)
         guard !suspended, !mutating else { throw MCPError.accessChanged }
         let id = UUID(), client = try connect(configuration); clients[id] = (entry.id, client); return (id, client)
     }
+    // Получает результат `currentConfiguration` через сервис с параметрами `id`.
     func currentConfiguration(_ id: UUID) async throws -> MCPConfiguration {
         guard let entry = try await load().first(where: { $0.id == id }) else { throw MCPError.accessChanged }
         return entry.configuration
     }
+    // Формирует конфигурацию из `entry`.
     private func freshConfiguration(_ entry: MCPLocalConnection) async throws -> MCPConfiguration {
         var values = try await load()
         guard let index = values.firstIndex(where: { $0.id == entry.id && $0.configurationID == entry.configurationID }) else { throw MCPError.accessChanged }
@@ -197,6 +214,7 @@ public actor WorkspaceMCPService {
         try await persist(values)
         return configuration
     }
+    // Определяет данные для `resolve` из `invocationID`.
     public func resolve(invocationID: UUID, succeeded: Bool) async throws {
         let projection = try await repository.projection(identity: identity)
         guard let invocation = projection.invocations.first(where: { $0.metadata.id == invocationID && $0.state == .unknown && $0.execution.executorDeviceId == identity.deviceID }),
@@ -206,12 +224,17 @@ public actor WorkspaceMCPService {
         try await WorkspacePermissionService(repository: repository, identity: identity).finish(commandID: UUID(), invocationID: invocationID,
             state: succeeded ? .succeeded : .failed, result: String(decoding: try WorkspaceCoding.encode(result), as: UTF8.self))
     }
+    // Закрывает данные для `close` с учётом `id`.
     func close(_ id: UUID) async { guard let (_, client) = clients.removeValue(forKey: id) else { return }; await client.close() }
+    // Закрывает данные для `closeClients` с учётом `connectionID`.
     private func closeClients(connectionID: UUID) async {
         for id in clients.filter({ $0.value.0 == connectionID }).map(\.key) { await close(id) }
     }
+    // Останавливает работу `WorkspaceMCPService`.
     public func stop() async { suspended = true; for id in Array(clients.keys) { await close(id) } }
+    // Возобновляет работу `WorkspaceMCPService`.
     public func resume() { suspended = false }
+    // Проверяет каталог.
     private static func checkCatalog(_ tools: [MCPTool], configuration: MCPConfiguration) throws {
         let data = try WorkspaceCoding.encode(tools)
         let json = try JSONDecoder().decode(ChatJSON.self, from: data)

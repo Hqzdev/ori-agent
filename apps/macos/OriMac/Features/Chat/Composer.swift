@@ -1,3 +1,5 @@
+// Собирает поля и действия, с которыми пользователь готовит сообщение.
+
 //
 //  Composer.swift
 //  OriMac
@@ -29,6 +31,7 @@ struct Composer<Context: View, Tools: View>: View {
 
     @FocusState private var focused: Bool
 
+    // Собирает исходные данные для `Composer`, включая `text`, `placeholder`, `petContext`.
     init(text: Binding<String>, placeholder: String, petContext: OriContext? = nil, canSend: Bool = true,
          sending: Bool = false, showsApproval: Bool = false, showsModel: Bool = true, status: String? = nil,
          statusTone: InlineFeedback.Tone = .information, onStop: (() -> Void)? = nil,
@@ -129,6 +132,7 @@ struct Composer<Context: View, Tools: View>: View {
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    // Отправляет результат операции `send`.
     private func send() {
         guard canSend, !sending, !trimmed.isEmpty else { return }
         onSend()
@@ -136,6 +140,7 @@ struct Composer<Context: View, Tools: View>: View {
 }
 
 extension Composer where Context == EmptyView, Tools == EmptyView {
+    // Передаёт параметры основному конструктору `Composer`, подставляя значения этой перегрузки.
     init(text: Binding<String>, placeholder: String, petContext: OriContext? = nil, canSend: Bool = true,
          sending: Bool = false, showsApproval: Bool = false, showsModel: Bool = true, status: String? = nil,
          statusTone: InlineFeedback.Tone = .information, onStop: (() -> Void)? = nil,
@@ -147,6 +152,7 @@ extension Composer where Context == EmptyView, Tools == EmptyView {
 }
 
 extension Composer where Tools == EmptyView {
+    // Передаёт параметры основному конструктору `Composer`, подставляя значения этой перегрузки.
     init(text: Binding<String>, placeholder: String, petContext: OriContext? = nil, canSend: Bool = true,
          sending: Bool = false, showsApproval: Bool = false, showsModel: Bool = true, status: String? = nil,
          statusTone: InlineFeedback.Tone = .information, onStop: (() -> Void)? = nil,

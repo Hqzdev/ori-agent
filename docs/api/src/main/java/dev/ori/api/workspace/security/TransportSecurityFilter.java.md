@@ -2,6 +2,6 @@
 
 Требует TLS для запросов извне loopback, задаёт защитные заголовки и проверяет наличие и размер тела у изменяющих HTTP-запросов.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/security/TransportSecurityFilter.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/security/TransportSecurityFilter.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/security/TransportSecurityFilter.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/security/TransportSecurityFilter.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Транспорт и секреты](index.md).

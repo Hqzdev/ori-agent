@@ -1,3 +1,5 @@
+// Проверяет сохранение и разделение состояния рабочих браузерных сессий.
+
 import OriWorkspace
 import Foundation
 import Testing
@@ -6,6 +8,8 @@ import Testing
 import AppKit
 #endif
 
+// Проверяет ожидаемое поведение в сценарии
+// `agentTabsRestoreSelectionAndNeverMixWithOtherAgentsOrGroups`.
 @Test @MainActor func agentTabsRestoreSelectionAndNeverMixWithOtherAgentsOrGroups() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ori-session-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
@@ -41,6 +45,8 @@ import AppKit
     #expect(restored.liveTabCount == 0)
 }
 
+// Проверяет ожидаемое поведение в сценарии
+// `legacyTabHistoryIsAdoptedOnceWithoutLeakingToEveryAgent`.
 @Test @MainActor func legacyTabHistoryIsAdoptedOnceWithoutLeakingToEveryAgent() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ori-legacy-tabs-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
@@ -60,6 +66,8 @@ import AppKit
 }
 
 #if os(macOS)
+// Проверяет, что реализация выбирает нужную ветку обработки в сценарии
+// `browserAttachmentUsesTheLiveUserTabAndExpiresWithTheRun`.
 @Test @MainActor func browserAttachmentUsesTheLiveUserTabAndExpiresWithTheRun() async throws {
     _ = NSApplication.shared
     let browser = WorkspaceBrowserController(profileID: UUID(), ephemeral: true)
@@ -82,6 +90,7 @@ import AppKit
         """, baseURL: url)
     try await page.waitForLoad()
 
+    // Возвращает команду по `name`.
     func command(_ name: String, _ fields: [String: ChatJSON] = [:]) -> WorkspaceBrowserCommand {
         var arguments = fields
         arguments["tab_id"] = .string(tab.id.uuidString)

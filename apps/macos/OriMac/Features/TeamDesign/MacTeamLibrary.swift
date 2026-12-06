@@ -1,3 +1,5 @@
+// Представляет сохранённые материалы и результаты работы команды.
+
 import OriDesign
 import SwiftUI
 
@@ -139,6 +141,7 @@ struct MacTeamLibrary: View {
             }
         }
     }
+    // Добавляет результат операции `add`.
     private func add() {
         switch destination {
         case .routines: presentation.sheet = .routine(nil)
@@ -225,6 +228,7 @@ struct MacTeamItemEditor: View {
                 }
             }
     }
+    // Сохраняет результат операции `save`.
     private func save() {
         let id = editingID ?? UUID().uuidString
         presentation.demo.update { state in

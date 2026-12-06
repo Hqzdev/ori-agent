@@ -1,3 +1,5 @@
+// Показывает разговор как выбираемую запись в боковой панели.
+
 import AppKit
 import OriDesign
 import SwiftUI
@@ -89,6 +91,7 @@ struct ConversationRow: View {
         .alert("Could not copy", isPresented: $copyFailed) { Button("OK", role: .cancel) {} }
     }
 
+    // Показывает действие в нужной части интерфейса.
     private func action(_ icon: String, title: String, control: Control,
                         perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
@@ -100,16 +103,19 @@ struct ConversationRow: View {
         .accessibilityLabel(title + " “" + item.title + "”").help(title)
     }
 
+    // Формирует строку для показа на экране.
     private func focusOutline(for control: Control) -> some View {
         RoundedRectangle(cornerRadius: K.rSm, style: .continuous)
             .strokeBorder(focused == control ? K.focus : .clear, lineWidth: 2)
             .allowsHitTesting(false)
     }
 
+    // Переключает результат операции `toggleArchive`.
     private func toggleArchive() {
         if archived { app.shell.restore(item.id) } else { app.shell.archive(item.id) }
     }
 
+    // Копирует текст.
     private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         copyFailed = !NSPasteboard.general.setString(text, forType: .string)

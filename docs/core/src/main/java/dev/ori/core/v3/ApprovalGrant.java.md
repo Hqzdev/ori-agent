@@ -2,7 +2,7 @@
 
 Разрешение на конкретное действие или правило для области. Хранит тип, область, отпечаток, срок и признак отзыва.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/ApprovalGrant.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/ApprovalGrant.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/ApprovalGrant.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/ApprovalGrant.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

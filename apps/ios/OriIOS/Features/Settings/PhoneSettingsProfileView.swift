@@ -1,3 +1,5 @@
+// Собирает редактирование профиля и связанные действия аккаунта.
+
 import OriDomain
 import OriDesign
 import SwiftUI
@@ -62,6 +64,7 @@ struct PhoneSettingsProfileView: View {
             WorkspaceFeedback()
         }
     }
+    // Формирует профиль для показа на экране.
     private func metric(_ title: String, value: Int) -> some View {
         VStack(spacing: 7) {
             Text(value, format: .number.notation(.compactName)).font(.title3.weight(.medium)).monospacedDigit()

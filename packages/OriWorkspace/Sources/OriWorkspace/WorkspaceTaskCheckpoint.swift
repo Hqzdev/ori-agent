@@ -1,3 +1,5 @@
+// Хранит промежуточные данные, с которых исполнение может быть продолжено.
+
 import OriDomain
 import Foundation
 
@@ -13,6 +15,7 @@ public struct WorkspaceTaskCheckpoint: Sendable {
     public let hasFailedResults: Bool
     private let results: [String: ChatJSON]
 
+    // Создаёт `WorkspaceTaskCheckpoint` с указанными значениями `taskID`, `projection`.
     public init(taskID: UUID, projection: WorkspaceProjection) throws {
         let steps = projection.modelSteps.filter { $0.taskId == taskID }.sorted {
             $0.stepIndex == $1.stepIndex ? $0.metadata.createdAt < $1.metadata.createdAt : $0.stepIndex < $1.stepIndex
@@ -63,7 +66,9 @@ public struct WorkspaceTaskCheckpoint: Sendable {
             $0.metadata.id == last.responseMessageId && $0.delivery == .completed && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
+    // Определяет результат `recordedResult` по `call`.
     public func recordedResult(for call: ChatToolCall) throws -> ChatJSON? { results[try Self.key(call)] }
+    // Формирует результат из `call`, `step`.
     static func reconciledResult(_ call: ChatToolCall, step: OriV3.ModelStep, projection: WorkspaceProjection) -> ChatJSON? {
         guard let workspaceID = step.metadata.workspaceId else { return nil }
         let actionID = WorkspaceToolCallIdentity.actionID(workspaceID: workspaceID, sourceID: step.sourceMessageId, callID: call.id)
@@ -79,10 +84,12 @@ public struct WorkspaceTaskCheckpoint: Sendable {
         guard let raw = invocation.result else { return nil }
         return try? JSONDecoder().decode(ChatJSON.self, from: Data(raw.utf8))
     }
+    // Возвращает ключ по `call`.
     private static func key(_ call: ChatToolCall) throws -> String {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         return call.name + ":" + String(decoding: try encoder.encode(call.arguments), as: UTF8.self)
     }
+    // Проверяет условие `isUnknown` для `value`.
     private static func isUnknown(_ value: ChatJSON) -> Bool {
         switch value {
         case .object(let fields):

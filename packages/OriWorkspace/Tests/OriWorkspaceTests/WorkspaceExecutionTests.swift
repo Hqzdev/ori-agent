@@ -1,3 +1,5 @@
+// Проверяет переходы и сохранение состояния инструментальных операций при выполнении.
+
 import OriDomain
 import Foundation
 import Testing
@@ -6,11 +8,15 @@ import Testing
 private struct ExecutionWorkspace {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     var url: URL { directory.appendingPathComponent("workspace.sqlite") }
+    // Выполняет действие `clean` в `ExecutionWorkspace`.
     func clean() { cleanupWorkspaceTestStorage(directory) }
 }
 
+// Определяет результат `instant` по `value`.
 private func instant(_ value: String) -> Date { ISO8601DateFormatter().date(from: value)! }
 
+// Проверяет ожидаемое поведение в сценарии
+// `taskPinsConfigurationLimitsDepthAndCancellationReachesChildren`.
 @Test func taskPinsConfigurationLimitsDepthAndCancellationReachesChildren() async throws {
     let files = ExecutionWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -36,6 +42,8 @@ private func instant(_ value: String) -> Date { ISO8601DateFormatter().date(from
     #expect(projection.sessions.count == 3 && projection.sessions.allSatisfy { $0.state == .canceled })
 }
 
+// Проверяет, что реализация отклоняет недопустимое действие в сценарии
+// `childBudgetCannotRaiseRootCapAndActualUsageIsSettledOnce`.
 @Test func childBudgetCannotRaiseRootCapAndActualUsageIsSettledOnce() async throws {
     let files = ExecutionWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)
@@ -58,9 +66,11 @@ private func instant(_ value: String) -> Date { ISO8601DateFormatter().date(from
     #expect(ledger.first { $0.requestId == request }?.actualTokens == 20)
 }
 
+// Проверяет ожидаемое поведение в сценарии `schedulesHandleDSTAndBoundedMissedRuns`.
 @Test func schedulesHandleDSTAndBoundedMissedRuns() throws {
     let metadata = try OriV3.RecordMetadata(id: UUID(), ownerId: UUID(), workspaceId: UUID(), version: 1,
         createdAt: instant("2026-01-01T00:00:00Z"), updatedAt: instant("2026-01-01T00:00:00Z"))
+    // Планирует время.
     func schedule(time: String, timezone: String, weekdays: [Int], policy: OriV3.MissedRunPolicy = .coalesce) throws -> OriV3.Automation {
         try .init(metadata: metadata, kind: .task, executorDeviceId: UUID(), agentId: UUID(), name: "Schedule", goal: "Work",
             timezone: timezone, localTime: time, weekdays: weekdays, missedRunPolicy: policy, enabled: true, maxCatchUpRuns: 2)
@@ -75,6 +85,8 @@ private func instant(_ value: String) -> Date { ISO8601DateFormatter().date(from
     #expect(try calculator.dueRuns(for: schedule(time: "08:00", timezone: "UTC", weekdays: allDays, policy: .skip), after: watermark, through: now).isEmpty)
 }
 
+// Проверяет, что реализация восстанавливает состояние после сбоя или перезапуска в сценарии
+// `repeatedScheduleFireSurvivesReopeningAndNeverTransfersExecutor`.
 @Test func repeatedScheduleFireSurvivesReopeningAndNeverTransfersExecutor() async throws {
     let files = ExecutionWorkspace(); defer { files.clean() }
     let repository = try await workspaceTestRepository(url: files.url)

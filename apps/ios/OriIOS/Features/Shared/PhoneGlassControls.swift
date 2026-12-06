@@ -1,3 +1,5 @@
+// Адаптирует стеклянные кнопки и группы действий к интерфейсу iPhone.
+
 import OriDesign
 import SwiftUI
 

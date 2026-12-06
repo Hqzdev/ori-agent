@@ -1,3 +1,5 @@
+// Связывает команды интерфейса с локальным хранилищем и исполнителем задач на устройстве.
+
 import OriAppleIntegrations
 import OriDomain
 import OriWorkspace
@@ -64,6 +66,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
     private var closed = false
     private var quiescing = false
 
+    // Создаёт `LocalWorkspaceService` с переданными зависимостями для выполнения его операций.
     init(databaseURL: URL, repository: WorkspaceRepository? = nil, identity: WorkspaceIdentity? = nil,
          maximumOutputTokens: Int = 2048, runTokenBudget: Int = 20000, contextWindowTokens: Int = 32_768,
          scheduleClock: any WorkspaceScheduleClock = WorkspaceSystemScheduleClock(),
@@ -109,6 +112,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         }
     }
 
+    // Загружает рабочее пространство.
     func load() async throws -> WorkspaceSnapshot? {
         let identity = try await context()
         try await restoreBuiltInTools(projection: repository.projection(identity: identity))
@@ -152,21 +156,27 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Задаёт данные для `setMessagePinned` с учётом `messageID`.
     func setMessagePinned(_ messageID: UUID, pinned: Bool) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await repository.setMessagePinned(messageID, pinned: pinned, identity: identity)
         return try await snapshot(identity)
     }
 
+    // Получает результат `presentationState` через сервис.
     func presentationState() async throws -> Data? { try await repository.presentationState() }
+    // Сохраняет данные для `savePresentationState` с учётом `data`.
     func savePresentationState(_ data: Data) async throws { try await repository.savePresentationState(data) }
 
+    // Возвращает изменения.
     func changes() async -> AsyncStream<Void> { await repository.changes() }
 
+    // Останавливает работу `LocalWorkspaceService`.
     func stopAll() async {
         closed = true
         await suspendAccountOperations()
     }
+    // Выполняет действие `suspendAccountOperations` в `LocalWorkspaceService`.
     func suspendAccountOperations() async {
         quiescing = true
         let cardOperations = Array(cardWorkers.values)
@@ -191,6 +201,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         await sessionMirror?.stop(flush: true); await sessionFiles?.suspend()
         recovery = nil
     }
+    // Возобновляет работу `LocalWorkspaceService`.
     func resumeAccountOperations() async throws {
         guard !closed else { throw WorkspaceServiceError.unavailable }
         quiescing = false
@@ -201,15 +212,18 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         if let scheduleEngine { scheduleHost.start(engine: scheduleEngine); await scheduleEngine.start() }
     }
 
+    // Закрывает рабочее пространство.
     func close() async throws {
         await stopAll()
         try await repository.close()
     }
 
+    // Получает результат `currentSnapshot` через сервис.
     func currentSnapshot() async throws -> WorkspaceSnapshot {
         try await snapshot(context())
     }
 
+    // Отменяет ответ.
     func cancelResponse(in conversationID: UUID) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         let projection = try await repository.projection(identity: identity)
@@ -225,6 +239,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await currentSnapshot()
     }
 
+    // Обновляет разговор.
     func updateConversation(_ chat: OriV3.Conversation, title: String? = nil, pinned: Bool? = nil,
                             archived: Bool? = nil, deleting: Bool = false) async throws -> WorkspaceSnapshot {
         let identity = try await context()
@@ -238,18 +253,17 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         let chat = WorkspaceChatService(repository: repository, identity: identity)
         switch request.action {
         case .start, .pause, .stop:
+            guard let conversationID = request.selectedConversationID else { throw WorkspaceStorageError.invalidParameters }
             let projection = try await repository.projection(identity: identity)
-            let selected = projection.tasks.first { $0.metadata.id == request.selectedRecordID }
-                ?? projection.tasks.last { $0.conversationId == request.selectedConversationID && ![.completed, .failed, .canceled].contains($0.state) }
             let lifecycle = WorkspaceTaskLifecycle(repository: repository, identity: identity, authorize: delegationAuthorization)
             if request.action == .start, request.selectedRecordID == nil, !request.form.composer.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                guard let conversationID = request.selectedConversationID,
-                      let agentID = request.selectedAgentID ?? projection.conversations.first(where: { $0.metadata.id == conversationID })?.agentId else {
+                guard let agentID = request.selectedAgentID ?? projection.conversations.first(where: { $0.metadata.id == conversationID })?.agentId else {
                     throw WorkspaceStorageError.invalidParameters
                 }
                 var projectID = request.form.composer.projectID
@@ -258,13 +272,20 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
                     conversationID: conversationID, agentID: agentID, goal: request.form.composer.draft,
                     executorDeviceID: identity.deviceID, projectID: projectID, budgetTokenLimit: runTokenBudget)
             } else {
-                guard let selected else { throw WorkspaceStorageError.missingRecord }
+                // Если выбранная задача исчезла, команда не должна переключаться на другую задачу того же чата.
+                guard let taskID = request.selectedRecordID,
+                      let selected = WorkspaceSnapshot.task(in: projection.tasks, id: taskID, conversationID: conversationID) else {
+                    throw WorkspaceStorageError.missingRecord
+                }
                 if request.action == .stop {
                     try await WorkspaceTaskService(repository: repository, identity: identity).cancel(commandID: request.commandID, taskID: selected.metadata.id)
                     await taskQueue?.interrupt(taskID: selected.metadata.id)
-                } else if request.action == .pause, selected.state != .paused {
-                    try await lifecycle.pause(commandID: request.commandID, taskID: selected.metadata.id)
-                    await taskQueue?.interrupt(taskID: selected.metadata.id)
+                } else if request.action == .pause {
+                    if selected.state != .paused {
+                        // Сначала сохраняем паузу, чтобы исполнитель при прерывании видел новое состояние задачи.
+                        try await lifecycle.pause(commandID: request.commandID, taskID: selected.metadata.id)
+                        await taskQueue?.interrupt(taskID: selected.metadata.id)
+                    }
                 } else {
                     try await lifecycle.resume(commandID: request.commandID, taskID: selected.metadata.id)
                 }
@@ -365,6 +386,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await self.snapshot(identity)
     }
 
+    // Подключает данные для `connectApple` с учётом `plugin`.
     func connectApple(_ plugin: ApplePluginID, resources: [String]) async throws -> WorkspaceSnapshot {
         guard await appleIntegrations.accessible(plugin, resources: resources) else { throw AppleIntegrationError.permissionDenied }
         let identity = try await context()
@@ -373,6 +395,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         appleIntegrations.changed()
         return try await snapshot(identity)
     }
+    // Определяет данные для `resolveAppleInvocation` из `id`.
     func resolveAppleInvocation(_ id: UUID, succeeded: Bool) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         guard let invocation = try await repository.record(OriV3.ToolInvocation.self, id: id, workspaceID: identity.workspaceID),
@@ -388,6 +411,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         appleIntegrations.changed()
         return try await snapshot(identity)
     }
+    // Отключает данные для `disconnectApple` с учётом `connection`.
     func disconnectApple(_ connection: OriV3.Connection) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await WorkspaceConnectionService(repository: repository, identity: identity).disconnect(connection.metadata.id)
@@ -395,6 +419,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Передаёт новые значения подписчику по мере их появления.
     func responses(to message: OriV3.Message, profile: OriInferenceProfile? = nil) async throws -> AsyncThrowingStream<OriV3.Message, Error> {
         guard responseWorkers[message.conversationId] == nil, !taskConversations.contains(message.conversationId),
               startingResponses.insert(message.conversationId).inserted else { throw WorkspaceStorageError.permissionDenied }
@@ -482,9 +507,11 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         }
     }
 
+    // Определяет, доступно ли действие `canRunTask` для `conversationID`.
     private func canRunTask(in conversationID: UUID) -> Bool {
         !closed && !quiescing && responseWorkers[conversationID] == nil && !startingResponses.contains(conversationID) && !taskConversations.contains(conversationID)
     }
+    // Выполняет задачу.
     private func executeTask(_ taskID: UUID) async throws {
         let identity = try await context()
         guard let task = try await repository.record(OriV3.Task.self, id: taskID, workspaceID: identity.workspaceID),
@@ -511,9 +538,12 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
                 return try await self.makeTaskModel(id)
             })
     }
+    // Формирует данные для `makeTaskModel` из `id`.
     private func makeTaskModel(_ id: String) throws -> any ChatModel { try makeModel(id) }
+    // Задаёт данные для `setScheduleActivity` с учётом `enabled`.
     private func setScheduleActivity(_ enabled: Bool) { scheduleHost.setEnabled(enabled) }
 
+    // Формирует контекст из `message`, `projection`.
     private func responseContext(for message: OriV3.Message, projection: WorkspaceProjection,
                                  configuration: OriV3.AgentConfigurationRevision?) async throws -> [ChatModelMessage] {
         var context = try WorkspaceContextBuilder().messages(for: message, projection: projection, configuration: configuration,
@@ -557,6 +587,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return context
     }
 
+    // Возвращает контекст.
     func context() async throws -> WorkspaceIdentity {
         guard !closed && !quiescing else { throw WorkspaceStorageError.databaseClosed }
         if let identity { return identity }
@@ -565,6 +596,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return value
     }
 
+    // Задаёт данные для `setReaction` с учётом `messageID`.
     func setReaction(messageID: UUID, emoji: String, removed: Bool) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await WorkspaceInteractionService(repository: repository, identity: identity).setReaction(commandID: UUID(),
@@ -572,6 +604,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Отмечает данные для `markRead` с учётом `conversationID`.
     func markRead(conversationID: UUID, messageID: UUID) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await WorkspaceInteractionService(repository: repository, identity: identity).markRead(commandID: UUID(),
@@ -579,6 +612,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Удаляет память.
     func deleteMemory(_ memory: OriV3.MemoryEntry) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await WorkspaceMemoryService(repository: repository, identity: identity).revise(commandID: UUID(),
@@ -586,18 +620,21 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Получает результат `branchConversation` через сервис с параметрами `commandID`, `messageID`.
     func branchConversation(commandID: UUID, messageID: UUID, agentID: UUID) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         _ = try await WorkspaceConversationBranch(repository: repository, identity: identity).create(commandID: commandID, messageID: messageID, agentID: agentID)
         return try await snapshot(identity)
     }
 
+    // Создаёт группу.
     func createGroup(commandID: UUID, title: String, agentIDs: [UUID]) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         _ = try await WorkspaceGroupService(repository: repository, identity: identity).create(commandID: commandID, title: title, agentIDs: agentIDs)
         return try await snapshot(identity)
     }
 
+    // Обновляет группу.
     func updateGroup(_ id: UUID, expectedVersion: Int, title: String, agentIDs: [UUID]) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         try await WorkspaceGroupService(repository: repository, identity: identity).update(commandID: UUID(),
@@ -605,7 +642,9 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Возвращает адрес файла по `id`.
     func fileURL(_ id: UUID) async throws -> URL { try await fileService().url(for: id) }
+    // Ставит в очередь результат операции `enqueueDueSchedules`.
     func enqueueDueSchedules() async throws -> WorkspaceSnapshot {
         let identity = try await context()
         if let scheduleEngine { try await scheduleEngine.checkNow() }
@@ -613,22 +652,31 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await snapshot(identity)
     }
 
+    // Запускает данные для `runScheduleManually` с учётом `id`.
     func runScheduleManually(_ id: UUID) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         _ = try await WorkspaceScheduleService(repository: repository, identity: identity).runManually(commandID: UUID(), scheduleID: id, now: scheduleClock.now())
         return try await snapshot(identity)
     }
+    // Ищет сообщения.
     func searchMessages(_ query: String) async throws -> [OriV3.Message] {
         try await repository.searchMessages(query, workspaceID: context().workspaceID)
     }
+    // Возвращает обязательное значение `requireDeviceAuthority` или сообщает об ошибке.
     func requireDeviceAuthority() throws -> WorkspaceDeviceAuthority {
         guard let deviceAuthority else { throw WorkspaceServiceError.unavailable }; return deviceAuthority
     }
+    // Создаёт результат операции `createDeviceInvite`.
     func createDeviceInvite() async throws -> String { try await requireDeviceAuthority().invite(name: "Mac") }
+    // Запрашивает право на устройство.
     func claimDevice(_ token: String) async throws -> WorkspacePairingClaim { try await requireDeviceAuthority().claim(token, name: "iPhone") }
+    // Возвращает сведения о переданном `token`.
     func inspectDeviceClaim(_ token: String) async throws -> WorkspacePairingClaim { try await requireDeviceAuthority().inspect(token) }
+    // Подтверждает устройство.
     func approveDevice(_ token: String, code: String) async throws -> String { try await requireDeviceAuthority().approve(token, confirmedCode: code) }
+    // Завершает данные для `finishDevicePairing` с учётом `token`.
     func finishDevicePairing(_ token: String) async throws { try await requireDeviceAuthority().finish(token) }
+    // Отзывает данные для `revokePairedDevice` с учётом `id`.
     func revokePairedDevice(_ id: UUID) async throws {
         try await requireDeviceAuthority().revoke(id)
         let identity = try await context()
@@ -637,51 +685,64 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
             await taskQueue?.interrupt(taskID: task.metadata.id)
         }
     }
+    // Поручает исполнителю задачу.
     func delegateTask(conversationID: UUID, agentID: UUID, deviceID: UUID, goal: String) async throws -> UUID {
         let identity = try await context(), authority = try requireDeviceAuthority()
         return try await WorkspaceTaskDelegation(repository: repository, identity: identity, authority: authority).create(commandID: UUID(), conversationID: conversationID,
             agentID: agentID, executorID: deviceID, goal: goal, budget: runTokenBudget)
     }
 
+    // Получает результат `documentService` через сервис.
     private func documentService() async throws -> WorkspaceDocumentService {
         if let documentEditor { return documentEditor }
         let value = try await WorkspaceDocumentService(repository: repository, identity: context(), files: fileService())
         documentEditor = value
         return value
     }
+    // Получает результат `workspaceFileChange` через сервис с параметрами `id`.
     func workspaceFileChange(_ id: UUID) async throws -> WorkspaceFileChange {
         guard let service = try await sessionFileService() else { throw NativeExecutionError.unavailable }
         return try await service.fileChange(id)
     }
+    // Обрабатывает `undoWorkspaceFileChange` с данными `id`.
     func undoWorkspaceFileChange(_ id: UUID) async throws {
         guard let service = try await sessionFileService() else { throw NativeExecutionError.unavailable }
         try await service.undoFileChange(id)
     }
+    // Читает данные для `readWorkspaceFileChange` с учётом `id`.
     func readWorkspaceFileChange(_ id: UUID) async throws -> String {
         guard let service = try await sessionFileService() else { throw NativeExecutionError.unavailable }
         return try await service.readFileChange(id)
     }
+    // Готовит предварительный просмотр данные для `previewWorkspaceDocument` с учётом `document`.
     func previewWorkspaceDocument(_ document: WorkspaceEditableDocument) async throws -> URL { try await documentService().preview(document) }
+    // Получает результат `editableWorkspaceDocument` через сервис с параметрами `id`.
     func editableWorkspaceDocument(_ id: UUID) async throws -> WorkspaceEditableDocument? { try await documentService().load(id) }
+    // Сохраняет данные для `saveWorkspaceDocument` с учётом `document`.
     func saveWorkspaceDocument(_ document: WorkspaceEditableDocument, commandID: UUID) async throws -> WorkspaceEditableDocument {
         try await documentService().save(document, commandID: commandID)
     }
+    // Импортирует данные для `importWorkspaceFile` с учётом `source`.
     func importWorkspaceFile(_ source: URL) async throws -> UUID {
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
         return try await fileService().importFile(commandID: UUID(), source: source)
     }
+    // Читает данные для `readWorkspaceFile` с учётом `id`.
     func readWorkspaceFile(_ id: UUID, startPage: Int, pageCount: Int) async throws -> WorkspaceExtractedText {
         try await fileService().read(id, startPage: startPage, pageCount: pageCount)
     }
+    // Получает результат `fileText` через сервис с параметрами `id`.
     func fileText(_ id: UUID) async throws -> String { try await fileService().text(for: id) }
 
+    // Определяет данные для `resolveConflict` из `selectedID`.
     func resolveConflict(_ selectedID: UUID, displayedIDs: Set<UUID>) async throws -> WorkspaceSnapshot {
         try await WorkspaceConflictService(repository: repository, identity: context()).resolve(commandID: UUID(),
             selectedRevisionID: selectedID, displayedRevisionIDs: displayedIDs)
         return try await currentSnapshot()
     }
 
+    // Выгружает сообщение.
     func export(_ message: OriV3.Message, format: WorkspaceExportFormat) async throws -> WorkspaceSnapshot {
         let writer = WorkspaceDocumentWriter()
         let title = "Response " + String(message.metadata.id.uuidString.prefix(8))
@@ -696,6 +757,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await currentSnapshot()
     }
 
+    // Получает результат `fileService` через сервис.
     func fileService() async throws -> WorkspaceFileService {
         if let files { return files }
         let value = WorkspaceFileService(repository: repository, identity: try await context(), directory: filesDirectory)
@@ -703,19 +765,24 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return value
     }
 
+    // Сохраняет навык.
     func saveSkill(id: UUID?, version: Int, name: String, instructions: String, parameters: [SkillParameter], tools: [String]) async throws -> UUID {
         try await WorkspaceSkillService(repository: repository, identity: context()).save(commandID: UUID(), skillID: id,
             expectedVersion: version, name: name, instructions: instructions, parameters: parameters, toolIDs: WorkspaceSkillToolCatalog.includingDiscovery(tools))
     }
+    // Архивирует навык.
     func archiveSkill(_ skill: OriV3.Skill, archived: Bool) async throws {
         try await WorkspaceSkillService(repository: repository, identity: context()).setArchived(commandID: UUID(), skillID: skill.metadata.id, expectedVersion: skill.metadata.version, archived: archived)
     }
+    // Активирует навык.
     func activateSkill(_ skill: OriV3.Skill, revisionID: UUID) async throws {
         try await WorkspaceSkillService(repository: repository, identity: context()).activate(commandID: UUID(), skillID: skill.metadata.id, expectedVersion: skill.metadata.version, revisionID: revisionID)
     }
+    // Обрабатывает `assignSkill` с данными `skillID`, `agentID`.
     func assignSkill(_ skillID: UUID, agentID: UUID, assigned: Bool, version: Int) async throws {
         try await WorkspaceSkillAssignmentService(repository: repository, identity: context()).set(commandID: UUID(), skillID: skillID, agentID: agentID, assigned: assigned, expectedVersion: version)
     }
+    // Запускает навык.
     func runSkill(_ skillID: UUID, revisionID: UUID, agentID: UUID, values: [String: String], conversationID: UUID?, executorDeviceID: UUID?) async throws -> UUID {
         let identity = try await context()
         if let executorDeviceID, executorDeviceID != identity.deviceID {
@@ -729,10 +796,12 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
         return try await WorkspaceSkillRunService(repository: repository, identity: identity).run(commandID: UUID(), skillID: skillID,
             revisionID: revisionID, agentID: agentID, values: values, conversationID: conversationID)
     }
+    // Отображает навык.
     func renderSkill(_ revisionID: UUID, values: [String: String]) async throws -> String {
         try await WorkspaceSkillService(repository: repository, identity: context()).render(revisionID: revisionID, values: values)
     }
 
+    // Возвращает снимок состояния по `identity`.
     private func snapshot(_ identity: WorkspaceIdentity) async throws -> WorkspaceSnapshot {
         let records = try await repository.projection(identity: identity)
         var result = WorkspaceSnapshot()
@@ -765,6 +834,7 @@ final class LocalWorkspaceService: WorkspaceDevicePairingCommands, WorkspaceDevi
 
 extension LocalWorkspaceService: WorkspaceMemoryImportCommands, WorkspaceMemoryImportProviding {
     var workspaceMemoryImport: (any WorkspaceMemoryImportCommands)? { self }
+    // Импортирует данные для `importMemories` с учётом `facts`.
     func importMemories(_ facts: [String]) async throws -> WorkspaceSnapshot {
         let identity = try await context()
         guard let files, !facts.isEmpty, facts.count <= 100 else { throw WorkspaceStorageError.invalidParameters }

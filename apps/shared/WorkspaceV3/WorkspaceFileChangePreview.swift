@@ -1,3 +1,5 @@
+// Выводит предварительный просмотр изменений файла перед переходом к полному сравнению.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI

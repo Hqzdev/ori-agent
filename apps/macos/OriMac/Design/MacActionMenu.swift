@@ -1,3 +1,5 @@
+// Представляет команды контекста в меню, которое можно открыть из элементов окна.
+
 import OriDesign
 import SwiftUI
 
@@ -28,6 +30,7 @@ struct MacActionMenuPanel<Content: View>: View {
 }
 
 struct MacMenuRowStyle: ButtonStyle {
+    // Формирует представление `MacMenuRowStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         Row(configuration: configuration)
     }
@@ -62,6 +65,7 @@ struct MacMenuRowStyle: ButtonStyle {
     }
 
     private struct MenuLabelStyle: LabelStyle {
+        // Формирует представление `MenuLabelStyle` из содержимого и состояния элемента управления.
         func makeBody(configuration: Configuration) -> some View {
             HStack(spacing: 9) {
                 configuration.icon.frame(width: 18)
@@ -73,6 +77,7 @@ struct MacMenuRowStyle: ButtonStyle {
 
 struct MacMenuDismissStyle: PrimitiveButtonStyle {
     let close: () -> Void
+    // Формирует представление `MacMenuDismissStyle` из содержимого и состояния элемента управления.
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role) { close(); configuration.trigger() } label: { configuration.label }
             .buttonStyle(MacMenuRowStyle())
@@ -104,6 +109,7 @@ struct MacActionMenu<Actions: View, Label: View>: View {
 }
 
 extension View {
+    // Формирует `macCommandMenu` для показа на экране.
     func macCommandMenu<Actions: View>(@ViewBuilder actions: @escaping () -> Actions) -> some View {
         modifier(MacTeamPressMenu(secondaryClick: true, preservesTap: true, surface: .sidebar) { close in
             actions().buttonStyle(MacMenuDismissStyle(close: close))

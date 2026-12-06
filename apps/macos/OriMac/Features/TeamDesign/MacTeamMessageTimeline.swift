@@ -1,3 +1,5 @@
+// Отдельно управляет появлением сообщений на экране Mac, сохраняя порядок записей в хранилище.
+
 import Foundation
 import Observation
 
@@ -9,11 +11,14 @@ final class MacTeamMessageTimeline {
         let isUser: Bool
     }
     private(set) var visibleIDs: Set<String> = []
+    // Это только строки для анимации появления. После показа ID убирается из этого набора, но строка остаётся видимой.
     private(set) var entranceIDs: Set<String> = []
     private(set) var lastRevealedID: String?
+    // Здесь уже сохранённые сообщения, появление которых на экране ещё ожидает своей очереди.
     @ObservationIgnored private var pending: [Item] = []
     @ObservationIgnored private var initialized = false
 
+    // Создаёт `MacTeamMessageTimeline` из `messages`.
     init(messages: [MacDemoMessage]? = nil) {
         if let messages {
             visibleIDs = Set(messages.map(\.id))
@@ -21,17 +26,20 @@ final class MacTeamMessageTimeline {
         }
     }
 
+    // Создаёт `MacTeamMessageTimeline` из `items`.
     init(items: [Item]) {
         visibleIDs = Set(items.map(\.id))
         initialized = true
     }
 
     /// Returns whether a new outgoing message should bring the conversation to the bottom.
+    /// Проверяет условие `synchronize` для `messages`.
     @discardableResult
     func synchronize(_ messages: [MacDemoMessage], immediate: Bool, followingLatest: Bool = true) -> Bool {
         synchronize(items: messages.map { Item(id: $0.id, isUser: $0.isUser) }, immediate: immediate, followingLatest: followingLatest)
     }
 
+    // Проверяет условие `synchronize` для `messages`.
     @discardableResult
     func synchronize(items messages: [Item], immediate: Bool, followingLatest: Bool = true) -> Bool {
         let known = visibleIDs.union(pending.map(\.id))
@@ -58,6 +66,7 @@ final class MacTeamMessageTimeline {
         return hasOutgoing
     }
 
+    // Проверяет условие `revealNext`.
     @discardableResult
     func revealNext() -> Bool {
         guard !pending.isEmpty else { return false }
@@ -65,8 +74,10 @@ final class MacTeamMessageTimeline {
         return true
     }
 
+    // Обрабатывает `didAppear` с данными `id`.
     func didAppear(_ id: String) { entranceIDs.remove(id) }
 
+    // Обрабатывает `reveal` с данными `message`.
     private func reveal(_ message: Item) {
         visibleIDs.insert(message.id)
         entranceIDs.insert(message.id)

@@ -1,3 +1,5 @@
+// Собирает параметры подключения для выбранного типа плагина из каталога.
+
 import OriDesign
 import OriWorkspace
 import SwiftUI
@@ -13,6 +15,7 @@ struct WorkspacePluginPreset: Identifiable, Sendable {
         .init(id: "asana", name: "Asana", endpoint: "https://mcp.asana.com/v2/mcp"),
         .init(id: "granola", name: "Granola", endpoint: "https://mcp.granola.ai/mcp")
     ]
+    // Ищет записи по `id`.
     static func find(_ id: String) -> Self? { all.first { $0.id == id } }
 }
 
@@ -53,6 +56,7 @@ struct WorkspacePluginConnectView: View {
         .frame(minWidth: 450, minHeight: 320)
         #endif
     }
+    // Перечитывает работу `WorkspacePluginConnectView`.
     private func reload() async {
         do { entries = try await store.mcpCommands?.mcpService().access().filter { $0.pluginID == preset.id || $0.pluginID == nil && $0.name == preset.name } ?? []; failure = nil }
         catch { failure = WorkspaceFailureCopy.message(error) }

@@ -2,7 +2,7 @@
 
 Передаёт клиенту события v2 по SSE после указанного курсора. Проверяет сессию на протяжении подписки и возвращает ошибку для позиции, с которой воспроизведение недоступно.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/controllers/EventController.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/controllers/EventController.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/controllers/EventController.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/controllers/EventController.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [HTTP-контроллеры](index.md).
 

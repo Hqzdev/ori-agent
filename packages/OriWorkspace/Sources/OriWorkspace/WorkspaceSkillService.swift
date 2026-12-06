@@ -1,17 +1,22 @@
+// Управляет установленными навыками и их сохранёнными определениями.
+
 import OriDomain
 import Foundation
 
 public struct SkillParameter: Codable, Equatable, Sendable {
     public let name: String
     public let required: Bool
+    // Создаёт `SkillParameter` с указанными значениями `name`, `required`.
     public init(name: String, required: Bool = true) { self.name = name; self.required = required }
 }
 
 public struct WorkspaceSkillService: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceSkillService` с переданными зависимостями для выполнения его операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Сохраняет идентификатор команды.
     public func save(commandID: UUID, skillID: UUID? = nil, expectedVersion: Int = 0, name: String,
                      instructions: String, parameters: [SkillParameter], toolIDs: [String], now: Date = Date()) async throws -> UUID {
         struct Input: Encodable {
@@ -45,12 +50,15 @@ public struct WorkspaceSkillService: Sendable {
         }
     }
 
+    // Задаёт данные для `setArchived` с учётом `commandID`.
     public func setArchived(commandID: UUID, skillID: UUID, expectedVersion: Int, archived: Bool) async throws {
         try await update(commandID: commandID, skillID: skillID, expectedVersion: expectedVersion, revisionID: nil, archived: archived)
     }
+    // Активирует идентификатор команды.
     public func activate(commandID: UUID, skillID: UUID, expectedVersion: Int, revisionID: UUID) async throws {
         try await update(commandID: commandID, skillID: skillID, expectedVersion: expectedVersion, revisionID: revisionID, archived: nil)
     }
+    // Обновляет идентификатор команды.
     private func update(commandID: UUID, skillID: UUID, expectedVersion: Int, revisionID: UUID?, archived: Bool?) async throws {
         struct Input: Encodable { let skillID: UUID; let expectedVersion: Int; let revisionID: UUID?; let archived: Bool? }
         let command = try WorkspaceCommand(type: "skill.update", workspaceID: identity.workspaceID,
@@ -68,10 +76,12 @@ public struct WorkspaceSkillService: Sendable {
         }
     }
 
+    // Определяет результат `parameters` по `revision`.
     public static func parameters(_ revision: OriV3.SkillRevision) throws -> [SkillParameter] {
         try WorkspaceCoding.decode([SkillParameter].self, from: Data(revision.parametersJSON.utf8))
     }
 
+    // Отображает навык.
     public func render(revisionID: UUID, values: [String: String]) async throws -> String {
         guard let revision = try await repository.record(OriV3.SkillRevision.self, id: revisionID, workspaceID: identity.workspaceID) else {
             throw WorkspaceStorageError.missingRecord
@@ -79,6 +89,7 @@ public struct WorkspaceSkillService: Sendable {
         return try Self.render(revision, values: values)
     }
 
+    // Отображает версию.
     static func render(_ revision: OriV3.SkillRevision, values: [String: String]) throws -> String {
         let parameters = try Self.parameters(revision)
         guard parameters.count <= 32, Set(parameters.map(\.name)).count == parameters.count,
@@ -105,6 +116,7 @@ public struct WorkspaceSkillService: Sendable {
         return output
     }
 
+    // Проверяет входные данные по `instructions` и отклоняет неподходящие значения.
     private static func validateTemplate(_ instructions: String, parameters: [SkillParameter]) throws {
         let regex = try NSRegularExpression(pattern: #"\{\{([^{}]*)\}\}"#)
         let source = instructions as NSString
@@ -115,6 +127,7 @@ public struct WorkspaceSkillService: Sendable {
         guard !residue.contains("{{"), !residue.contains("}}") else { throw WorkspaceSkillError.invalidTemplate }
     }
 
+    // Проверяет условие `validParameterName` для `value`.
     private static func validParameterName(_ value: String) -> Bool {
         value.utf8.count <= 64 && value.range(of: #"^[A-Za-z_][A-Za-z0-9_]*$"#, options: .regularExpression) != nil
     }

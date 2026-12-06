@@ -1,3 +1,5 @@
+// Готовит содержимое сообщений для сценариев демонстрации.
+
 import Foundation
 
 /// Stable IDs in mentions keep the displayed name, color and avatar in sync with the agent profile.
@@ -7,8 +9,10 @@ nonisolated enum MacDemoMessageText {
         case agent(String)
     }
 
+    // Определяет результат `mention` по `agentID`.
     static func mention(_ agentID: String) -> String { "@{" + agentID + "}" }
 
+    // Определяет результат `segments` по `source`.
     static func segments(_ source: String) -> [Segment] {
         var remainder = source[...]
         var result: [Segment] = []
@@ -25,6 +29,7 @@ nonisolated enum MacDemoMessageText {
         return result
     }
 
+    // Преобразует входные данные в результат `plain`.
     static func plain(_ source: String, agents: [MacDemoAgent]) -> String {
         segments(source).map {
             switch $0 {

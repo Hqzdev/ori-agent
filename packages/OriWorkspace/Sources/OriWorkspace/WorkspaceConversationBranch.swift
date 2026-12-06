@@ -1,3 +1,5 @@
+// Создаёт связь новой ветки разговора с сообщением, от которого она началась.
+
 import OriDomain
 import Foundation
 
@@ -5,8 +7,11 @@ import Foundation
 public struct WorkspaceConversationBranch: Sendable {
     private let repository: WorkspaceRepository
     private let identity: WorkspaceIdentity
+    // Создаёт `WorkspaceConversationBranch` с переданными зависимостями для выполнения его
+    // операций.
     public init(repository: WorkspaceRepository, identity: WorkspaceIdentity) { self.repository = repository; self.identity = identity }
 
+    // Создаёт идентификатор команды.
     public func create(commandID: UUID, messageID: UUID, agentID: UUID, now: Date = Date()) async throws -> UUID {
         struct Input: Encodable { let source: UUID; let agent: UUID }
         let command = try WorkspaceCommand(type: "conversation.branch", workspaceID: identity.workspaceID,

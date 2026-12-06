@@ -149,7 +149,7 @@
 - **N — usage и настройки:** [MacSettingsUsagePane](../../apps/macos/OriMac/Features/Workspace/MacSettingsUsagePane.swift), [PhoneSettingsProfileView](../../apps/ios/OriIOS/Features/Settings/PhoneSettingsProfileView.swift), [MacLiveTeamSettings](../../apps/macos/OriMac/Features/Workspace/MacLiveTeamSettings.swift), [PhoneGeneralSettingsView](../../apps/ios/OriIOS/Features/Settings/PhoneGeneralSettingsView.swift).
 - **O — сайт:** [landing/app/page.jsx](../../landing/app/page.jsx), [landing/components/landing/Sections.jsx](../../landing/components/landing/Sections.jsx).
 - **P — устройства:** [WorkspaceDevicePairingView](../../apps/shared/WorkspaceV3/WorkspaceDevicePairingView.swift), [WorkspacePairedDeviceCard](../../apps/shared/WorkspaceV3/WorkspacePairedDeviceCard.swift), [PhoneGeneralSettingsView](../../apps/ios/OriIOS/Features/Settings/PhoneGeneralSettingsView.swift).
-- **Q — роль Java cloud:** [CloudExecutionController](../../backend/cloud/src/main/java/dev/ori/cloud/web/CloudExecutionController.java), [CloudLeases](../../backend/cloud/src/main/java/dev/ori/cloud/execution/CloudLeases.java).
+- **Q — роль Java cloud:** [CloudExecutionController](../../backend/cloud/src/dev/ori/cloud/web/CloudExecutionController.java), [CloudLeases](../../backend/cloud/src/dev/ori/cloud/execution/CloudLeases.java).
 
 ## Пределы проверки
 

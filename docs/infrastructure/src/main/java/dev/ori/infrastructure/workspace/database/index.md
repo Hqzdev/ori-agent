@@ -2,7 +2,7 @@
 
 Миграции, версии, квитанции команд, данные и события.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/database) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/database) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

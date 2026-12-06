@@ -1,3 +1,5 @@
+// Преобразует события указателя в данные для жестов командного интерфейса.
+
 import AppKit
 import SwiftUI
 
@@ -12,6 +14,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
     var onScroll: ((MacTeamScrollInput) -> Bool)? = nil
     var viewportInsets: EdgeInsets? = nil
 
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> Anchor {
         let view = Anchor()
         view.onSecondaryClick = onSecondaryClick
@@ -22,6 +25,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
         return view
     }
 
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: Anchor, context: Context) {
         view.onSecondaryClick = onSecondaryClick
         view.restrictSecondaryClickToConversation = restrictSecondaryClickToConversation
@@ -29,6 +33,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
         view.viewportInsets = viewportInsets
     }
 
+    // Освобождает связи с системным представлением после его удаления из SwiftUI.
     static func dismantleNSView(_ view: Anchor, coordinator: ()) {
         MacTeamPointerRouter.shared.unregister(view)
     }
@@ -39,14 +44,17 @@ struct MacTeamPointerInput: NSViewRepresentable {
         var onScroll: ((MacTeamScrollInput) -> Bool)?
         var viewportInsets: EdgeInsets?
         override var isFlipped: Bool { true }
+        // Формирует `hitTest` для показа на экране.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+        // Проверяет, входит ли `event` в этот набор.
         func contains(_ event: NSEvent) -> Bool {
             guard window === event.window, !isHiddenOrHasHiddenAncestor else { return false }
             let point = convert(event.locationInWindow, from: nil)
             return bounds.contains(point) && visibleRect.contains(point)
         }
 
+        // Проверяет, входит ли `event` в этот набор.
         func containsInViewport(_ event: NSEvent) -> Bool {
             guard contains(event), let insets = viewportInsets else { return false }
             let region = CGRect(x: bounds.minX + insets.leading, y: bounds.minY + insets.top,
@@ -62,6 +70,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
     static let shared = MacTeamPointerRouter()
     private final class Target {
         weak var view: MacTeamPointerInput.Anchor?
+        // Создаёт `Target` из `view`.
         init(_ view: MacTeamPointerInput.Anchor) { self.view = view }
     }
     private var targets: [Target] = []
@@ -72,6 +81,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
     private var swallowingMomentum = false
     private var scrollSequenceActive = false
 
+    // Регистрирует данные для `register` с учётом `view`.
     func register(_ view: MacTeamPointerInput.Anchor) {
         targets.append(Target(view))
         if monitor == nil {
@@ -86,6 +96,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
         }
     }
 
+    // Обрабатывает `unregister` с данными `view`.
     func unregister(_ view: MacTeamPointerInput.Anchor) {
         if scrolling === view {
             scrolling = nil
@@ -102,6 +113,7 @@ struct MacTeamPointerInput: NSViewRepresentable {
         }
     }
 
+    // Выбирает маршрут для `route` с параметром `event`.
     private func route(_ event: NSEvent) -> NSEvent? {
         if event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control)) {
             let inConversation = insideConversation(event)
@@ -136,10 +148,12 @@ struct MacTeamPointerInput: NSViewRepresentable {
         return consume ? nil : event
     }
 
+    // Проверяет условие `insideConversation` для `event`.
     private func insideConversation(_ event: NSEvent) -> Bool {
         targets.contains { $0.view?.containsInViewport(event) == true }
     }
 
+    // Завершает данные для `end` с учётом `cancelled`.
     private func end(cancelled: Bool) {
         _ = scrolling?.onScroll?(.end(cancelled: cancelled))
         swallowingMomentum = captured && !cancelled

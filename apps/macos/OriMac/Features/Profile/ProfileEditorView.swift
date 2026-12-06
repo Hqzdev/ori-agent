@@ -1,3 +1,5 @@
+// Удерживает изменения профиля в форме до применения.
+
 import OriDesign
 import SwiftUI
 
@@ -8,6 +10,7 @@ struct ProfileEditorView: View {
     @State private var username: String
     @State private var bio: String
 
+    // Создаёт `ProfileEditorView` с указанными значениями `details`, `save`.
     init(details: ProfileDetails, save: @escaping (ProfileDetails) -> Void) {
         self.save = save
         _name = State(initialValue: details.name)
@@ -42,6 +45,7 @@ struct ProfileShowcaseEditor: View {
     let save: (Set<UUID>) -> Void
     @State private var selected: Set<UUID>
 
+    // Создаёт `ProfileShowcaseEditor` с указанными значениями `sites`, `selected`, `save`.
     init(sites: [SavedSite], selected: Set<UUID>, save: @escaping (Set<UUID>) -> Void) {
         self.sites = sites
         self.save = save

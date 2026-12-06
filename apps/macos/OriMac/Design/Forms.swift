@@ -1,3 +1,5 @@
+// Собирает повторно используемые элементы ввода для форм на Mac.
+
 //
 //  Forms.swift
 //  OriMac
@@ -19,6 +21,7 @@ private struct FieldChrome: ViewModifier {
     let invalid: Bool
     var radius: CGFloat = K.rMd
 
+    // Добавляет к переданному представлению поведение модификатора `FieldChrome`.
     func body(content: Content) -> some View {
         content
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(K.bg))
@@ -75,6 +78,7 @@ struct KTextField: View {
     @FocusState private var focused: Bool
     @State private var edited = false
 
+    // Собирает исходные данные для `KTextField`, включая `label`, `text`, `placeholder`.
     init(_ label: String? = nil, text: Binding<String>, placeholder: String = "", icon: String? = nil,
          secure: Bool = false, mono: Bool = false, large: Bool = false, required: Bool = false,
          error: String? = nil, invalid: Bool = false, hint: String? = nil, autofocus: Bool = false,
@@ -160,6 +164,7 @@ struct KTextArea: View {
     var hint: String?
     @FocusState private var focused: Bool
 
+    // Собирает исходные данные для `KTextArea`, включая `label`, `text`, `placeholder`.
     init(_ label: String? = nil, text: Binding<String>, placeholder: String = "", mono: Bool = false,
          minHeight: CGFloat = 120, maxHeight: CGFloat? = nil, error: String? = nil, hint: String? = nil) {
         self.label = label

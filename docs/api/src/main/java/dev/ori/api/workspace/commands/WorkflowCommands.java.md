@@ -2,7 +2,7 @@
 
 Регистрирует команды управления планами, задачами, агентами и действиями рабочего процесса. Преобразует данные входной команды в параметры прикладных сценариев.
 
-[Исходник: `backend/api/src/main/java/dev/ori/api/workspace/commands/WorkflowCommands.java`](../../../../../../../../../../backend/api/src/main/java/dev/ori/api/workspace/commands/WorkflowCommands.java)
+[Исходник: `backend/api/src/dev/ori/api/workspace/commands/WorkflowCommands.java`](../../../../../../../../../../backend/api/src/dev/ori/api/workspace/commands/WorkflowCommands.java)
 
 Модуль: [api](../../../../../../../../README.md). Раздел: [Регистрация команд](index.md).
 

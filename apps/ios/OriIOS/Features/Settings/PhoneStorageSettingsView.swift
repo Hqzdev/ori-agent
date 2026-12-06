@@ -1,3 +1,5 @@
+// Показывает параметры, связанные с локальным хранением данных на iPhone.
+
 import OriDomain
 import OriDesign
 import SwiftUI
@@ -51,8 +53,10 @@ struct PhoneStorageSettingsView: View {
             }
         }
     }
+    // Показывает ссылку в нужной части интерфейса.
     private func link(_ title: String, detail: String, route: WorkspaceRoute) -> some View {
         Button { store.navigate(route) } label: { PhoneSettingsRow(title: title, detail: detail) }.buttonStyle(.plain)
     }
+    // Возвращает байты по `count`.
     private func bytes(_ count: Int64) -> String { ByteCountFormatter.string(fromByteCount: count, countStyle: .file) }
 }

@@ -1,3 +1,5 @@
+// Хранит предоставленный пользователем доступ к папкам для операций интеграции Apple.
+
 import OriWorkspace
 import Foundation
 import Darwin
@@ -8,11 +10,13 @@ final class AppleFolderStore {
     private struct Entry: Codable { let resource: AppleResource; let bookmark: Data }
     private let file: URL
     private var entries: [Entry]
+    // Создаёт `AppleFolderStore` из `file`.
     init(file: URL) throws {
         self.file = file
         entries = FileManager.default.fileExists(atPath: file.path) ? try PropertyListDecoder().decode([Entry].self, from: Data(contentsOf: file)) : []
     }
     var resources: [AppleResource] { entries.map(\.resource) }
+    // Добавляет адрес.
     func add(_ url: URL) throws -> AppleResource {
         guard url.startAccessingSecurityScopedResource() else { throw AppleIntegrationError.permissionDenied }
         defer { url.stopAccessingSecurityScopedResource() }
@@ -30,12 +34,14 @@ final class AppleFolderStore {
         entries = updated
         return resource
     }
+    // Проверяет условие `accessible` для `ids`.
     func accessible(_ ids: [String]) -> Bool {
         !ids.isEmpty && ids.allSatisfy { id in
             guard let root = try? resolve(id), root.startAccessingSecurityScopedResource() else { return false }
             root.stopAccessingSecurityScopedResource(); return true
         }
     }
+    // Готовит предварительный просмотр данные для `preview` с учётом `a`.
     func preview(_ a: AppleArguments) throws -> ChatJSON {
         let root = try resolve(a.required("resource_id"))
         guard root.startAccessingSecurityScopedResource() else { throw AppleIntegrationError.permissionDenied }
@@ -45,6 +51,7 @@ final class AppleFolderStore {
         return appleObject(["path": a["path"] ?? "", "name": target.lastPathComponent,
             "size": String(describing: attributes[.size] ?? ""), "modified": String(describing: attributes[.modificationDate] ?? "")])
     }
+    // Выполняет инструмент.
     func execute(_ tool: AppleTool, arguments a: AppleArguments) throws -> ChatJSON {
         let root = try resolve(a.required("resource_id"))
         guard root.startAccessingSecurityScopedResource() else { throw AppleIntegrationError.permissionDenied }
@@ -65,6 +72,7 @@ final class AppleFolderStore {
         if let coordinationError { throw coordinationError }
         return try result.get()
     }
+    // Определяет результат `containedURL` по `root`, `path`.
     static func containedURL(root: URL, path: String) throws -> URL {
         guard !path.hasPrefix("/"), !path.contains("\0"), !path.split(separator: "/").contains("..") else { throw AppleIntegrationError.permissionDenied }
         guard let rootPointer = realpath(root.path, nil) else { throw AppleIntegrationError.permissionDenied }
@@ -83,6 +91,7 @@ final class AppleFolderStore {
         return target
     }
 
+    // Выполняет операцию в текущем контексте.
     private func perform(_ operation: String, at url: URL, root: URL, arguments a: AppleArguments) throws -> ChatJSON {
         _ = try Self.containedURL(root: root, path: a["path"] ?? "")
         let manager = FileManager.default
@@ -134,6 +143,7 @@ final class AppleFolderStore {
         }
         return appleObject(["state": "succeeded", "path": a["path"] ?? ""])
     }
+    // Определяет данные для `resolve` из `id`.
     private func resolve(_ id: String) throws -> URL {
         guard let entry = entries.first(where: { $0.resource.id == id }) else { throw AppleIntegrationError.missingResource }
         var stale = false

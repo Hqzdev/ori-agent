@@ -1,3 +1,5 @@
+// Открывает хранилище рабочего пространства и даёт сервисам доступ к его транзакциям.
+
 import OriDomain
 import CryptoKit
 import CSQLite
@@ -9,6 +11,7 @@ public actor WorkspaceRepository {
     private let store: WorkspaceRecordStore
     private let replicas: WorkspaceReplicaStore
 
+    // Создаёт `WorkspaceRepository` из `url`.
     public init(url: URL) throws {
         let database = try SQLiteDatabase(url: url)
         try database.execute("CREATE INDEX IF NOT EXISTS outbox_task_admission ON outbox(kind,record_id,origin_device,version)")
@@ -18,12 +21,14 @@ public actor WorkspaceRepository {
     }
 
     /// Stop callers first. Explicit close permits safe backup/deletion without unlinking an open WAL.
+    /// Закрывает хранилище.
     public func close() throws { try database.close(); for observer in observers.values { observer.finish() }; observers = [:] }
 
     private struct LocalSnapshotRequest: Codable {
         let cursor: Int64
         var completed: Bool
     }
+    // Определяет результат `snapshotRequestCursor` по `id`.
     func snapshotRequestCursor(id: UUID) throws -> Int64 {
         try database.transaction {
             let key = "snapshot-request:" + id.uuidString
@@ -36,12 +41,15 @@ public actor WorkspaceRepository {
             return cursor
         }
     }
+    // Возвращает результат `pendingSnapshotRequestIDs` для текущего состояния
+    // `WorkspaceRepository`.
     func pendingSnapshotRequestIDs() throws -> [UUID] {
         try database.query("SELECT key,value FROM local_settings WHERE key LIKE 'snapshot-request:%'") { row -> UUID? in
             let saved = try WorkspaceCoding.decode(LocalSnapshotRequest.self, from: Data(SQLiteDatabase.text(row, 1).utf8))
             return saved.completed ? nil : UUID(uuidString: String(SQLiteDatabase.text(row, 0).dropFirst("snapshot-request:".count)))
         }.compactMap { $0 }
     }
+    // Завершает данные для `completeSnapshotRequest` с учётом `id`.
     func completeSnapshotRequest(id: UUID) throws {
         let key = "snapshot-request:" + id.uuidString
         try database.transaction {
@@ -55,6 +63,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Определяет результат `accountIdentity` по `ownerID`, `workspaceID`.
     public func accountIdentity(ownerID: UUID, workspaceID: UUID) throws -> WorkspaceIdentity {
         try database.transaction {
             if let json = try database.query("SELECT value FROM local_settings WHERE key = 'identity'", row: { SQLiteDatabase.text($0, 0) }).first {
@@ -73,6 +82,7 @@ public actor WorkspaceRepository {
     }
 
     private var observers: [UUID: AsyncStream<Void>.Continuation] = [:]
+    // Возвращает изменения.
     public func changes() -> AsyncStream<Void> {
         let id = UUID()
         let pair = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -81,9 +91,12 @@ public actor WorkspaceRepository {
         pair.continuation.yield(())
         return pair.stream
     }
+    // Удаляет данные для `removeObserver` с учётом `id`.
     private func removeObserver(_ id: UUID) { observers[id] = nil }
+    // Публикует изменения.
     private func publishChanges() { for observer in observers.values { observer.yield(()) } }
 
+    // Возвращает результат `pinnedGroupPlans` для текущего состояния `WorkspaceRepository`.
     public func pinnedGroupPlans() throws -> [UUID: UUID] {
         let pairs = try database.query("SELECT key,value FROM local_settings WHERE key LIKE 'group-plan:%'") { row -> (UUID, UUID)? in
             guard let conversation = UUID(uuidString: String(SQLiteDatabase.text(row, 0).dropFirst("group-plan:".count))),
@@ -92,6 +105,7 @@ public actor WorkspaceRepository {
         }.compactMap { $0 }
         return Dictionary(uniqueKeysWithValues: pairs)
     }
+    // Закрепляет план группы.
     public func pinGroupPlan(messageID: UUID, identity: WorkspaceIdentity) throws {
         guard let message = try store.record(OriV3.Message.self, id: messageID, workspaceID: identity.workspaceID),
               message.metadata.ownerId == identity.ownerID, message.role == .assistant, message.delivery == .completed,
@@ -101,15 +115,18 @@ public actor WorkspaceRepository {
             [.text("group-plan:" + message.conversationId.uuidString), .text(messageID.uuidString)])
         publishChanges()
     }
+    // Открепляет план группы.
     public func unpinGroupPlan(conversationID: UUID, messageID: UUID) throws {
         try database.execute("DELETE FROM local_settings WHERE key = ? AND value = ?",
             [.text("group-plan:" + conversationID.uuidString), .text(messageID.uuidString)])
         publishChanges()
     }
 
+    // Проверяет условие `executionAdmitted` для `task`.
     public func executionAdmitted(_ task: OriV3.Task, identity: WorkspaceIdentity) throws -> Bool {
         try store.executionAdmitted(task, identity: identity)
     }
+    // Обрабатывает `rememberTerminalTask` с данными `task`, `identity`.
     func rememberTerminalTask(_ task: OriV3.Task, identity: WorkspaceIdentity) throws {
         guard task.execution.executorDeviceId == identity.deviceID, task.metadata.ownerId == identity.ownerID,
               task.metadata.workspaceId == identity.workspaceID, WorkspaceTaskService.terminal(task.state) else { return }
@@ -117,15 +134,18 @@ public actor WorkspaceRepository {
             [.text("task-terminal:" + task.metadata.id.uuidString), .text(task.state.rawValue)])
     }
 
+    // Возвращает результат `presentationState` для текущего состояния `WorkspaceRepository`.
     public func presentationState() throws -> Data? {
         try database.query("SELECT value FROM local_settings WHERE key = 'presentation-state'", row: { Data(SQLiteDatabase.text($0, 0).utf8) }).first
     }
+    // Сохраняет данные для `savePresentationState` с учётом `data`.
     public func savePresentationState(_ data: Data) throws {
         guard data.count <= 1_048_576, String(data: data, encoding: .utf8) != nil else { throw WorkspaceStorageError.invalidParameters }
         try database.execute("INSERT INTO local_settings(key,value) VALUES ('presentation-state',?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             [.text(String(decoding: data, as: UTF8.self))])
     }
 
+    // Возвращает результат `localIdentity` для текущего состояния `WorkspaceRepository`.
     public func localIdentity() throws -> WorkspaceIdentity {
         try database.transaction {
             if let json = try database.query("SELECT value FROM local_settings WHERE key = 'identity'", row: { SQLiteDatabase.text($0, 0) }).first {
@@ -138,17 +158,20 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Возвращает записи по `type`.
     public func records<T: OriWorkspaceRecord>(_ type: T.Type, workspaceID: UUID) throws -> [T] {
         try store.records(type, workspaceID: workspaceID)
     }
 
     private struct ScheduleWatermark: Codable { let version: Int; let through: TimeInterval }
+    // Планирует данные для `scheduleWatermark` с учётом `id`.
     func scheduleWatermark(id: UUID, version: Int) throws -> Date? {
         guard let raw = try database.query("SELECT value FROM local_settings WHERE key = ?", [.text("schedule-watermark:" + id.uuidString)],
             row: { SQLiteDatabase.text($0, 0) }).first,
               let saved = try? JSONDecoder().decode(ScheduleWatermark.self, from: Data(raw.utf8)), saved.version == version else { return nil }
         return Date(timeIntervalSince1970: saved.through)
     }
+    // Сохраняет данные для `saveScheduleWatermark` с учётом `id`.
     func saveScheduleWatermark(id: UUID, version: Int, through: Date, identity: WorkspaceIdentity) throws {
         try database.transaction {
             guard let schedule = try store.record(OriV3.Automation.self, id: id, workspaceID: identity.workspaceID),
@@ -160,10 +183,12 @@ public actor WorkspaceRepository {
                 [.text("schedule-watermark:" + id.uuidString), .text(String(decoding: data, as: UTF8.self))])
         }
     }
+    // Планирует результат операции `scheduleFailures`.
     public func scheduleFailures() throws -> [UUID] {
         guard let raw = try database.query("SELECT value FROM local_settings WHERE key = 'schedule-failures'", row: { SQLiteDatabase.text($0, 0) }).first else { return [] }
         return (try? JSONDecoder().decode([UUID].self, from: Data(raw.utf8))) ?? []
     }
+    // Сохраняет данные для `saveScheduleFailures` с учётом `ids`.
     func saveScheduleFailures(_ ids: [UUID]) throws {
         let sorted = Array(Set(ids)).sorted { $0.uuidString < $1.uuidString }
         guard try scheduleFailures() != sorted else { return }
@@ -173,11 +198,13 @@ public actor WorkspaceRepository {
         publishChanges()
     }
 
+    // Записывает хранилище.
     public func record<T: OriWorkspaceRecord>(_ type: T.Type, id: UUID, workspaceID: UUID) throws -> T? {
         try store.record(type, id: id, workspaceID: workspaceID)
     }
 
     /// Stream-event fencing needs live task and invocation state, never the entire chat history.
+    /// Отбирает подходящие элементы для `taskExecutionProjection`.
     func taskExecutionProjection(identity: WorkspaceIdentity) throws -> WorkspaceProjection {
         try database.transaction {
             var result = WorkspaceProjection()
@@ -187,6 +214,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Отбирает подходящие элементы для `projection`.
     public func projection(identity: WorkspaceIdentity) throws -> WorkspaceProjection {
         try database.transaction {
             var result = WorkspaceProjection()
@@ -220,6 +248,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Проверяет, есть ли квитанцию команды.
     public func hasReceipt(commandID: UUID, command: Data) throws -> Bool {
         guard let fingerprint = try database.query("SELECT fingerprint FROM receipts WHERE command_id = ?", [.text(commandID.uuidString)], row: { SQLiteDatabase.text($0, 0) }).first else { return false }
         guard fingerprint == Self.fingerprint(command) else { throw WorkspaceStorageError.commandConflict }
@@ -227,6 +256,7 @@ public actor WorkspaceRepository {
     }
 
     /// Returns false for an identical replay. A changed payload for the same ID is always rejected.
+    /// Проверяет условие `commit` для `commandID`.
     @discardableResult
     public func commit(commandID: UUID, command: Data, mutations: [WorkspaceRecordMutation]) throws -> Bool {
         defer { publishChanges() }
@@ -240,11 +270,13 @@ public actor WorkspaceRepository {
     }
 
     /// Reads, invariants, mutations and replay result share one write transaction.
+    /// Выполняет идентификатор команды.
     public func execute(commandID: UUID, command: Data, identity: WorkspaceIdentity, legacyResultID: UUID? = nil,
                         body: @Sendable (WorkspaceTransaction) throws -> UUID) throws -> UUID {
         try executeOutcome(commandID: commandID, command: command, identity: identity, legacyResultID: legacyResultID, body: body).resultID
     }
 
+    // Выполняет данные для `executeOutcome` с учётом `commandID`.
     public func executeOutcome(commandID: UUID, command: Data, identity: WorkspaceIdentity, legacyResultID: UUID? = nil,
                         body: @Sendable (WorkspaceTransaction) throws -> UUID) throws -> WorkspaceCommandOutcome {
         defer { publishChanges() }
@@ -269,6 +301,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Определяет результат `pendingChanges` по `limit`.
     public func pendingChanges(limit: Int = 100) throws -> [PendingWorkspaceChange] {
         try database.query("SELECT sequence, change_id, command_id, kind, record_id, version, payload, deleted FROM outbox WHERE acknowledged = 0 ORDER BY sequence LIMIT ?",
             [.integer(Int64(max(1, min(limit, 500))))]) { row in
@@ -283,6 +316,7 @@ public actor WorkspaceRepository {
             }
     }
 
+    // Ищет сообщения.
     public func searchMessages(_ query: String, workspaceID: UUID, limit: Int = 50) throws -> [OriV3.Message] {
         let words = query.split(whereSeparator: { $0.isWhitespace }).map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         guard !words.isEmpty else { return [] }
@@ -295,6 +329,7 @@ public actor WorkspaceRepository {
             }
     }
 
+    // Объединяет рабочее пространство.
     public func joinWorkspace(ownerID: UUID, workspaceID: UUID) throws -> WorkspaceIdentity {
         try database.transaction {
             let count = try database.query("SELECT COUNT(*) FROM records", row: { sqlite3_column_int64($0, 0) }).first ?? 0
@@ -308,6 +343,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Определяет результат `pendingSyncChanges` по `limit`.
     public func pendingSyncChanges(limit: Int = 100) throws -> [WorkspaceSyncChange] {
         try database.query("SELECT change_id, workspace_id, owner_id, origin_device, sequence, kind, record_id, version, payload, deleted, vector, changed_fields, occurred_at FROM outbox WHERE acknowledged = 0 ORDER BY sequence LIMIT ?",
             [.integer(Int64(max(1, min(limit, 500))))]) { row in
@@ -326,6 +362,7 @@ public actor WorkspaceRepository {
     }
 
     /// Freeze plaintext before encryption. Later streaming writes cannot mutate a claimed nonce/sequence.
+    /// Запрашивает право на данные для `claimSyncChanges` с учётом `limit`.
     public func claimSyncChanges(limit: Int = 100) throws -> [WorkspaceSyncChange] {
         try database.transaction {
             let changes = try pendingSyncChanges(limit: limit)
@@ -336,6 +373,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Применяет данные для `applySyncChanges` с учётом `changes`.
     public func applySyncChanges(_ changes: [WorkspaceSyncChange], identity: WorkspaceIdentity, relayCursor: Int64) throws {
         defer { if !changes.isEmpty { publishChanges() } }
         guard relayCursor >= 0 else { throw WorkspaceSyncError.invalidChange }
@@ -345,14 +383,17 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Возвращает результат `relayCursor` для текущего состояния `WorkspaceRepository`.
     public func relayCursor() throws -> Int64 {
         try database.query("SELECT value FROM replica_state WHERE key = 'relay_cursor'", row: { sqlite3_column_int64($0, 0) }).first ?? 0
     }
 
+    // Возвращает `messagePins` для `WorkspaceRepository`.
     public func messagePins() throws -> [WorkspaceMessagePin] {
         try WorkspaceMessagePinStore(database: database).states()
     }
 
+    // Задаёт данные для `setMessagePinned` с учётом `messageID`.
     public func setMessagePinned(_ messageID: UUID, pinned: Bool, identity: WorkspaceIdentity) throws {
         try database.transaction {
             guard let message = try store.record(OriV3.Message.self, id: messageID, workspaceID: identity.workspaceID),
@@ -362,6 +403,7 @@ public actor WorkspaceRepository {
         publishChanges()
     }
 
+    // Формирует снимок состояния из `identity`.
     public func replicaSnapshot(identity: WorkspaceIdentity) throws -> WorkspaceReplicaSnapshot {
         try database.transaction {
             // A snapshot publishes these versions too; later deltas need a new sequence.
@@ -370,6 +412,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Устанавливает данные для `installReplicaSnapshot` с учётом `snapshot`.
     public func installReplicaSnapshot(_ snapshot: WorkspaceReplicaSnapshot, identity: WorkspaceIdentity) throws {
         defer { publishChanges() }
         try database.transaction {
@@ -378,18 +421,21 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Подтверждает получение данные для `acknowledgeOutbox` с учётом `changeIDs`.
     public func acknowledgeOutbox(_ changeIDs: [UUID]) throws {
         try database.transaction {
             for id in changeIDs { try database.execute("UPDATE outbox SET acknowledged = 1 WHERE change_id = ?", [.text(id.uuidString)]) }
         }
     }
 
+    // Определяет результат `encryptedOutboxPacket` по `changeID`.
     public func encryptedOutboxPacket(changeID: UUID) throws -> WorkspaceEncryptedPacket? {
         try database.query("SELECT packet FROM sealed_outbox WHERE change_id = ?", [.text(changeID.uuidString)]) {
             try WorkspaceCoding.decode(WorkspaceEncryptedPacket.self, from: Data(SQLiteDatabase.text($0, 0).utf8))
         }.first
     }
 
+    // Определяет результат `cacheEncryptedOutboxPacket` по `packet`.
     public func cacheEncryptedOutboxPacket(_ packet: WorkspaceEncryptedPacket) throws -> WorkspaceEncryptedPacket {
         try database.transaction {
             let source = try database.query("SELECT origin_device, sequence, workspace_id FROM outbox WHERE change_id = ? AND in_flight = 1",
@@ -409,6 +455,7 @@ public actor WorkspaceRepository {
         }
     }
 
+    // Преобразует входные данные в результат `fingerprint`.
     private static func fingerprint(_ command: Data) -> String {
         SHA256.hash(data: command).map { String(format: "%02x", $0) }.joined()
     }

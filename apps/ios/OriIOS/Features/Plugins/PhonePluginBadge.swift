@@ -1,3 +1,5 @@
+// Показывает состояние подключения плагина в списке.
+
 import OriDesign
 import SwiftUI
 

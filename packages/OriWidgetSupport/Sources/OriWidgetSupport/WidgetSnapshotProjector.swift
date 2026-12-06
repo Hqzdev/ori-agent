@@ -1,10 +1,14 @@
+// Подбирает записи из рабочего пространства для компактного снимка виджетов.
+
 import OriDomain
 import Foundation
 
 /// Reduces account records to bounded widget content. Credentials and message bodies never leave the app database.
 public struct WidgetSnapshotProjector {
+    // Создаёт `WidgetSnapshotProjector` с исходными настройками.
     public init() {}
 
+    // Возвращает проект по `ownerID`.
     public func project(ownerID: UUID?, agents: [OriV3.AgentProfile], conversations: [OriV3.Conversation],
                         messages: [OriV3.Message], tasks: [OriV3.Task], actions: [OriV3.PreparedAction],
                         schedules: [WidgetSchedule], language: String, now: Date) -> WidgetSnapshot {
@@ -22,12 +26,14 @@ public struct WidgetSnapshotProjector {
             return .init(id: action.metadata.id, conversationID: task.conversationId,
                          title: String(task.goal.prefix(120)), expiresAt: action.expiresAt)
         }
+        // Если у задачи уже есть запрос на подтверждение, отдельная строка ожидания для неё дублировала бы запрос.
         let actionTaskIDs = Set(waitingActions.map(\.execution.taskId))
         decisions += visibleTasks.filter { $0.state == .waiting_user && !actionTaskIDs.contains($0.metadata.id) }.map {
             .init(id: $0.metadata.id, conversationID: $0.conversationId, title: String($0.goal.prefix(120)), expiresAt: nil)
         }
         let waitingChats = Set(decisions.map(\.conversationID))
         let tasksByChat = Dictionary(grouping: visibleTasks, by: \.conversationId)
+        // Время последнего запроса пользователя сравнивается со временем обновления задачи, чтобы выбрать актуальное состояние чата.
         let messagesByChat = Dictionary(grouping: messages.filter { $0.metadata.ownerId == ownerID && $0.role == .user }, by: \.conversationId)
         let summaries = chats.map { chat -> WidgetConversation in
             let task = tasksByChat[chat.metadata.id]?.max { $0.metadata.updatedAt < $1.metadata.updatedAt }
@@ -53,9 +59,11 @@ public struct WidgetSnapshotProjector {
                      completedCount: summaries.filter { $0.state == .completed }.count)
     }
 
+    // Определяет результат `priority` по `state`.
     private static func priority(_ state: WidgetWorkState) -> Int {
         switch state { case .waiting: 0; case .running: 1; default: 2 }
     }
+    // Возвращает состояние по `value`.
     private static func state(_ value: OriV3.TaskState) -> WidgetWorkState {
         switch value {
         case .planning, .queued, .running: .running
@@ -66,6 +74,7 @@ public struct WidgetSnapshotProjector {
         case .draft, .canceled: .idle
         }
     }
+    // Возвращает состояние по `value`.
     private static func state(_ value: OriV3.DeliveryState) -> WidgetWorkState {
         switch value {
         case .saved, .delivered, .accepted, .running: .running

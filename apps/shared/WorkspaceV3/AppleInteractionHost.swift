@@ -1,3 +1,5 @@
+// Связывает запросы агента с системными экранами подтверждения на устройстве пользователя.
+
 import OriAppleIntegrations
 import OriDesign
 import OriWorkspace
@@ -8,6 +10,7 @@ import MessageUI
 
 struct AppleInteractionHost: ViewModifier {
     let center: AppleInteractionCenter?
+    // Добавляет к переданному представлению поведение модификатора `AppleInteractionHost`.
     func body(content: Content) -> some View {
         content.sheet(item: Binding(get: { center?.pending }, set: { value in
             if value == nil, let center, let pending = center.pending {
@@ -24,6 +27,7 @@ struct AppleInteractionHost: ViewModifier {
             }
         }
     }
+    // Формирует `confirmation` для показа на экране.
     private func confirmation(_ interaction: AppleInteraction, center: AppleInteractionCenter) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             WorkspaceLocalizedText(interaction.title).font(.headline)
@@ -46,7 +50,9 @@ struct AppleInteractionHost: ViewModifier {
 private struct AppleMailComposer: UIViewControllerRepresentable {
     let interaction: AppleInteraction
     let center: AppleInteractionCenter
+    // Создаёт объект для передачи событий системного представления в SwiftUI.
     func makeCoordinator() -> Coordinator { Coordinator(interaction: interaction, center: center) }
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeUIViewController(context: Context) -> MFMailComposeViewController {
         let controller = MFMailComposeViewController()
         controller.mailComposeDelegate = context.coordinator
@@ -55,11 +61,14 @@ private struct AppleMailComposer: UIViewControllerRepresentable {
         controller.setMessageBody(interaction.fields["body"] ?? "", isHTML: false)
         return controller
     }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
     @MainActor final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
         let interaction: AppleInteraction
         let center: AppleInteractionCenter
+        // Создаёт `Coordinator` с указанными значениями `interaction`, `center`.
         init(interaction: AppleInteraction, center: AppleInteractionCenter) { self.interaction = interaction; self.center = center }
+        // Обрабатывает `mailComposeController` с данными `controller`, `result`.
         func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
             if let error { center.finish(interaction.id, result: .failure(error)); return }
             let state: String

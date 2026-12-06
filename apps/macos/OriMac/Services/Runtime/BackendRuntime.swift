@@ -1,3 +1,5 @@
+// Координирует запуск локального Java-сервера и ожидание его готовности.
+
 import OriDesign
 import Foundation
 import Observation
@@ -17,6 +19,7 @@ final class BackendRuntime {
     private(set) var fingerprint: String?
     private(set) var installationId: String?
     var bluetoothName: String { "Ori " + String(installationId?.prefix(8) ?? "Mac") }
+    // Включает результат операции `enableBluetooth`.
     func enableBluetooth() {
         guard bluetooth == nil, let blePort else { return }
         bluetooth = MacBluetoothTunnel(port: blePort, name: bluetoothName)
@@ -26,6 +29,7 @@ final class BackendRuntime {
     private var starting: _Concurrency.Task<Void, any Error>?
     private let operatorEnvironment = OperatorEnvironmentInput()
 
+    // Запускает работу `BackendRuntime`.
     func start() async throws {
         if let starting { return try await starting.value }
         let task = _Concurrency.Task { try await self.launch() }
@@ -33,6 +37,7 @@ final class BackendRuntime {
         do { try await task.value } catch { startupError = error.localizedDescription; starting = nil; throw error }
     }
 
+    // Выполняет действие `launch` в `BackendRuntime`.
     private func launch() async throws {
         let configuration = try operatorEnvironment.configuration()
         let resumeBluetooth = bluetooth != nil
@@ -121,6 +126,7 @@ final class BackendRuntime {
         throw URLError(.timedOut)
     }
 
+    // Останавливает работу `BackendRuntime`.
     func stop() { stopping = true; broker?.stop(); broker = nil; bluetooth?.stop(); bluetooth = nil; discovery?.stop(); discovery = nil; process?.terminate(); process = nil; starting = nil }
     private nonisolated struct Ready: Decodable { let port: Int; let pid: Int; let scheme: String?; let fingerprint: String?; let blePort: Int?; let installationId: String? }
 }

@@ -1,8 +1,12 @@
+// Проверяет разбор потока событий при разных границах фрагментов.
+
 import Foundation
 import Testing
 
 @testable import OriAPI
 
+// Проверяет, что реализация сохраняет данные при обработке в сценарии
+// `ssePreservesBlankLinesCommentsAndFragmentedUTF8`.
 @Test func ssePreservesBlankLinesCommentsAndFragmentedUTF8() throws {
     for ending in ["\n", "\r\n", "\r"] {
         var parser = ServerSentEventParser()
@@ -15,6 +19,8 @@ import Testing
     }
 }
 
+// Проверяет, что реализация исключает повтор или нежелательный эффект в сценарии
+// `sseDoesNotEmitIncompleteEventAndJoinsDataLines`.
 @Test func sseDoesNotEmitIncompleteEventAndJoinsDataLines() throws {
     var parser = ServerSentEventParser()
     for byte in "data: {\n".utf8 { #expect(try parser.append(byte) == nil) }
@@ -25,6 +31,7 @@ import Testing
     #expect(values == ["{\n\"seq\":\"1\"}"])
 }
 
+// Проверяет, что реализация отклоняет неподходящие данные в сценарии `sseRejectsOversizedLine`.
 @Test func sseRejectsOversizedLine() throws {
     var parser = ServerSentEventParser()
     for _ in 0..<1_048_576 { _ = try parser.append(65) }

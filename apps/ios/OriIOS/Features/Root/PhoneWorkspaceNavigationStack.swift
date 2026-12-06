@@ -1,3 +1,5 @@
+// Подключает маршруты рабочего пространства к стеку навигации iPhone.
+
 import SwiftUI
 
 struct PhoneWorkspaceNavigationStack: View {

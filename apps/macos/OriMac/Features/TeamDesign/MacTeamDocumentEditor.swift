@@ -1,3 +1,5 @@
+// Открывает документ из командного сценария для правок.
+
 import OriDesign
 import SwiftUI
 import UniformTypeIdentifiers
@@ -5,10 +7,13 @@ import UniformTypeIdentifiers
 private struct MacTeamTextDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.plainText] }
     var text: String
+    // Создаёт `MacTeamTextDocument` из `text`.
     init(text: String) { self.text = text }
+    // Создаёт `MacTeamTextDocument` из `configuration`.
     init(configuration: ReadConfiguration) throws {
         text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
     }
+    // Определяет результат `fileWrapper` по `configuration`.
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: Data(text.utf8))
     }
@@ -66,6 +71,7 @@ struct MacTeamDocumentEditor: View {
                 }
             }
     }
+    // Сохраняет данные для `save` с учётом `publish`.
     private func save(publish: Bool) {
         let id = presentation.selectedDocumentID
         presentation.demo.update { state in

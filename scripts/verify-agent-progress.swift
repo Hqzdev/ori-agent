@@ -1,3 +1,5 @@
+// Проверяет, какие обновления приходят в интерфейс по мере работы агента.
+
 import AppKit
 import OriAppleIntegrations
 import OriDomain
@@ -9,26 +11,32 @@ import Synchronization
 
 @MainActor private struct ActivityFixture {
     let owner = UUID(), conversation = UUID(), source = UUID(), response = UUID(), agent = UUID(), command = UUID()
+    // Возвращает метаданные по `id`.
     func metadata(_ id: UUID) throws -> OriV3.RecordMetadata {
         try .init(id: id, ownerId: owner, workspaceId: owner, version: 1, createdAt: Date(timeIntervalSince1970: 1000), updatedAt: Date(timeIntervalSince1970: 1000))
     }
+    // Возвращает сообщение по `id`.
     func message(_ id: UUID? = nil, role: OriV3.MessageRole = .assistant, author: UUID? = nil, commandID: UUID? = nil,
                  content: String = "Проверю документацию.", delivery: OriV3.DeliveryState = .completed, age: TimeInterval = 0) throws -> OriV3.Message {
         let id = id ?? response
         return try .init(metadata: .init(id: id, ownerId: owner, workspaceId: owner, version: 1, createdAt: Date(timeIntervalSince1970: 1000 + age), updatedAt: Date(timeIntervalSince1970: 1000 + age)),
             conversationId: conversation, role: role, content: content, delivery: delivery, commandId: commandID ?? command, artifactIds: [], authorAgentId: role == .assistant ? (author ?? agent) : nil)
     }
+    // Определяет результат `call` по `name`, `id`.
     func call(_ name: String, _ id: String = "call", arguments: [String: ChatJSON] = [:]) -> ChatToolCall { .init(id: id, name: name, arguments: .object(arguments)) }
+    // Возвращает шаг по `calls`.
     func step(_ calls: [ChatToolCall], results: [String: ChatJSON] = [:], state: OriV3.ModelStepState = .waiting_tools, index: Int = 0, id: UUID = UUID()) throws -> OriV3.ModelStep {
         try .init(metadata: metadata(id), conversationId: conversation, sourceMessageId: source, responseMessageId: response,
             executorDeviceId: owner, originDeviceId: owner, executionMode: .local_owned, stepIndex: index, modelId: "compatible", budgetTokenLimit: 20000,
             requestJSON: "secret old context must never become an activity row", toolCallsJSON: String(decoding: try JSONEncoder().encode(calls), as: UTF8.self),
             toolResultsJSON: results.isEmpty ? nil : String(decoding: try JSONEncoder().encode(results), as: UTF8.self), state: state)
     }
+    // Возвращает действие по `tool`.
     func action(_ tool: String, state: OriV3.ActionState, scope: WorkspaceToolCallIdentity.Scope = .tool) throws -> OriV3.PreparedAction {
         try .init(metadata: metadata(WorkspaceToolCallIdentity.actionID(workspaceID: owner, sourceID: source, callID: "call", scope: scope)),
             execution: .init(executorDeviceId: owner, originDeviceId: owner, taskId: UUID(), revision: 1), toolId: tool, resource: "fixture", parameters: "{}", digest: "fixture", consequences: "fixture", expiresAt: Date().addingTimeInterval(600), state: state)
     }
+    // Возвращает снимок состояния по `steps`.
     func snapshot(_ steps: [OriV3.ModelStep], actions: [OriV3.PreparedAction] = [], invocations: [OriV3.ToolInvocation] = []) throws -> WorkspaceSnapshot {
         var value = WorkspaceSnapshot(); value.ownerID = owner; value.localDeviceID = owner
         value.messages = [try message(source, role: .user, content: "Проверь сайт"), try message(content: "", delivery: .running)]
@@ -37,6 +45,7 @@ import Synchronization
     }
 }
 
+// Проверяет результат операции `verifyPresentation`.
 @MainActor private func verifyPresentation() throws {
     let legacyWorkspace = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
     let legacySource = UUID(uuidString: "00000000-0000-4000-8000-000000000002")!
@@ -67,6 +76,7 @@ import Synchronization
     let question = f.call("conversation_ask")
     let unrelated = f.call("conversation_ask", "another-question")
     let questionID = WorkspaceToolCallIdentity.actionID(workspaceID: f.owner, sourceID: f.source, callID: question.id)
+    // Готовит запрос карточку.
     func questionCard(operationID: UUID, state: String = "pending", expiresAt: Date = .now.addingTimeInterval(60)) throws -> OriV3.ConversationCard {
         try .init(metadata: f.metadata(operationID), messageId: UUID(), operationId: operationID, executorDeviceId: f.owner,
             kind: "question", state: state, expiresAt: expiresAt, payloadJSON: "{}", updatedByDeviceId: f.owner)
@@ -148,6 +158,7 @@ import Synchronization
 }
 
 private struct ProgressModel: ChatModel {
+    // Возвращает поток данных по `request`.
     func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { output in
             if request.messages.contains(where: { $0.role == "tool" && $0.name == "document_create" }) {
@@ -163,6 +174,7 @@ private struct ProgressModel: ChatModel {
 }
 
 @MainActor @main enum AgentProgressVerification {
+    // Запускает сценарий `AgentProgressVerification` из точки входа.
     static func main() async throws {
         try verifyPresentation()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ori-progress-" + UUID().uuidString)

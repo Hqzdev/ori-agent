@@ -1,3 +1,5 @@
+// Использует PDFKit для просмотра страниц PDF на обеих Apple-платформах.
+
 import OriDesign
 import PDFKit
 import SwiftUI
@@ -40,8 +42,11 @@ private struct PDFContent: NSViewRepresentable {
     let document: PDFDocument
     let request: PDFPageRequest?
     let pageChanged: (Int) -> Void
+    // Создаёт объект для передачи событий системного представления в SwiftUI.
     func makeCoordinator() -> PDFNavigation { PDFNavigation(pageChanged: pageChanged) }
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeNSView(context: Context) -> PDFView { context.coordinator.makeView() }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateNSView(_ view: PDFView, context: Context) { context.coordinator.update(view, document: document, request: request) }
 }
 #else
@@ -49,8 +54,11 @@ private struct PDFContent: UIViewRepresentable {
     let document: PDFDocument
     let request: PDFPageRequest?
     let pageChanged: (Int) -> Void
+    // Создаёт объект для передачи событий системного представления в SwiftUI.
     func makeCoordinator() -> PDFNavigation { PDFNavigation(pageChanged: pageChanged) }
+    // Создаёт системное представление для встраивания в SwiftUI.
     func makeUIView(context: Context) -> PDFView { context.coordinator.makeView() }
+    // Передаёт изменившееся состояние SwiftUI в уже созданное системное представление.
     func updateUIView(_ view: PDFView, context: Context) { context.coordinator.update(view, document: document, request: request) }
 }
 #endif
@@ -65,10 +73,12 @@ private final class PDFNavigation: NSObject {
     private let pageChanged: (Int) -> Void
     private var lastRequest: UUID?
 
+    // Создаёт `PDFNavigation` из `pageChanged`.
     init(pageChanged: @escaping (Int) -> Void) {
         self.pageChanged = pageChanged
     }
 
+    // Формирует результат операции `makeView`.
     func makeView() -> PDFView {
         let view = PDFView()
         view.displayMode = .singlePageContinuous
@@ -78,6 +88,7 @@ private final class PDFNavigation: NSObject {
         return view
     }
 
+    // Обновляет переход между экранами.
     func update(_ view: PDFView, document: PDFDocument, request: PDFPageRequest?) {
         if view.document !== document {
             view.document = document
@@ -89,6 +100,7 @@ private final class PDFNavigation: NSObject {
         if let target = document.page(at: request.page - 1), view.currentPage != target { view.go(to: target) }
     }
 
+    // Обрабатывает `currentPageChanged` с данными `notification`.
     @objc private func currentPageChanged(_ notification: Notification) {
         guard let view = notification.object as? PDFView else { return }
         // PDFKit may post synchronously while SwiftUI is updating the native view.

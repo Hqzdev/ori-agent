@@ -1,3 +1,5 @@
+// Учитывает дочерние процессы при управлении жизненным циклом команды.
+
 #if os(macOS)
 import Darwin
 import Foundation
@@ -7,13 +9,16 @@ struct NativeProcessIdentity: Sendable, Equatable {
     let pid: pid_t
     let seconds: UInt64
     let micros: UInt64
+    // Читает данные для `read` с учётом `pid`.
     static func read(_ pid: pid_t) -> NativeProcessIdentity? {
         var info = proc_bsdinfo()
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) == MemoryLayout<proc_bsdinfo>.size,
               info.pbi_uid == getuid() else { return nil }
         return .init(pid: pid, seconds: info.pbi_start_tvsec, micros: info.pbi_start_tvusec)
     }
+    // Обрабатывает `signal` с данными `value`.
     func signal(_ value: Int32) { if Self.read(pid) == self { kill(pid, value) } }
+    // Определяет результат `descendants` по `root`.
     static func descendants(of root: pid_t) -> [pid_t: NativeProcessIdentity] {
         var pending = [root], visited: Set<pid_t> = [], result: [pid_t: NativeProcessIdentity] = [:]
         while let parent = pending.popLast(), visited.count < 4096 {

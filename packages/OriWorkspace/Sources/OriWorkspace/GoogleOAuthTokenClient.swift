@@ -1,3 +1,5 @@
+// Обменивает код авторизации на токены и обновляет выданный доступ.
+
 import Foundation
 
 /// Device-local credentials. This type is deliberately not a workspace record.
@@ -17,12 +19,15 @@ public actor GoogleOAuthTokenClient {
         let token_type: String
     }
     private let session: URLSession
+    // Создаёт `GoogleOAuthTokenClient` из `session`.
     public init(session: URLSession = .shared) { self.session = session }
 
+    // Обменивает разрешение на выполнение.
     public func exchange(authorization: GoogleOAuthAuthorization, callback: URL) async throws -> GoogleOAuthTokens {
         try await perform(authorization.tokenRequest(callback: callback), previous: nil)
     }
 
+    // Обновляет конфигурацию.
     public func refresh(configuration: GoogleOAuthConfiguration, previous: GoogleOAuthTokens) async throws -> GoogleOAuthTokens {
         guard let refresh = previous.refreshToken, !refresh.isEmpty else { throw GoogleOAuthError.authorizationExpired }
         var fields = [
@@ -32,6 +37,7 @@ public actor GoogleOAuthTokenClient {
         return try await perform(Self.request(fields), previous: previous)
     }
 
+    // Отзывает токены.
     public func revoke(_ tokens: GoogleOAuthTokens) async throws {
         var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/revoke")!)
         request.httpMethod = "POST"
@@ -41,6 +47,7 @@ public actor GoogleOAuthTokenClient {
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw GoogleOAuthError.serviceUnavailable }
     }
 
+    // Выполняет запрос в текущем контексте.
     private func perform(_ request: URLRequest, previous: GoogleOAuthTokens?) async throws -> GoogleOAuthTokens {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw GoogleOAuthError.serviceUnavailable }
@@ -66,6 +73,7 @@ public actor GoogleOAuthTokenClient {
                                  scopes: token.scope.map { Set($0.split(separator: " ").map(String.init)) } ?? previous?.scopes ?? [])
     }
 
+    // Запрашивает токен.
     static func request(_ fields: [String: String]) -> URLRequest {
         var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
         request.httpMethod = "POST"
@@ -74,6 +82,7 @@ public actor GoogleOAuthTokenClient {
         request.httpBody = form(fields)
         return request
     }
+    // Преобразует входные данные в результат `form`.
     private static func form(_ fields: [String: String]) -> Data {
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
         return Data(fields.sorted(by: { $0.key < $1.key }).map { key, value in

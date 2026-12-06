@@ -2,7 +2,7 @@
 
 Разрешение путей и доступ к выбранной папке на macOS.
 
-[Папка исходников](../../../../../../../../../../backend/infrastructure/src/main/java/dev/ori/infrastructure/workspace/projects) · [Оглавление модуля](../../../../../../../../README.md)
+[Папка исходников](../../../../../../../../../../backend/infrastructure/src/dev/ori/infrastructure/workspace/projects) · [Оглавление модуля](../../../../../../../../README.md)
 
 ## Файлы
 

@@ -1,3 +1,5 @@
+// Определяет, каким устройствам доступны операции в рабочем пространстве.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -30,11 +32,14 @@ public actor WorkspaceDeviceAuthority {
     private var state: State
     private var generation = 0
     private var pending: _Concurrency.Task<Void, Error>?
+    // Создаёт `WorkspaceDeviceAuthority` с переданными зависимостями для выполнения его операций.
     private init(identity: WorkspaceIdentity, keys: WorkspaceDeviceKeys, credentials: any WorkspaceCredentialStore, state: State) {
         self.identity = identity; self.keys = keys; self.state = state
         persistence = .init(store: credentials, name: Self.credentialName(identity))
     }
+    // Определяет результат `credentialName` по `identity`.
     public static func credentialName(_ identity: WorkspaceIdentity) -> String { "device-authority:" + identity.workspaceID.uuidString + ":" + identity.deviceID.uuidString }
+    // Открывает данные для `open` с учётом `identity`.
     public static func open(identity: WorkspaceIdentity, credentials: any WorkspaceCredentialStore) async throws -> WorkspaceDeviceAuthority {
         let keys = try await WorkspaceDeviceKeys.open(identity: identity, credentials: credentials)
         let data = try await credentials.read(credentialName(identity))
@@ -42,7 +47,9 @@ public actor WorkspaceDeviceAuthority {
         guard state.peers.count <= 100, state.invites.count <= 20, state.claims.count <= 20 else { throw WorkspaceStorageError.invalidRecord }
         return .init(identity: identity, keys: keys, credentials: credentials, state: state)
     }
+    // Возвращает устройства.
     public func devices() async throws -> [WorkspacePairedDevice] { try await settle(); return state.peers.values.sorted { $0.name < $1.name } }
+    // Готовит приглашение, по которому соседнее устройство сможет начать сопряжение.
     public func invite(name: String, now: Date = Date()) async throws -> String {
         try await settle(); let expected = generation
         let token = try await packet(kind: "invite", id: UUID(), target: nil, name: name, proof: Data(), expires: now.addingTimeInterval(600))
@@ -50,6 +57,7 @@ public actor WorkspaceDeviceAuthority {
         var next = state; next.invites = [:]; next.invites[value.payload.id] = token
         try await commit(next, expected: expected); return token
     }
+    // Подтверждает получение приглашения от имени подключаемого устройства.
     public func claim(_ token: String, name: String, now: Date = Date()) async throws -> WorkspacePairingClaim {
         try await settle(); let expected = generation
         let invite = try decode(token, now: now)
@@ -60,6 +68,7 @@ public actor WorkspaceDeviceAuthority {
         try await commit(next, expected: expected)
         return .init(token: claim, code: try code(invite: invite, claim: value), name: invite.payload.name)
     }
+    // Проверяет ответ на приглашение и подготавливает код сверки для пользователя.
     public func inspect(_ token: String, now: Date = Date()) async throws -> WorkspacePairingClaim {
         try await settle()
         let claim = try decode(token, now: now)
@@ -68,6 +77,7 @@ public actor WorkspaceDeviceAuthority {
         let invite = try decode(inviteToken, now: now)
         return .init(token: token, code: try code(invite: invite, claim: claim), name: claim.payload.name)
     }
+    // Подтверждает сопряжение после сверки кода на устройстве-инициаторе.
     public func approve(_ token: String, confirmedCode: String, now: Date = Date()) async throws -> String {
         let inspection = try await inspect(token, now: now); let expected = generation
         guard inspection.code == confirmedCode else { throw WorkspaceStorageError.permissionDenied }
@@ -78,6 +88,7 @@ public actor WorkspaceDeviceAuthority {
         next.invites[claim.payload.id] = nil
         try await commit(next, expected: expected); return approval
     }
+    // Завершает сопряжение после проверки подтверждения другой стороны.
     public func finish(_ token: String, now: Date = Date()) async throws {
         try await settle(); let expected = generation
         let approval = try decode(token, now: now)
@@ -92,20 +103,24 @@ public actor WorkspaceDeviceAuthority {
         next.claims[approval.payload.id] = nil
         try await commit(next, expected: expected)
     }
+    // Отзывает данные для `revoke` с учётом `id`.
     public func revoke(_ id: UUID) async throws {
         try await settle(); let expected = generation
         guard var peer = state.peers[id] else { throw WorkspaceStorageError.missingRecord }
         peer.revoked = true; var next = state; next.peers[id] = peer
         try await commit(next, expected: expected)
     }
+    // Получает результат `peer` через сервис с параметрами `id`.
     public func peer(_ id: UUID) async throws -> WorkspacePairedDevice {
         try await settle()
         guard let peer = state.peers[id], !peer.revoked else { throw WorkspaceStorageError.permissionDenied }; return peer
     }
+    // Подписывает данные для `signDelegation` с учётом `data`.
     func signDelegation(_ data: Data, version: Int = 1) async throws -> Data {
         guard (1...3).contains(version) else { throw WorkspaceStorageError.permissionDenied }
         return try await keys.signProof(domain: "BLOT-TASK-DELEGATION-" + String(version), ids: [identity.ownerID, identity.workspaceID], values: [data])
     }
+    // Возвращает пакет данных по `kind`.
     private func packet(kind: String, id: UUID, target: UUID?, name: String, proof: Data, expires: Date) async throws -> String {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.count <= 200 else { throw WorkspaceStorageError.invalidParameters }
         let payload = Payload(kind: kind, ownerID: identity.ownerID, workspaceID: identity.workspaceID, id: id,
@@ -114,6 +129,7 @@ public actor WorkspaceDeviceAuthority {
         let signature = try await keys.signProof(domain: "BLOT-DEVICE-PAIR-1", ids: [identity.ownerID, identity.workspaceID], values: [WorkspaceCoding.encode(payload)])
         return "blot-pair:" + (try WorkspaceCoding.encode(Packet(payload: payload, signature: signature))).base64EncodedString()
     }
+    // Декодирует токен.
     private func decode(_ token: String, now: Date) throws -> Packet {
         guard token.utf8.count <= 32_768, token.hasPrefix("blot-pair:"), let data = Data(base64Encoded: String(token.dropFirst(10))) else { throw WorkspaceStorageError.invalidParameters }
         let packet = try WorkspaceCoding.decode(Packet.self, from: data), p = packet.payload
@@ -121,12 +137,15 @@ public actor WorkspaceDeviceAuthority {
         try WorkspaceDeviceKeys.verifyProof(packet.signature, signingKey: p.key, domain: "BLOT-DEVICE-PAIR-1", ids: [identity.ownerID, identity.workspaceID], values: [WorkspaceCoding.encode(p)])
         return packet
     }
+    // Возвращает код по `invite`.
     private func code(invite: Packet, claim: Packet) throws -> String {
         let data = Data(SHA256.hash(data: (try WorkspaceCoding.encode(invite.payload)) + (try WorkspaceCoding.encode(claim.payload))))
         let number = data.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
         return String(format: "%06u", number % 1_000_000)
     }
+    // Фиксирует результат операции `settle`.
     private func settle() async throws { if let pending { try await pending.value } }
+    // Обрабатывает `commit` с данными `next`, `expected`.
     private func commit(_ next: State, expected: Int) async throws {
         guard next.peers.count <= 100, generation == expected else { throw WorkspaceStorageError.versionConflict }
         let old = state; let bytes = try WorkspaceCoding.encode(next)

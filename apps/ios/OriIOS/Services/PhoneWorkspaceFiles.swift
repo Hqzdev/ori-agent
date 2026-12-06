@@ -1,3 +1,5 @@
+// Преобразует представление файлов рабочего пространства для платформенных экранов.
+
 import OriDomain
 import CryptoKit
 import Foundation
@@ -9,12 +11,14 @@ enum PhoneWorkspaceFiles {
             .appendingPathComponent("Blot/Files", isDirectory: true)
     }
 
+    // Возвращает адрес при наличии данных.
     static func url(for artifact: OriV3.Artifact) -> URL? {
         let url = root.appendingPathComponent(artifact.relativePath).standardizedFileURL
         guard url.path.hasPrefix(root.path + "/"), FileManager.default.fileExists(atPath: url.path) else { return nil }
         return url
     }
 
+    // Подготавливает артефакты.
     static func prepare(_ artifacts: [OriV3.Artifact]) throws -> [OriV3.Artifact] {
         try artifacts.map { artifact in
             if url(for: artifact) != nil { return artifact }

@@ -2,7 +2,7 @@
 
 Позиция устройства в последовательности изменений. Клиент продолжает чтение после уже обработанной позиции.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/v3/SyncCursor.java`](../../../../../../../../../backend/core/src/main/java/dev/ori/core/v3/SyncCursor.java)
+[Исходник: `backend/core/src/dev/ori/core/v3/SyncCursor.java`](../../../../../../../../../backend/core/src/dev/ori/core/v3/SyncCursor.java)
 
 Модуль: [core](../../../../../../../README.md). Раздел: [Сгенерированный контракт v3](index.md).
 

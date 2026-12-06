@@ -1,3 +1,5 @@
+// Собирает представление доступных ассистентов в библиотеке.
+
 import OriDesign
 import SwiftUI
 
@@ -52,6 +54,7 @@ private struct AssistantEditorView: View {
     let save: (AssistantProfile) -> Void
     @State private var name: String
     @State private var instructions: String
+    // Создаёт `AssistantEditorView` с указанными значениями `assistant`, `save`.
     init(assistant: AssistantProfile? = nil, save: @escaping (AssistantProfile) -> Void) {
         self.assistant = assistant
         self.save = save

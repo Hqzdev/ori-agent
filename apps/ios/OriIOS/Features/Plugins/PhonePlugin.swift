@@ -1,3 +1,5 @@
+// Представляет сведения из каталога плагинов для интерфейса iPhone.
+
 import OriAppleIntegrations
 import Foundation
 

@@ -1,6 +1,9 @@
+// Моделирует изменения разговора в демонстрационной сессии Mac.
+
 import Foundation
 
 extension MacDemoSession {
+    // Переключает данные для `toggleReaction` с учётом `emoji`.
     func toggleReaction(_ emoji: String, messageID: String, conversation: String,
                         authorID: String = MacDemoReaction.userID) {
         guard MacDemoReaction.choices.contains(emoji),
@@ -18,6 +21,7 @@ extension MacDemoSession {
     }
 
     /// Each existing or new group gets one local example, without replacing its history.
+    /// Подготавливает данные для `prepareCollaboration` с учётом `groupID`.
     func prepareCollaboration(in groupID: String) {
         let key = "group:" + groupID
         guard let group = state.groups.first(where: { $0.id == groupID }),
@@ -33,6 +37,7 @@ extension MacDemoSession {
 enum MacDemoCollaboration {
     static let referenceID = "collaboration-demo-v1"
 
+    // Возвращает сообщения по `members`.
     static func messages(members: [MacDemoAgent]) -> [MacDemoMessage] {
         guard members.count >= 2, let lead = members.first(where: { $0.role == "Координатор" }) ?? members.first else { return [] }
         let workers = members.filter { $0.id != lead.id }
@@ -58,6 +63,7 @@ enum MacDemoCollaboration {
         return result
     }
 
+    // Возвращает задачу по `agent`.
     private static func task(for agent: MacDemoAgent) -> String {
         let role = agent.role.lowercased()
         if role.contains("почт") { return "подготовь ответы клиентам" }

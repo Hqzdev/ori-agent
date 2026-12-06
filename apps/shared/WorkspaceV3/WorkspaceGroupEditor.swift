@@ -1,3 +1,5 @@
+// Позволяет менять состав группы отдельно от настройки профилей её участников.
+
 import OriDesign
 import OriDomain
 import SwiftUI
@@ -15,6 +17,7 @@ struct WorkspaceGroupEditor: View {
     @Environment(\.macSheetSize) private var sheetSize
     #endif
 
+    // Создаёт `WorkspaceGroupEditor` с указанными значениями `conversation`, `participants`.
     init(conversation: OriV3.Conversation? = nil, participants: [OriV3.ConversationParticipant] = []) {
         conversationID = conversation?.metadata.id
         let members = participants.filter { $0.conversationId == conversation?.metadata.id && $0.kind == .agent && !$0.removed }
@@ -221,6 +224,7 @@ struct WorkspaceGroupEditor: View {
         }.padding(16).background(WorkspaceStyle.surface.opacity(0.65), in: RoundedRectangle(cornerRadius: 18))
     }
 
+    // Формирует `selectedRow` для показа на экране.
     private func selectedRow(_ agent: OriV3.AgentProfile) -> some View {
         HStack(spacing: 9) {
             WorkspaceAvatarView(agent: agent, size: 30)
@@ -297,6 +301,7 @@ struct WorkspaceGroupEditor: View {
             .font(.caption).foregroundStyle(WorkspaceStyle.secondary)
     }
 
+    // Сохраняет результат операции `save`.
     private func save() {
         saveError = nil
         _Concurrency.Task {

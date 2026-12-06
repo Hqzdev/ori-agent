@@ -1,3 +1,5 @@
+// Представляет выбранную тему, которую могут совместно читать экраны приложений.
+
 //
 //  ThemePreference.swift
 //  OriDesign
@@ -38,10 +40,12 @@ nonisolated public enum ThemePreference: String, CaseIterable, Identifiable, Sen
 nonisolated public enum ThemeStore {
     public static let defaultsKey = "blot.appearance.theme"
 
+    // Загружает тему.
     public static func load(from defaults: UserDefaults = .standard) -> ThemePreference {
         defaults.string(forKey: defaultsKey).flatMap(ThemePreference.init(rawValue:)) ?? .system
     }
 
+    // Сохраняет тему.
     public static func save(_ preference: ThemePreference, to defaults: UserDefaults = .standard) {
         if preference == .system {
             defaults.removeObject(forKey: defaultsKey)
@@ -54,6 +58,7 @@ nonisolated public enum ThemeStore {
 public extension View {
     /// Applies the theme to this view tree. Put it on every window root, sheet and popover host
     /// that is not a child of an already themed view (secondary windows, AppKit panels).
+    /// Формирует `oriTheme` для показа на экране.
     func oriTheme(_ preference: ThemePreference) -> some View {
         preferredColorScheme(preference.colorScheme)
     }

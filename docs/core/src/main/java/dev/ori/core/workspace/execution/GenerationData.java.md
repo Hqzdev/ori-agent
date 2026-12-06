@@ -2,7 +2,7 @@
 
 Состояние фонового ответа v2. Связывает диалог и сессию с текущим статусом, ошибкой и статистикой токенов.
 
-[Исходник: `backend/core/src/main/java/dev/ori/core/workspace/execution/GenerationData.java`](../../../../../../../../../../backend/core/src/main/java/dev/ori/core/workspace/execution/GenerationData.java)
+[Исходник: `backend/core/src/dev/ori/core/workspace/execution/GenerationData.java`](../../../../../../../../../../backend/core/src/dev/ori/core/workspace/execution/GenerationData.java)
 
 Модуль: [core](../../../../../../../../README.md). Раздел: [Модель исполнения v2](index.md).
 

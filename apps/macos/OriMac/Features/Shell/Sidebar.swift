@@ -1,3 +1,5 @@
+// Подключает навигацию и список записей в боковой панели Mac.
+
 import OriDesign
 import SwiftUI
 
@@ -102,6 +104,7 @@ struct Sidebar: View {
     private var archived: [SidebarConversation] { allConversations.filter { app.shell.archived.contains($0.id) } }
     private var pinned: [SidebarConversation] { conversations.filter { app.shell.pins.contains($0.id) } }
 
+    // Показывает строку в нужной части интерфейса.
     private func row(_ item: SidebarConversation, indented: Bool = false) -> some View {
         ConversationRow(item: item, selected: selected(item), indented: indented) {
             switch item.kind {
@@ -111,6 +114,7 @@ struct Sidebar: View {
             }
         }
     }
+    // Проверяет условие `selected` для `item`.
     private func selected(_ item: SidebarConversation) -> Bool {
         guard !app.showingSettings, !app.profileVisible, app.activeTool == nil else { return false }
         switch item.kind {

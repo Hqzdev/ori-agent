@@ -2,6 +2,6 @@
 
 Формирует отдельную попытку выполнения ранней задачи. Связывает её с исходной задачей и номером попытки.
 
-[Исходник: `backend/application/src/main/java/dev/ori/application/agent/TaskAttemptFactory.java`](../../../../../../../../../backend/application/src/main/java/dev/ori/application/agent/TaskAttemptFactory.java)
+[Исходник: `backend/application/src/dev/ori/application/agent/TaskAttemptFactory.java`](../../../../../../../../../backend/application/src/dev/ori/application/agent/TaskAttemptFactory.java)
 
 Модуль: [application](../../../../../../../README.md). Раздел: [Фабрики раннего API](index.md).

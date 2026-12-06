@@ -1,13 +1,17 @@
+// Проверяет порядок и обновление сообщений в ленте Mac.
+
 import Foundation
 
 @main @MainActor
 enum VerifyMacMessageTimeline {
     private static var checks = 0
+    // Проверяет входные данные по `value` и отклоняет неподходящие значения.
     private static func check(_ value: @autoclosure () -> Bool, _ message: String) {
         guard value() else { fatalError("FAIL: " + message) }
         checks += 1
     }
 
+    // Запускает сценарий `VerifyMacMessageTimeline` из точки входа.
     static func main() {
         let history = MacDemoMessage(text: "History")
         let outgoing = MacDemoMessage(isUser: true, text: "First send")

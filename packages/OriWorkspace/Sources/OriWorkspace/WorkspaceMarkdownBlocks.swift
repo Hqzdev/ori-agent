@@ -1,3 +1,5 @@
+// Выделяет структурные блоки Markdown для дальнейшего отображения или экспорта.
+
 import Foundation
 
 public enum WorkspaceMarkdownBlock: Equatable, Sendable {
@@ -9,12 +11,15 @@ public enum WorkspaceMarkdownBlock: Equatable, Sendable {
 
 /// A bounded block tokenizer; inline formatting and links remain the native text renderer's job.
 public struct WorkspaceMarkdownBlocks: Sendable {
+    // Создаёт `WorkspaceMarkdownBlocks` с исходными настройками.
     public init() {}
+    // Разбирает текст.
     public func parse(_ text: String) -> [WorkspaceMarkdownBlock] {
         guard text.utf8.count <= 262_144 else { return [.text(text)] }
         let lines = text.components(separatedBy: "\n")
         var result: [WorkspaceMarkdownBlock] = [], paragraph: [String] = []
         var index = 0
+        // Сбрасывает накопленные данные результат операции `flush`.
         func flush() { if !paragraph.isEmpty { result.append(.text(paragraph.joined(separator: "\n"))); paragraph.removeAll() } }
         while index < lines.count {
             let line = lines[index], trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -46,15 +51,18 @@ public struct WorkspaceMarkdownBlocks: Sendable {
         flush()
         return result
     }
+    // Определяет результат `fence` по `line`.
     private func fence(_ line: String) -> (character: Character, count: Int)? {
         guard let first = line.first, first == "`" || first == "~" else { return nil }
         let count = line.prefix(while: { $0 == first }).count
         return count >= 3 ? (first, count) : nil
     }
+    // Проверяет условие `isSeparator` для `cell`.
     private func isSeparator(_ cell: String) -> Bool {
         let value = cell.trimmingCharacters(in: CharacterSet(charactersIn: ":"))
         return value.count >= 3 && value.allSatisfy { $0 == "-" }
     }
+    // Возвращает строку при наличии данных.
     private func row(_ line: String) -> [String]? {
         var cells: [String] = [], cell = "", escaped = false, code = false, separators = 0
         for character in line {

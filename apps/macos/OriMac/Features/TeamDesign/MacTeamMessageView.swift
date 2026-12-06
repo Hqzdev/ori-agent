@@ -1,3 +1,5 @@
+// Компонует видимое содержимое сообщения команды в ленте Mac.
+
 import OriDesign
 import SwiftUI
 
