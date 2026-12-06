@@ -1,5 +1,7 @@
 # Expanded actions without the trigger row
 
+Снимки и материалы проверки mac-expanded-menu-no-dots. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 The vertical ellipsis is shown only while the actions control is collapsed.
 Opening the menu replaces the trigger with the action list, removing the empty
 36-point trigger row and its spacing. Outside click and Escape still dismiss it.

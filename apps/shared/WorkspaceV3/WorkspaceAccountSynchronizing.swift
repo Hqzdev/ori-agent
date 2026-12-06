@@ -3,5 +3,6 @@
 /// Account synchronization is separate from local commands and authentication.
 @MainActor
 protocol WorkspaceAccountSynchronizing {
+    // Синхронизирует аккаунт.
     func synchronizeAccount() async throws
 }

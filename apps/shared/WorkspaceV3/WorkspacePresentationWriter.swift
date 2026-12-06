@@ -10,6 +10,7 @@ final class WorkspacePresentationWriter {
     private var revision = UUID()
     private var lastFailure: (any Error)?
 
+    // Планирует состояние.
     func schedule(_ state: WorkspacePresentationState, immediately: Bool,
                   save: @escaping @MainActor (Data) async throws -> Void) {
         pending?.cancel()
@@ -31,7 +32,9 @@ final class WorkspacePresentationWriter {
         }
     }
 
+    // Сбрасывает накопленные данные результат операции `flush`.
     func flush() async { await pending?.value }
+    // Сбрасывает накопленные данные результат операции `flushReportingFailure`.
     func flushReportingFailure() async throws {
         while true {
             let expected = revision
@@ -40,5 +43,6 @@ final class WorkspacePresentationWriter {
         }
         if let lastFailure { throw lastFailure }
     }
+    // Сбрасывает работу `WorkspacePresentationWriter`.
     func reset() { pending?.cancel(); pending = nil; saved = nil; lastFailure = nil; revision = UUID() }
 }

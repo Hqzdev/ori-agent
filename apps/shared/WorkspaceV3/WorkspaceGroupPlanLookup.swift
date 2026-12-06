@@ -1,10 +1,11 @@
 // Находит план группы по данным текущего разговора для отображения в чате.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 
 extension WorkspaceStore {
-    func groupPlan(for message: BlotV3.Message) -> WorkspaceGroupPlanProgress? {
+    // Возвращает план группы при наличии данных.
+    func groupPlan(for message: OriV3.Message) -> WorkspaceGroupPlanProgress? {
         chatContent.plan(for: message)
     }
 }

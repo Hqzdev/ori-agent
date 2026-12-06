@@ -14,6 +14,8 @@ import java.util.concurrent.atomic.*;
 import org.junit.jupiter.api.Test;
 
 class WorkspaceClientTest {
+  // Проверяет, что реализация отклоняет неподходящие данные в сценарии
+  // `rejectsCredentialBearingOrInsecureRemoteAddresses`.
   @Test
   void rejectsCredentialBearingOrInsecureRemoteAddresses() {
     for (String address :
@@ -27,6 +29,8 @@ class WorkspaceClientTest {
           () -> new WorkspaceClient(URI.create(address), "session"));
   }
 
+  // Проверяет ожидаемое поведение в сценарии
+  // `reconcilesACommittedCommandAfterServerErrorAndRetainsItsExactEnvelope`.
   @Test
   void reconcilesACommittedCommandAfterServerErrorAndRetainsItsExactEnvelope() throws Exception {
     UUID owner = UUID.randomUUID(), workspace = UUID.randomUUID(), commandId = UUID.randomUUID();
@@ -99,6 +103,7 @@ class WorkspaceClientTest {
     }
   }
 
+  // Проверяет ожидаемое поведение в сценарии `neverFollowsAnAuthenticatedRedirect`.
   @Test
   void neverFollowsAnAuthenticatedRedirect() throws Exception {
     var leaked = new AtomicBoolean();

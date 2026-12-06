@@ -1,33 +1,43 @@
 // Проверяет передачу задачи устройству и возврат её состояния в рабочее пространство.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 import Foundation
 
 private actor DeviceCredentials: WorkspaceCredentialStore {
     private var values: [String: Data] = [:]
+    // Читает сохранённые учётные данные по `name`.
     func read(_ name: String) -> Data? { values[name] }
+    // Записывает значение.
     func write(_ value: Data, name: String) { values[name] = value }
+    // Удаляет учётные данные по `name`.
     func remove(_ name: String) { values[name] = nil }
 }
 private actor DeviceBackupTransport: WorkspaceCloudBackupTransport {
     private var pending: [UUID: WorkspaceCloudBackupManifest] = [:]
     private var committed: [UUID: WorkspaceCloudBackupManifest] = [:]
     private var parts: [UUID: [Int: Data]] = [:]
+    // Возвращает `manifests` для `DeviceBackupTransport`.
     func manifests() -> [WorkspaceCloudBackupManifest] { Array(committed.values) }
+    // Начинает транспорт.
     func begin(_ manifest: WorkspaceCloudBackupManifest) { pending[manifest.snapshotID] = manifest }
+    // Отправляет транспорт.
     func upload(snapshotID: UUID, part: Int, data: Data) { parts[snapshotID, default: [:]][part] = data }
+    // Обрабатывает `commit` с данными `snapshotID`.
     func commit(snapshotID: UUID) throws {
         guard let manifest = pending[snapshotID], parts[snapshotID]?.count == manifest.chunkCount else { throw WorkspaceSyncError.invalidSnapshot }
         committed = committed.filter { $0.value.deviceID != manifest.deviceID }; committed[snapshotID] = manifest
     }
+    // Загружает с сервера транспорт.
     func download(snapshotID: UUID, part: Int) throws -> Data {
         guard let data = parts[snapshotID]?[part] else { throw WorkspaceSyncError.invalidSnapshot }; return data
     }
 }
 private actor MacTaskModel: ChatModel {
     private(set) var calls = 0
+    // Возвращает события.
     func events() -> [ChatModelEvent] { calls += 1; return [.text("Executed on the selected Mac."), .finished(.stop)] }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task { for event in await self.events() { continuation.yield(event) }; continuation.finish() }
@@ -35,12 +45,15 @@ private actor MacTaskModel: ChatModel {
     }
 }
 @main struct VerifyDeviceDelegation {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String = "Unexpected delegation state") { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(5))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out waiting for the delegated task")
     }
+    // Запускает сценарий `VerifyDeviceDelegation` из точки входа.
     @MainActor static func main() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -88,7 +101,7 @@ private actor MacTaskModel: ChatModel {
         try await macService.revokePairedDevice(phoneID.deviceID)
         let blocked = try await phoneService.delegateTask(conversationID: chat, agentID: agent, deviceID: macID.deviceID, goal: "This must not execute")
         try await phoneBackup.synchronize(); try await macBackup.synchronize()
-        let record = try await mac.record(BlotV3.Task.self, id: blocked, workspaceID: macID.workspaceID)!
+        let record = try await mac.record(OriV3.Task.self, id: blocked, workspaceID: macID.workspaceID)!
         do {
             try await WorkspaceTaskDelegation(repository: mac, identity: macID, authority: macTrust).authorize(record)
             preconditionFailure("Revoked device was authorized")

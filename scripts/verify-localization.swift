@@ -4,6 +4,7 @@ import Foundation
 
 @main
 struct LocalizationVerification {
+    // Запускает сценарий `LocalizationVerification` из точки входа.
     @MainActor static func main() {
         for tag in ["ru", "ru-RU", "ru_BY", "ru-KZ"] {
             precondition(WorkspaceLanguage.system(preferredLanguages: [tag]) == "ru", tag)
@@ -12,7 +13,7 @@ struct LocalizationVerification {
             precondition(WorkspaceLanguage.system(preferredLanguages: [tag, "ru-RU"]) == "en", tag)
         }
         precondition(WorkspaceLanguage.system(preferredLanguages: []) == "en")
-        let suite = "blot.localization.verification.\(UUID().uuidString)"
+        let suite = "ori.localization.verification.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         // The old forced-Russian default must not override automatic system selection.

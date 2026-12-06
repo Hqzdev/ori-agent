@@ -1,11 +1,12 @@
 // Проверяет, что приложение может сохранить и прочитать данные системного хранилища на устройстве.
 
-import BlotWorkspace
+import OriWorkspace
 import Foundation
 import Testing
 
+// Проверяет ожидаемое поведение в сценарии `signedHostCanPersistAndRemoveDeviceOnlyKeychainValue`.
 @Test func signedHostCanPersistAndRemoveDeviceOnlyKeychainValue() async throws {
-    let keychain = WorkspaceKeychain(service: "dev.blot.verification." + UUID().uuidString)
+    let keychain = WorkspaceKeychain(service: "dev.ori.verification." + UUID().uuidString)
     let name = "synthetic-test-key"
     let value = Data("Synthetic verification value; not an account credential".utf8)
     do {

@@ -1,7 +1,7 @@
 // Проверяет операции с файлами в сценарии выполнения агентом.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 import CoreGraphics
 import CoreText
 import Foundation
@@ -10,6 +10,7 @@ import PDFKit
 
 private actor FileServiceModel: ChatModel {
     private(set) var requests: [ChatModelRequest] = []
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) -> [ChatModelEvent] {
         requests.append(request)
         if request.messages.last(where: { $0.role == "user" })?.content == "Create CSV", !request.messages.contains(where: { $0.role == "tool" }) {
@@ -18,6 +19,7 @@ private actor FileServiceModel: ChatModel {
         }
         return [.text("Read the available text and completed the request."), .finished(.stop)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task { for event in await self.events(request) { continuation.yield(event) }; continuation.finish() }
@@ -26,7 +28,9 @@ private actor FileServiceModel: ChatModel {
 }
 
 @main struct VerifyFileExecution {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String) { precondition(value, message) }
+    // Возвращает изображение по `blank`.
     static func image(blank: Bool = false) throws -> CGImage {
         let context = CGContext(data: nil, width: 1400, height: 700, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
@@ -39,23 +43,27 @@ private actor FileServiceModel: ChatModel {
         }
         return context.makeImage()!
     }
+    // Определяет результат `png` по `image`.
     static func png(_ image: CGImage) -> Data {
         let data = NSMutableData()
         let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)!
         CGImageDestinationAddImage(destination, image, nil); precondition(CGImageDestinationFinalize(destination))
         return data as Data
     }
+    // Определяет результат `scan` по `image`.
     static func scan(_ image: CGImage) -> Data {
         let data = NSMutableData(); var rect = CGRect(x: 0, y: 0, width: 1400, height: 700)
         let context = CGContext(consumer: CGDataConsumer(data: data)!, mediaBox: &rect, nil)!
         for _ in 0..<2 { context.beginPDFPage(nil); context.draw(image, in: rect); context.endPDFPage() }
         context.closePDF(); return data as Data
     }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(8))
         while try await !condition(), ContinuousClock.now < end { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out")
     }
+    // Запускает сценарий `VerifyFileExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1,6 +1,6 @@
 // Использует иконки системных приложений там, где они доступны, с запасным изображением для остальных случаев.
 
-import BlotAppleIntegrations
+import OriAppleIntegrations
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -27,11 +27,13 @@ struct ApplePluginIcon: View {
 private enum ApplePluginIconCache {
     private final class Value {
         let image: NSImage?
+        // Создаёт `Value` из `image`.
         init(_ image: NSImage?) { self.image = image }
     }
     private static let cache: NSCache<NSString, Value> = {
         let cache = NSCache<NSString, Value>(); cache.countLimit = 32; cache.totalCostLimit = 8 * 1024 * 1024; return cache
     }()
+    // Возвращает изображение при наличии данных.
     static func image(for plugin: ApplePluginID) -> NSImage? {
         let key = plugin.bundleID as NSString
         if let cached = cache.object(forKey: key) { return cached.image }

@@ -1,9 +1,10 @@
 // Проверяет обмен запросом и результатом между приложением и отдельным процессом XPC.
 
-import BlotWorkspace
+import OriWorkspace
 import Foundation
 
 @main struct VerifyNativeXPC {
+    // Запускает сценарий `VerifyNativeXPC` из точки входа.
     static func main() async throws {
         let executor = NativeXPCClient()
         let command = NativeCommand(projectID: UUID(), root: "/private/tmp", executable: "/bin/sh", arguments: ["-c", "printf 'native xpc'; printf 'error channel' >&2"])

@@ -1,19 +1,24 @@
 // Проверяет превращение наступившего срока расписания в рабочий запуск.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 import Foundation
 
 private actor ScheduleServiceClock: WorkspaceScheduleClock {
     private var date: Date
     private var waits: [UUID: (Date, CheckedContinuation<Void, Error>)] = [:]
+    // Создаёт `ScheduleServiceClock` из `date`.
     init(_ date: Date) { self.date = date }
+    // Возвращает время, установленное для проверки сценария.
     func now() -> Date { date }
+    // Проверяет условие `waitsFor` для `target`.
     func waitsFor(_ target: Date) -> Bool { waits.values.contains { $0.0 == target } }
+    // Переводит тестовые часы к указанной дате.
     func advance(to date: Date) {
         self.date = date
         for (id, value) in waits where value.0 <= date { waits.removeValue(forKey: id)?.1.resume() }
     }
+    // Обрабатывает `sleep` с данными `target`.
     func sleep(until target: Date) async throws {
         let id = UUID()
         try await withTaskCancellationHandler {
@@ -24,12 +29,15 @@ private actor ScheduleServiceClock: WorkspaceScheduleClock {
             }
         } onCancel: { _Concurrency.Task { await self.cancel(id) } }
     }
+    // Отменяет данные для `cancel` с учётом `id`.
     private func cancel(_ id: UUID) { waits.removeValue(forKey: id)?.1.resume(throwing: CancellationError()) }
 }
 
 private actor ScheduleServiceModel: ChatModel {
     private(set) var count = 0
+    // Выполняет действие `called` в `ScheduleServiceModel`.
     private func called() { count += 1 }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             _Concurrency.Task {
@@ -43,13 +51,17 @@ private actor ScheduleServiceModel: ChatModel {
 }
 
 @main struct VerifyScheduleExecution {
+    // Определяет результат `instant` по `value`.
     static func instant(_ value: String) -> Date { ISO8601DateFormatter().date(from: value)! }
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String = "Unexpected schedule state") { precondition(value, message) }
+    // Дожидается условие.
     @MainActor static func wait(_ condition: () async throws -> Bool) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while try await !condition(), ContinuousClock.now < deadline { try await _Concurrency.Task.sleep(for: .milliseconds(10)) }
         require(try await condition(), "Timed out waiting for scheduled work")
     }
+    // Запускает сценарий `VerifyScheduleExecution` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

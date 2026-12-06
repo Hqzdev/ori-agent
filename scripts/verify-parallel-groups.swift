@@ -1,7 +1,7 @@
 // Проверяет разделение исполнения между независимыми групповыми разговорами.
 
-import BlotDomain
-import BlotWorkspace
+import OriDomain
+import OriWorkspace
 import Foundation
 
 private actor ParallelGroupModel: ChatModel {
@@ -12,7 +12,9 @@ private actor ParallelGroupModel: ChatModel {
     private(set) var workerBStarted = false
     private(set) var workerBAfterVerification = false
     private var verifiedA = false
+    // Создаёт `ParallelGroupModel` с указанными значениями `ids`, `scenario`.
     init(_ ids: [UUID], scenario: String) { self.ids = ids; self.scenario = scenario }
+    // Возвращает события по `request`.
     func events(_ request: ChatModelRequest) async throws -> [ChatModelEvent] {
         let system = request.messages.filter { $0.role == "system" }.map(\.content).joined(separator: "\n")
         let text: String
@@ -37,6 +39,7 @@ private actor ParallelGroupModel: ChatModel {
         }
         return [.text(text), .finished(.stop)]
     }
+    // Возвращает поток данных по `request`.
     nonisolated func stream(request: ChatModelRequest) -> AsyncThrowingStream<ChatModelEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = _Concurrency.Task {
@@ -48,10 +51,13 @@ private actor ParallelGroupModel: ChatModel {
     }
 }
 @main struct VerifyParallelGroups {
+    // Получает обязательное значение `value` или сообщает об ошибке.
     static func require(_ value: Bool, _ message: String = "Unexpected group state") { precondition(value, message) }
+    // Запускает сценарий `VerifyParallelGroups` из точки входа.
     @MainActor static func main() async throws {
         for scenario in ["parallel", "dependency", "failure", "blockedDependency", "cancel"] { try await verify(scenario) }
     }
+    // Проверяет данные для `verify` с учётом `scenario`.
     @MainActor private static func verify(_ scenario: String) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -62,7 +68,7 @@ private actor ParallelGroupModel: ChatModel {
         }
         let chat = try await WorkspaceGroupService(repository: repository, identity: identity).create(commandID: UUID(), title: "Parallel checks", agentIDs: ids)
         let id = try await WorkspaceChatService(repository: repository, identity: identity).sendMessage(commandID: UUID(), conversationID: chat, content: "Run two separate checks and report the results")
-        let source = try await repository.record(BlotV3.Message.self, id: id, workspaceID: identity.workspaceID)!
+        let source = try await repository.record(OriV3.Message.self, id: id, workspaceID: identity.workspaceID)!
         let model = ParallelGroupModel(ids, scenario: scenario)
         let service = try LocalWorkspaceService(databaseURL: directory.appendingPathComponent("group.sqlite"), repository: repository, identity: identity, maximumOutputTokens: 128, makeModel: { _ in model })
         _ = try await service.load()

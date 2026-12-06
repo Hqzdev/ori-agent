@@ -8,6 +8,7 @@ struct WorkspaceCopyTemplate {
     private let expression: NSRegularExpression
     private let translation: String
 
+    // Создаёт `WorkspaceCopyTemplate` с указанными значениями `source`, `translation`.
     init?(source: String, translation: String) {
         let range = NSRange(source.startIndex..., in: source)
         let tokens = Self.placeholder.matches(in: source, range: range)
@@ -26,6 +27,7 @@ struct WorkspaceCopyTemplate {
         self.translation = translation
     }
 
+    // Преобразует входные данные в результат `translate`.
     func translate(_ source: String) -> String? {
         guard let match = expression.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)) else { return nil }
         let arguments = (1..<match.numberOfRanges).map { index in

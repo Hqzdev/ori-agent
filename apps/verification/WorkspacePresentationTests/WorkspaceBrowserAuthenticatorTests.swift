@@ -1,12 +1,13 @@
 // Проверяет обработку завершения и ошибок браузерной авторизации через управляемую сессию.
 
 import AuthenticationServices
-import BlotWorkspace
+import OriWorkspace
 import UIKit
 import XCTest
 
 @MainActor
 final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testFailedStartAndCallbackCompleteOnlyOnce`.
     func testFailedStartAndCallbackCompleteOnlyOnce() async throws {
         let browser = BrowserSessionFixture()
         browser.startResult = false
@@ -20,6 +21,8 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertEqual(browser.sessions.count, 1)
     }
 
+    // Проверяет, что реализация отклоняет недопустимое действие в сценарии
+    // `testLateCallbackFromFailedAttemptCannotCompleteNextSignIn`.
     func testLateCallbackFromFailedAttemptCannotCompleteNextSignIn() async throws {
         let browser = BrowserSessionFixture()
         browser.startResult = false
@@ -38,6 +41,8 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertEqual(secondResult, callback)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testDuplicateCallbacksReturnFirstResultAndPermitAnotherAttempt`.
     func testDuplicateCallbacksReturnFirstResultAndPermitAnotherAttempt() async throws {
         let browser = BrowserSessionFixture()
         let authenticator = try browser.authenticator()
@@ -56,6 +61,8 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertEqual(nextResult, callback)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testCancellationFinishesWithoutCallbackAndLateResultLeavesNewAttemptAlone`.
     func testCancellationFinishesWithoutCallbackAndLateResultLeavesNewAttemptAlone() async throws {
         let browser = BrowserSessionFixture()
         let authenticator = try browser.authenticator()
@@ -77,6 +84,8 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertEqual(nextResult, callback)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testOverlappingAttemptIsRejectedAndOriginalStillCompletes`.
     func testOverlappingAttemptIsRejectedAndOriginalStillCompletes() async throws {
         let browser = BrowserSessionFixture()
         let authenticator = try browser.authenticator()
@@ -91,6 +100,7 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertEqual(firstResult, callback)
     }
 
+    // Проверяет сеанс в сценарии `testMissingActiveWindowDoesNotCreateBrowserSession`.
     func testMissingActiveWindowDoesNotCreateBrowserSession() async throws {
         let browser = BrowserSessionFixture()
         let authenticator = try browser.authenticator(hasWindow: false)
@@ -99,16 +109,19 @@ final class WorkspaceBrowserAuthenticatorTests: XCTestCase {
         XCTAssertTrue(browser.sessions.isEmpty)
     }
 
+    // Возвращает разрешение на выполнение.
     private func authorization() throws -> WorkspaceBrowserAuthorization {
         try .init(loginURL: URL(string: "https://example.com/login")!, platform: "ios")
     }
 
+    // Дожидается данные для `waitForSessions` с учётом `count`.
     private func waitForSessions(_ count: Int, in browser: BrowserSessionFixture) async {
         let deadline = Date().addingTimeInterval(2)
         while browser.sessions.count < count && Date() < deadline { await _Concurrency.Task.yield() }
         XCTAssertEqual(browser.sessions.count, count)
     }
 
+    // Выполняет действие `drainCallbacks` в `WorkspaceBrowserAuthenticatorTests`.
     private func drainCallbacks() async {
         for _ in 0..<10 { await _Concurrency.Task.yield() }
     }
@@ -120,6 +133,7 @@ private final class BrowserSessionFixture {
     var onStart: ((ASWebAuthenticationSession.CompletionHandler) -> Void)?
     private(set) var sessions: [FakeBrowserSession] = []
 
+    // Определяет результат `authenticator` по `hasWindow`.
     func authenticator(hasWindow: Bool = true) throws -> WorkspaceBrowserAuthenticator {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -138,12 +152,15 @@ private final class FakeBrowserSession: WorkspaceBrowserSession {
     private let onStart: ((ASWebAuthenticationSession.CompletionHandler) -> Void)?
     private(set) var cancelCount = 0
 
+    // Создаёт `FakeBrowserSession` с указанными значениями `startResult`, `callback`, `onStart`.
     init(startResult: Bool, callback: @escaping ASWebAuthenticationSession.CompletionHandler,
         onStart: ((ASWebAuthenticationSession.CompletionHandler) -> Void)?) {
         self.startResult = startResult
         self.callback = callback
         self.onStart = onStart
     }
+    // Проверяет условие `start`.
     func start() -> Bool { onStart?(callback); return startResult }
+    // Отменяет сеанс.
     func cancel() { cancelCount += 1 }
 }

@@ -1,9 +1,9 @@
 // Даёт выбрать нативный проект и показывает связанные с ним процессы исполнителя.
 
-import BlotAppleIntegrations
-import BlotDesign
-import BlotDomain
-import BlotWorkspace
+import OriAppleIntegrations
+import OriDesign
+import OriDomain
+import OriWorkspace
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -20,6 +20,7 @@ struct WorkspaceNativeProjectsView: View {
     @State private var selectedID: UUID?
     @State private var resolving: UUID?
     private var ru: Bool { store.language == "ru" }
+    // Возвращает текст по `ru`.
     private func text(_ ru: String, _ en: String) -> String { self.ru ? ru : en }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -41,10 +42,8 @@ struct WorkspaceNativeProjectsView: View {
             Button(text("Подключить папку…", "Connect folder…")) { importing = true }.buttonStyle(WorkspaceButtonStyle()).disabled(busy)
             #endif
             if store.selectedConversationID != nil {
-                Picker(text("Проект этого чата", "Project for this chat"), selection: $selectedID) {
-                    Text(text("Без проекта", "No project")).tag(Optional<UUID>.none)
-                    ForEach(projects) { project in Text(project.name).tag(Optional(project.id)) }
-                }.disabled(busy)
+                WorkspaceChoice(title: text("Проект этого чата", "Project for this chat"), selection: $selectedID,
+                    options: [.init(nil, text("Без проекта", "No project"))] + projects.map { .init(Optional($0.id), $0.name) }).disabled(busy)
                 .onChange(of: selectedID) { _, value in select(value) }
             }
             ForEach(projects) { project in
@@ -54,6 +53,9 @@ struct WorkspaceNativeProjectsView: View {
                     Text(text("Доверенные операции: ", "Trusted operations: ") + (project.trustedClasses.isEmpty ? text("каждое изменение подтверждается", "confirm every change") : project.trustedClasses.sorted().map { NativeOperationLabel.title($0, russian: ru) }.joined(separator: ", "))).font(.caption)
                     HStack {
                         Button(text("Посмотреть diff", "View diff")) { readDiff(project.id) }
+                        Button(text("Сбросить разрешения команд", "Reset command approvals")) {
+                            _Concurrency.Task { do { try await store.nativeCommands?.nativeService().revokeCommandApprovals(projectID: project.id) } catch { self.error = error.localizedDescription } }
+                        }
                         Button(text("Отозвать доступ", "Revoke access"), role: .destructive) { disconnect(project.id) }
                     }.disabled(busy)
                 }
@@ -94,17 +96,18 @@ struct WorkspaceNativeProjectsView: View {
                 } catch { return }
             }
         }
-        .sheet(item: $folder, onDismiss: { _Concurrency.Task { await reload() } }) { folder in NativeProjectSetup(folder: folder.url, agents: store.snapshot.agents, russian: ru, commands: store.nativeCommands) }
+        .workspacePanelSheet(item: $folder, onDismiss: { _Concurrency.Task { await reload() } }) { folder in NativeProjectSetup(folder: folder.url, agents: store.snapshot.agents, russian: ru, commands: store.nativeCommands) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { folder = NativeFolderChoice(url: url) }
             else if case .failure(let error) = result { self.error = error.localizedDescription }
         }
-        .confirmationDialog(text("Сначала проверьте результат в проекте. Решение не повторяет действие.", "Verify the outcome in the project first. This decision does not repeat the action."), isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } }), titleVisibility: .visible) {
+        .workspaceConfirmationDialog(text("Сначала проверьте результат в проекте. Решение не повторяет действие.", "Verify the outcome in the project first. This decision does not repeat the action."), isPresented: Binding(get: { resolving != nil }, set: { if !$0 { resolving = nil } }), titleVisibility: .visible) {
             Button(text("Проверено: выполнено", "Verified: completed")) { resolve(true) }
             Button(text("Проверено: не выполнено", "Verified: not completed")) { resolve(false) }
         }
     }
-    private var nativeActions: [BlotV3.PreparedAction] { (store.snapshot.preparedActions ?? []).filter { $0.resource.hasPrefix("project:") }.sorted { $0.metadata.createdAt > $1.metadata.createdAt } }
+    private var nativeActions: [OriV3.PreparedAction] { (store.snapshot.preparedActions ?? []).filter { $0.resource.hasPrefix("project:") }.sorted { $0.metadata.createdAt > $1.metadata.createdAt } }
+    // Перечитывает проекты.
     private func reload() async {
         do {
             guard let service = try await store.nativeCommands?.nativeService() else { return }
@@ -113,6 +116,7 @@ struct WorkspaceNativeProjectsView: View {
             processes = await service.processSnapshots(); try await store.refreshMCP()
         } catch { self.error = error.localizedDescription }
     }
+    // Обрабатывает `work` с данными `action`.
     private func work(_ action: @escaping @MainActor (WorkspaceNativeService) async throws -> Void) {
         guard !busy, let commands = store.nativeCommands else { return }; busy = true; error = nil
         _Concurrency.Task {
@@ -121,11 +125,17 @@ struct WorkspaceNativeProjectsView: View {
             catch { self.error = error.localizedDescription }
         }
     }
+    // Выбирает проекты.
     private func select(_ id: UUID?) { guard let conversation = store.selectedConversationID else { return }; work { try await $0.select(projectID: id, conversationID: conversation) } }
+    // Отключает проекты.
     private func disconnect(_ id: UUID) { work { try await $0.disconnect(id) } }
+    // Останавливает проекты.
     private func stop(_ id: UUID) { work { try await $0.stopProcess(id) } }
+    // Читает список изменений по переданному идентификатору.
     private func readDiff(_ id: UUID) { work { diff = try await $0.inspect(projectID: id, operation: .gitDiff) } }
+    // Определяет проекты.
     private func resolve(_ succeeded: Bool) { guard let id = resolving else { return }; resolving = nil; work { try await $0.resolve(invocationID: id, succeeded: succeeded) } }
+    // Проверяет удалённый источник.
     private func checkRemote(_ id: UUID) {
         work { service in
             if try await !service.checkRemote(invocationID: id) { error = text("Remote не подтвердил этот коммит в выбранной ветке. Исход остаётся неизвестным.", "The remote did not confirm this commit at the selected ref. The outcome remains unknown.") }
@@ -138,13 +148,21 @@ private struct NativeFolderChoice: Identifiable { let id = UUID(); let url: URL 
 struct WorkspaceNativeProjectButton: View {
     @State private var visible = false
     @Environment(WorkspaceStore.self) private var store
+    @Environment(\.workspacePanelNavigation) private var panelNavigation
     var body: some View {
-        Button { visible = true } label: { Label(store.language == "ru" ? "Проект и терминал" : "Project and terminal", systemImage: "terminal") }
+        Button {
+            if let panelNavigation { panelNavigation.path.append(.projects) }
+            else { visible = true }
+        } label: { OriLabel(store.language == "ru" ? "Проект и терминал" : "Project and terminal", symbol: "terminal") }
             .font(.caption).disabled(store.nativeCommands == nil)
-            .sheet(isPresented: $visible) {
+            .workspacePanelSheet(isPresented: $visible) {
                 NavigationStack {
                     ScrollView { WorkspaceNativeProjectsView().padding(24) }
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(store.language == "ru" ? "Закрыть" : "Close") { visible = false } } }
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            WorkspacePanelFormHeader(title: store.language == "ru" ? "Проект и терминал" : "Project and terminal") {
+                                Button(store.t("Close")) { visible = false }
+                            }
+                        }.workspaceEditorChrome()
                 }
                 #if os(macOS)
                 .frame(width: 760, height: 650)
@@ -175,10 +193,11 @@ private struct NativeProcessCard: View {
 
 private struct NativeProjectSetup: View {
     let folder: URL
-    let agents: [BlotV3.AgentProfile]
+    let agents: [OriV3.AgentProfile]
     let russian: Bool
     let commands: (any WorkspaceNativeProviding)?
-    @Environment(\.dismiss) private var dismiss
+    @WorkspacePresentationDismiss private var dismiss
+    @Environment(\.workspacePanelNavigation) private var panelNavigation
     @State private var selected: Set<UUID> = []
     @State private var trusted: Set<String> = []
     @State private var trustCLI = false
@@ -190,7 +209,7 @@ private struct NativeProjectSetup: View {
     @State private var error: String?
     var body: some View {
         NavigationStack {
-            Form {
+            WorkspacePanelForm {
                 Text(folder.lastPathComponent).font(.headline)
                 Text(folder.path).font(.caption).textSelection(.enabled)
                 Toggle(russian ? "Доверяю выполнению кода проекта на этом Mac" : "Trust executing this project’s code on this Mac", isOn: $trustCLI)
@@ -214,15 +233,23 @@ private struct NativeProjectSetup: View {
                 }
                 if let error { Text(error).foregroundStyle(.red) }
                 Button(russian ? "Подключить проект" : "Connect project") { connect() }.disabled(busy || !trustCLI || selected.isEmpty)
-            }.formStyle(.grouped).disabled(busy)
-                .navigationTitle(russian ? "Доступ к проекту" : "Project access")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(russian ? "Отмена" : "Cancel") { dismiss() }.disabled(busy) } }
+            }.disabled(busy)
+
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if panelNavigation != nil { WorkspacePanelFormHeader(title: russian ? "Доступ к проекту" : "Project access") { Button(russian ? "Отмена" : "Cancel") { dismiss() }.disabled(busy) } }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                WorkspacePanelFormHeader(title: russian ? "Доступ к проекту" : "Project access") {
+                    if panelNavigation == nil { Button(russian ? "Отмена" : "Cancel") { dismiss() }.disabled(busy) }
+                }
+            }.workspaceEditorChrome()
         }
         #if os(macOS)
-        .frame(width: 660, height: 650)
+        .frame(width: panelNavigation == nil ? 660 : nil, height: panelNavigation == nil ? 650 : nil)
         #endif
         .interactiveDismissDisabled(busy)
     }
+    // Подключает результат операции `connect`.
     private func connect() {
         guard let commands else { return }; busy = true; error = nil
         _Concurrency.Task {
@@ -243,6 +270,7 @@ private struct NativeProjectSetup: View {
 }
 
 private enum NativeOperationLabel {
+    // Подбирает заголовок для отображения с учётом `key`.
     static func title(_ key: String, russian: Bool) -> String {
         let ru = ["file.write": "Изменение файлов", "project_write_file": "Изменение файла", "process.run": "Запуск команд", "process_run": "Запуск команды",
             "git.branch": "Создание веток", "git_branch": "Создание ветки", "git.commit": "Локальные коммиты", "git_commit": "Локальный коммит", "git_push": "Отправка коммитов"]

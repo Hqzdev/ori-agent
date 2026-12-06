@@ -1,10 +1,11 @@
 // Проверяет восстановление сохранённых данных пользовательского профиля.
 
-import BlotWorkspace
+import OriWorkspace
 import Foundation
 
 /// Uses the production presentation state, writer and SQLite repository without an app or account session.
 @main struct VerifyProfilePersistence {
+    // Запускает сценарий `VerifyProfilePersistence` из точки входа.
     @MainActor static func main() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

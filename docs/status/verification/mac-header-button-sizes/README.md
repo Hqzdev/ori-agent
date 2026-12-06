@@ -1,5 +1,7 @@
 # Header button sizing
 
+Снимки и материалы проверки mac-header-button-sizes. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Sidebar and plus controls now use the same 36×36-point circle as the actions and
 inspector buttons. Increased the leading cluster's trailing inset by 8 points to
 move it left. The creation menu's collapsed surface and anchor match the new size.

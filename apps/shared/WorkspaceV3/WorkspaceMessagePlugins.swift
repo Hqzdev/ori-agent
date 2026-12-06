@@ -1,13 +1,13 @@
 // Показывает пользователю интеграции, участвовавшие в обработке сообщения.
 
-import BlotDomain
-import BlotAppleIntegrations
-import BlotWorkspace
+import OriDomain
+import OriAppleIntegrations
+import OriWorkspace
 import SwiftUI
 
 /// Attribution comes from durable calls/results, including calls preceding a separate final reply.
 struct WorkspaceMessagePlugins: View {
-    let message: BlotV3.Message
+    let message: OriV3.Message
     @Environment(WorkspaceStore.self) private var store
 
     var body: some View {
@@ -19,6 +19,7 @@ struct WorkspaceMessagePlugins: View {
             }.font(.caption).accessibilityIdentifier("workspace.chat.plugins")
         }
     }
+    // Формирует плагины для показа на экране.
     @ViewBuilder private func labels(_ plugins: [WorkspacePluginReference]) -> some View {
         ForEach(plugins) { plugin in
             HStack(spacing: 5) {

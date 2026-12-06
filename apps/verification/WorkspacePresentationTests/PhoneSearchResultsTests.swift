@@ -1,10 +1,12 @@
 // Проверяет преобразование совпадений поиска в результаты, доступные для открытия.
 
-import BlotDomain
+import OriDomain
 import Foundation
 import XCTest
 
 final class PhoneSearchResultsTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии
+    // `testEmptyQueryShowsEveryAgentAndGroupIncludingTheArchive`.
     func testEmptyQueryShowsEveryAgentAndGroupIncludingTheArchive() throws {
         let fixture = try Fixture()
         let result = PhoneSearchResults(snapshot: fixture.snapshot, query: "  \n ")
@@ -12,18 +14,24 @@ final class PhoneSearchResultsTests: XCTestCase {
         XCTAssertEqual(Set(result.groups.map(\.metadata.id)), [fixture.group.metadata.id, fixture.archived.metadata.id])
         XCTAssertFalse(result.isEmpty)
     }
+    // Проверяет, что реализация совпадает с ожидаемым форматом в сценарии
+    // `testQueryMatchesNamesInstructionsAndGroupTitlesWithoutCaseSensitivity`.
     func testQueryMatchesNamesInstructionsAndGroupTitlesWithoutCaseSensitivity() throws {
         let fixture = try Fixture()
         XCTAssertEqual(PhoneSearchResults(snapshot: fixture.snapshot, query: " writer ").agents.map(\.name), ["Writer"])
         XCTAssertEqual(PhoneSearchResults(snapshot: fixture.snapshot, query: "EDITORIAL").agents.map(\.name), ["Writer"])
         XCTAssertEqual(PhoneSearchResults(snapshot: fixture.snapshot, query: " launch ").groups.map(\.title), ["Launch team"])
     }
+    // Проверяет, что реализация совпадает с ожидаемым форматом в сценарии
+    // `testGroupMatchesItsActiveMembersButNotRemovedOrOtherParticipants`.
     func testGroupMatchesItsActiveMembersButNotRemovedOrOtherParticipants() throws {
         let fixture = try Fixture()
         let result = PhoneSearchResults(snapshot: fixture.snapshot, query: "writer")
         XCTAssertEqual(result.groups.map(\.metadata.id), [fixture.group.metadata.id])
         XCTAssertTrue(PhoneSearchResults(snapshot: fixture.snapshot, query: "Reviewer").groups.isEmpty)
     }
+    // Проверяет ожидаемое поведение в сценарии
+    // `testDirectConversationsAndMessageTextDoNotBecomeGroupResults`.
     func testDirectConversationsAndMessageTextDoNotBecomeGroupResults() throws {
         let fixture = try Fixture()
         XCTAssertTrue(PhoneSearchResults(snapshot: fixture.snapshot, query: "Private notes").isEmpty)
@@ -32,18 +40,22 @@ final class PhoneSearchResultsTests: XCTestCase {
 
     private struct Fixture {
         let snapshot: WorkspaceSnapshot
-        let group: BlotV3.Conversation
-        let archived: BlotV3.Conversation
+        let group: OriV3.Conversation
+        let archived: OriV3.Conversation
+        // Проверяет входные значения записи `Fixture` при создании.
         init() throws {
-            func metadata() throws -> BlotV3.RecordMetadata {
+            // Возвращает метаданные.
+            func metadata() throws -> OriV3.RecordMetadata {
                 try .init(id: UUID(), ownerId: UUID(), version: 1, createdAt: Date(), updatedAt: Date())
             }
-            func agent(_ name: String, instructions: String = "Help") throws -> BlotV3.AgentProfile {
+            // Возвращает агента по `name`.
+            func agent(_ name: String, instructions: String = "Help") throws -> OriV3.AgentProfile {
                 try .init(metadata: metadata(), name: name, roleId: "assistant", avatarShape: "cloud", avatarColor: "purple",
                           instructions: instructions, modelId: "gigachat", accessMode: .ask_first)
             }
             let agents = try [agent("CEO"), agent("Writer", instructions: "Editorial work"), agent("Reviewer")]
-            func conversation(_ title: String, group: Bool = true, archived: Bool = false) throws -> BlotV3.Conversation {
+            // Возвращает разговор по `title`.
+            func conversation(_ title: String, group: Bool = true, archived: Bool = false) throws -> OriV3.Conversation {
                 try .init(metadata: metadata(), agentId: agents[0].metadata.id, title: title, mobileOwned: true,
                           pinned: false, archived: archived, kind: group ? .group : .direct)
             }

@@ -1,11 +1,12 @@
 // Проверяет переходы к профилю и его разделам без потери навигационного контекста.
 
-import BlotDomain
+import OriDomain
 import Foundation
 import XCTest
 
 @MainActor
 final class PhoneProfileNavigationTests: XCTestCase {
+    // Проверяет ожидаемое поведение в сценарии `testSettingsHaveOneProfileAndLegacyLinksOpenIt`.
     func testSettingsHaveOneProfileAndLegacyLinksOpenIt() {
         let store = WorkspaceStore(mode: .preview, route: .chats)
         let routes = PhoneSettingsCatalog.items.map(\.route)
@@ -20,6 +21,7 @@ final class PhoneProfileNavigationTests: XCTestCase {
         }
     }
 
+    // Проверяет ожидаемое поведение в сценарии `testLegacyProfileDecodesWithoutContactEmail`.
     func testLegacyProfileDecodesWithoutContactEmail() throws {
         let data = Data(#"{"nickname":"Existing name","avatar":"AQID"}"#.utf8)
         let profile = try JSONDecoder().decode(WorkspaceUserProfile.self, from: data)
@@ -28,6 +30,7 @@ final class PhoneProfileNavigationTests: XCTestCase {
         XCTAssertNil(profile.contactEmail)
     }
 
+    // Проверяет сеанс в сценарии `testPasswordFailureKeepsSessionAndDeletionUsesItsOwnAction`.
     func testPasswordFailureKeepsSessionAndDeletionUsesItsOwnAction() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: folder.appendingPathComponent("workspace.sqlite"))
@@ -56,6 +59,8 @@ final class PhoneProfileNavigationTests: XCTestCase {
         try FileManager.default.removeItem(at: folder)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testSuccessfulPasswordChangeSignsOutWithoutDeletingData`.
     func testSuccessfulPasswordChangeSignsOutWithoutDeletingData() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: folder.appendingPathComponent("workspace.sqlite"))
@@ -74,6 +79,8 @@ final class PhoneProfileNavigationTests: XCTestCase {
         try FileManager.default.removeItem(at: folder)
     }
 
+    // Проверяет ожидаемое поведение в сценарии
+    // `testContactEmailPersistsWithoutChangingTheSignInAddress`.
     func testContactEmailPersistsWithoutChangingTheSignInAddress() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let local = try LocalWorkspaceService(databaseURL: folder.appendingPathComponent("workspace.sqlite"))
@@ -96,6 +103,7 @@ final class PhoneProfileNavigationTests: XCTestCase {
         try FileManager.default.removeItem(at: folder)
     }
 
+    // Дожидается данные для `waitForSignOut` с учётом `store`.
     private func waitForSignOut(_ store: WorkspaceStore) async {
         for _ in 0..<100 where store.busy { try? await _Concurrency.Task.sleep(for: .milliseconds(20)) }
         XCTAssertFalse(store.busy)
@@ -113,14 +121,21 @@ private final class ProfileAccountSpy: WorkspaceService, WorkspaceCommandProvidi
     var signOuts = 0
     var deletions = 0
     var rejectPassword = false
+    // Создаёт `ProfileAccountSpy` с переданными зависимостями для выполнения его операций.
     init(local: LocalWorkspaceService) { self.local = local }
+    // Загружает данные из сервиса для `ProfileAccountSpy`.
     func load() async throws -> WorkspaceSnapshot? { try await local.load() }
+    // Выполняет запрос в текущем контексте.
     func execute(_ request: WorkspaceRequest, snapshot: WorkspaceSnapshot) async throws -> WorkspaceSnapshot { try await local.execute(request, snapshot: snapshot) }
+    // Запрашивает результат операции `requestPasswordChangeCode`.
     func requestPasswordChangeCode() async throws { codeRequests += 1 }
+    // Меняет пароль.
     func changePassword(code: String, password: String) async throws {
         passwordChanges += 1
         if rejectPassword { throw WorkspaceServiceError.unavailable }
     }
+    // Завершает текущую сессию входа.
     func signOut() async throws { signOuts += 1; isAuthenticated = false }
+    // Удаляет результат операции `deleteLocalAccountData`.
     func deleteLocalAccountData() async throws { deletions += 1; isAuthenticated = false }
 }

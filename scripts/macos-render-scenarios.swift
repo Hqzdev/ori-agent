@@ -1,6 +1,6 @@
 // Подготавливает воспроизводимые кадры интерфейса Mac для выбранных сценариев.
 
-import BlotDesign
+import OriDesign
 import SwiftUI
 
 /// Fixtures compose production views; no authentication, file or network actions run.
@@ -11,6 +11,7 @@ struct MacRenderScenario {
     let configure: (AppState) -> Void
     let overlay: (AppState) -> AnyView?
 
+    // Собирает исходные данные для `MacRenderScenario`, включая `name`, `auth`, `configure`.
     init(_ name: String, auth: AuthScreen? = nil,
          configure: @escaping (AppState) -> Void = { _ in },
          overlay: @escaping (AppState) -> AnyView? = { _ in nil }) {
@@ -32,7 +33,7 @@ struct MacRenderScenario {
             Self("chat", configure: completedTask),
             Self("project-card-sources", configure: { state in
                 completedTask(state)
-                let path = FileManager.default.currentDirectoryPath + "/apps/shared/AppIcon.icon/Assets/Blot.svg"
+                let path = FileManager.default.currentDirectoryPath + "/apps/shared/AppIcon.icon/Assets/Ori.svg"
                 let url = URL(fileURLWithPath: path)
                 state.shell.addSources([url], projectID: state.shellProjectID)
             }),
@@ -177,7 +178,7 @@ struct MacRenderScenario {
             cases.append(Self("profile-" + sheet.rawValue, overlay: { _ in AnyView(ProfileSheetView(sheet: sheet)) }))
         }
         for (name, title, label, value) in [
-            ("folder-edit", "Projects folder", "Folder path", "~/Developer/blot"),
+            ("folder-edit", "Projects folder", "Folder path", "~/Developer/ori"),
             ("command-add", "Add allowed command", "Command", ""),
             ("server-add", "Add MCP server", "Server name", "")
         ] {
@@ -188,27 +189,31 @@ struct MacRenderScenario {
         return cases
     }
 
+    // Обрабатывает `completedTask` с данными `state`.
     private static func completedTask(_ state: AppState) {
         state.openTask(projectID: "tradr", taskID: "pnl")
         state.approve(projectID: "tradr", taskID: "pnl")
     }
 
+    // Очищает данные для `clearTaskThread` с учётом `state`.
     private static func clearTaskThread(_ state: AppState) {
         guard let project = state.projects.firstIndex(where: { $0.id == "tradr" }),
               let task = state.projects[project].tasks.firstIndex(where: { $0.id == "pnl" }) else { return }
         state.projects[project].tasks[task].thread = []
     }
 
+    // Обрабатывает `workConversation` с данными `state`.
     private static func workConversation(_ state: AppState) {
         state.openWorkChat()
         state.workChatDraft = "Помоги составить план на неделю"
         state.sendWorkChatMessage()
     }
 
+    // Определяет результат `modelPanel` по `choosing`.
     private static func modelPanel(choosing: Bool) -> ModelPickerPanel {
-        ModelPickerPanel(options: ModelOption.options(from: ["Blot 1", "Blot 1 Mini"]),
+        ModelPickerPanel(options: ModelOption.options(from: ["Ori 1", "Ori 1 Mini"]),
                          selectedModel: .constant(""), effort: .constant(.high),
-                         defaultModel: "Blot 1", choosingModel: choosing)
+                         defaultModel: "Ori 1", choosingModel: choosing)
     }
 }
 
@@ -222,7 +227,7 @@ struct MacRenderPreview: View {
             if let login {
                 LoginView(model: login).background(WindowChrome().frame(width: 0, height: 0))
             } else {
-                BlotWindowContent(state: state)
+                OriWindowContent(state: state)
             }
         }
         .overlay(alignment: scenario.name.hasPrefix("profile") && !["profile-invitation", "profile-guide", "profile-about"].contains(scenario.name) ? .bottomLeading : .center) {
@@ -238,7 +243,7 @@ struct MacRenderPreview: View {
             }
         }
         .environment(state)
-        .blotTheme(state.theme).tint(K.inverse)
+        .oriTheme(state.theme).tint(K.inverse)
         .environment(\.scenePhase, .inactive)
     }
 }

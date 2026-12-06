@@ -1,5 +1,7 @@
 # Chat selection and hold gestures
 
+Снимки и материалы проверки mac-chat-selection. По ним можно посмотреть состояние интерфейса в этом сценарии.
+
 Reproduced: a normal 80 ms click on a chat row left the previous chat selected,
 while accessibility activation could select it. The high-priority hold recognizer
 was taking the pointer click. Agent and group rows now observe holds alongside
@@ -24,7 +26,7 @@ Run the regression check:
 
 ```sh
 xcrun swiftc -parse-as-library -module-cache-path .build/mac-press-check/module-cache \
-  apps/macos/BlotMac/Features/TeamDesign/MacTeamPressState.swift \
+  apps/macos/OriMac/Features/TeamDesign/MacTeamPressState.swift \
   scripts/verify-mac-press-activation.swift -o .build/mac-press-check/verify
 .build/mac-press-check/verify
 ```

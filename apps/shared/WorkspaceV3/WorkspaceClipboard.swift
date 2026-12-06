@@ -8,6 +8,7 @@ import AppKit
 
 @MainActor
 enum WorkspaceClipboard {
+    // Копирует текст.
     static func copy(_ text: String) {
         #if os(iOS)
         UIPasteboard.general.string = text
